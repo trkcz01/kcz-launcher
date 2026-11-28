@@ -279,10 +279,11 @@
         <div class="mod-araclar">
           <div class="ara-kap">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-            <input id="modAra" class="ara" placeholder="Mod ara (ör. iris, jei, journeymap)">
+            <input id="modAra" class="ara" placeholder="Mod ara (ör. jei, journeymap)">
           </div>
           <div class="filtreler" id="modTurler">
             <button class="filtre aktif" data-tur="mod">Mod</button>
+            <button class="filtre" data-tur="shader">Shader</button>
             <button class="filtre" data-tur="paket">Kaynak paketi</button>
           </div>
           <select id="modSira" class="secim" aria-label="Sıralama">
@@ -295,6 +296,7 @@
         </div>
         <div class="mod-uyari" id="modUyari" hidden></div>
         <div class="hazir-paketler" id="hazirPaketler"></div>
+        <div class="kcz-shaderler" id="kczShaderler" hidden></div>
         <div class="mod-izgara" id="modSonuclar"></div>
         <button class="ikincil daha" id="modDaha" hidden>Daha fazla göster</button>
       </div>
@@ -303,6 +305,7 @@
         <div class="mod-araclar">
           <div class="filtreler" id="yukluTurler">
             <button class="filtre aktif" data-tur="mod">Modlar</button>
+            <button class="filtre" data-tur="shader">Shader'lar</button>
             <button class="filtre" data-tur="paket">Kaynak paketleri</button>
           </div>
           <button class="ikincil" id="modKlasorBtn">Klasörü aç</button>
@@ -551,6 +554,10 @@
 
             <h4 class="alt-baslik">Eklentiler</h4>
             <div class="ayar-grup">
+              <label class="ayar-kart">
+                <div class="ayar-yazi"><b>KCZ Shader</b><small>Iris ve Sodium gerekmez. Paketi Modlar &gt; Shader'dan seç, oyunda KCZ Menü'den değiştir</small></div>
+                <input data-ist="shader" type="checkbox" class="anahtar">
+              </label>
               <label class="ayar-kart">
                 <div class="ayar-yazi"><b>KCZ sesli sohbet</b><small>Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Bas-konuş: B</small></div>
                 <input data-ist="yakinSes" type="checkbox" class="anahtar">

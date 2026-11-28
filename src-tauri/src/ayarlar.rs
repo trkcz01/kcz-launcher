@@ -68,7 +68,8 @@ pub struct Istemci {
     pub nisangah: bool,
     /// Oyunda F2 ile alınan ekran görüntüsü panoya da kopyalanır
     pub ss_panoya: bool,
-    /// Shader sekmesinden kurulan ve seçilen shader paketi (dosya adı)
+    /// Seçili KCZ Shader paketi (hafif, canli, gercekci, sinematik, masal, nostalji).
+    /// Eskiden Iris paketinin dosya adıydı; tanınmayan değer "canli" sayılır.
     pub shader_paketi: Option<String>,
     pub konum: String,
     pub shader: bool,
@@ -303,6 +304,14 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
     }
     if !["", "tr", "en", "az", "de"].contains(&t.dil.as_str()) {
         t.dil = String::new();
+    }
+    if t
+        .istemci
+        .shader_paketi
+        .as_deref()
+        .is_some_and(|p| !crate::istemci::SHADER_PAKETLERI.contains(&p))
+    {
+        t.istemci.shader_paketi = None;
     }
     if !["kapali", "hz", "pil"].contains(&t.istemci.akilli_fps.as_str()) {
         t.istemci.akilli_fps = "kapali".into();

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const LIVE: &str = "https://login.live.com";
@@ -33,8 +33,27 @@ pub struct Oturum {
     pub ad: String,
     pub uuid: String,
     pub erisim: String,
-    zaman: Instant,
+    /// Minecraft anahtarının alındığı an. Duvar saati: bilgisayar uykudayken geçen süre de sayılsın
+    /// (Instant Windows'ta uykuyu saymayabilir, süresi dolmuş anahtarla oyun açılırdı).
+    zaman: SystemTime,
 }
+
+impl Oturum {
+    fn yas(&self) -> Duration {
+        self.zaman.elapsed().unwrap_or(Duration::ZERO)
+    }
+}
+
+/// Minecraft erişim anahtarı 24 saat geçerli. Bundan yeniyse OYNA'da internete hiç sorulmaz.
+/// (Eskiden 30 dakikaydı: launcher yarım saatten uzun açık kalınca her OYNA'da Microsoft → Xbox →
+/// Minecraft zinciri baştan yapılıyordu; isteklerden biri takılınca oyun dakikalarca açılmıyordu.)
+const TAZE_SURE: Duration = Duration::from_secs(20 * 3600);
+/// Yenileme olmazsa eldeki anahtar bu yaşa kadar kullanılmaya devam eder (24 saatten önce pay bırakıldı)
+const SON_KULLANIM: Duration = Duration::from_secs(23 * 3600 + 30 * 60);
+/// Giriş isteklerinin her biri en fazla bu kadar bekler (ortak istemcinin süresi indirmeler için 10 dk)
+const ISTEK_SINIRI: Duration = Duration::from_secs(20);
+/// Microsoft → Xbox → Minecraft zincirinin tamamı en fazla bu kadar sürer
+const ZINCIR_SINIRI: Duration = Duration::from_secs(60);
 
 static OTURUM: LazyLock<Mutex<Option<Oturum>>> = LazyLock::new(|| Mutex::new(None));
 static BEKLEYEN: AtomicU64 = AtomicU64::new(0);
@@ -196,6 +215,7 @@ fn xbox_hata(kod: u64) -> String {
 async fn form_gonder(url: &str, veri: &[(&str, &str)]) -> Sonuc<(bool, Value)> {
     let r = ISTEMCI
         .post(url)
+        .timeout(ISTEK_SINIRI)
         .form(veri)
         .send()
         .await
@@ -208,6 +228,7 @@ async fn form_gonder(url: &str, veri: &[(&str, &str)]) -> Sonuc<(bool, Value)> {
 async fn json_gonder(url: &str, govde: Value) -> Sonuc<Value> {
     let r = ISTEMCI
         .post(url)
+        .timeout(ISTEK_SINIRI)
         .header("Accept", "application/json")
         .json(&govde)
         .send()
@@ -257,6 +278,7 @@ async fn msden_minecrafta(ms_erisim: &str) -> Sonuc<Oturum> {
     }
     let pr = ISTEMCI
         .get("https://api.minecraftservices.com/minecraft/profile")
+        .timeout(ISTEK_SINIRI)
         .bearer_auth(&erisim)
         .send()
         .await
@@ -272,7 +294,7 @@ async fn msden_minecrafta(ms_erisim: &str) -> Sonuc<Oturum> {
         ad: metin(&p, "name"),
         uuid: metin(&p, "id"),
         erisim,
-        zaman: Instant::now(),
+        zaman: SystemTime::now(),
     })
 }
 
@@ -483,12 +505,23 @@ async fn pencere_girisi_ic(app: AppHandle) -> Sonuc<Oturum> {
 }
 
 /* ---------- Kayıtlı girişi yenileme ---------- */
+/// OYNA'da hesap için internete gidilecek mi (arayüze "doğrulanıyor" yazısı için)
+pub fn yenileme_gerekli() -> bool {
+    match OTURUM.lock().unwrap().as_ref() {
+        Some(o) => !o.erisim.is_empty() && o.yas() >= TAZE_SURE,
+        None => {
+            let l = liste_oku();
+            !l.liste.iter().any(|x| x.uuid == l.aktif && x.cevrimdisi)
+        }
+    }
+}
+
 pub async fn oturumu_yenile() -> Value {
     let mevcut = OTURUM.lock().unwrap().clone();
-    if let Some(o) = mevcut {
-        // İsimle açılmış hesap yenilenmez; Microsoft hesabı son 30 dakikada yenilendiyse tekrar sormaya gerek yok
-        if o.erisim.is_empty() || o.zaman.elapsed() < Duration::from_secs(30 * 60) {
-            return profil_json(&o);
+    if let Some(o) = &mevcut {
+        // İsimle açılmış hesap yenilenmez; Microsoft anahtarı hâlâ tazeyse internete sormaya gerek yok
+        if o.erisim.is_empty() || o.yas() < TAZE_SURE {
+            return profil_json(o);
         }
     } else {
         // Launcher açılırken: son açık hesap isimle eklenmişse onunla devam et
@@ -502,7 +535,7 @@ pub async fn oturumu_yenile() -> Value {
         return json!({ "girisli": false });
     }
     let istemci = if k.yontem == "pencere" { PENCERE_ISTEMCI } else { CIHAZ_ISTEMCI };
-    let sonuc: Sonuc<Oturum> = async {
+    let zincir = async {
         let mut alanlar = vec![
             ("client_id", istemci),
             ("scope", KAPSAM),
@@ -523,15 +556,26 @@ pub async fn oturumu_yenile() -> Value {
             yontem: k.yontem.clone(),
             yenileme: if yeni.is_empty() { k.yenileme.clone() } else { yeni },
         });
-        Ok(o)
-    }
-    .await;
+        Ok::<Oturum, String>(o)
+    };
+    // Takılan bir istek OYNA'yı dakikalarca bekletmesin: zincirin tamamına üst sınır
+    let sonuc: Sonuc<Oturum> = match tokio::time::timeout(ZINCIR_SINIRI, zincir).await {
+        Ok(s) => s,
+        Err(_) => Err("Microsoft girişi zamanında cevap vermedi.".into()),
+    };
     match sonuc {
         Ok(o) => {
             oturum_ayarla(&o);
             profil_json(&o)
         }
-        Err(e) => json!({ "girisli": false, "hata": e }),
+        Err(e) => {
+            // Yenilenemedi ama eldeki Minecraft anahtarı hâlâ geçerli: onunla devam (oyun açılsın)
+            if let Some(o) = mevcut.filter(|o| o.yas() < SON_KULLANIM) {
+                log(format!("Hesap yenilenemedi ({e}); geçerli oturumla devam ediliyor."));
+                return profil_json(&o);
+            }
+            json!({ "girisli": false, "hata": e })
+        }
     }
 }
 
@@ -563,7 +607,7 @@ pub fn cevrimdisi_giris(ad: &str) -> Value {
         ad: ad.clone(),
         uuid: crate::cevrimdisi::uuid_hesapla(&ad),
         erisim: String::new(),
-        zaman: Instant::now(),
+        zaman: SystemTime::now(),
     };
     *OTURUM.lock().unwrap() = Some(o.clone());
     // Hesap listesine kalıcı yaz (hesap menüsünde görünsün, launcher yeniden açılınca hatırlansın)

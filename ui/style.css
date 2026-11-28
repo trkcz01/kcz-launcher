@@ -2215,3 +2215,48 @@ body[data-dunya]:not([data-dunya=""]):not([data-dunya="sade"]) .oyna-blok.ustund
 .gecmis-tablo td { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, .04); font-variant-numeric: tabular-nums; }
 .ozet-otomatik { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--v) 10%, transparent); border: 1px solid color-mix(in srgb, var(--v) 30%, transparent); }
 .ozet-otomatik[hidden] { display: none; }
+
+/* ---------- KCZ Shader (Modlar > Shader) ---------- */
+.kcz-shaderler { display: flex; flex-direction: column; gap: 10px; }
+.sp-baslik { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sp-baslik > div { display: flex; flex-direction: column; gap: 2px; }
+.sp-baslik b { font-size: 15px; }
+.sp-baslik small, .sp-alt small { font-size: 12px; color: var(--soluk); line-height: 1.4; }
+.sp-izgara { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sp {
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08);
+  animation: gel .35s var(--egri) both; animation-delay: calc(var(--sira, 0) * 30ms);
+  transition: border-color .2s, transform .2s var(--egri);
+}
+.sp:hover { border-color: rgba(255, 255, 255, .2); transform: translateY(-2px); }
+.sp.secili { border-color: var(--v); box-shadow: 0 0 0 1px var(--v) inset; }
+.sp-onizleme { position: relative; height: 84px; overflow: hidden; background: #5d9bff; }
+.sp-onizleme svg { display: block; width: 100%; height: 100%; stroke: none; }
+.sp-onizleme::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+/* Her paketin havası (oyundaki shader'ın kabaca karşılığı) */
+.sp-onizleme.hafif svg { filter: saturate(1.15) contrast(1.05); }
+.sp-onizleme.hafif::after { background: radial-gradient(circle at 78% 25%, rgba(255, 246, 214, .35), transparent 30%); }
+.sp-onizleme.canli svg { filter: saturate(1.45) contrast(1.08) brightness(1.03); }
+.sp-onizleme.canli::after { background: radial-gradient(circle at 78% 25%, rgba(255, 236, 190, .6), transparent 38%), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0, 0, 0, .25)); }
+.sp-onizleme.gercekci svg { filter: contrast(1.2) saturate(1.02) brightness(.93); }
+.sp-onizleme.gercekci::after { background: linear-gradient(to bottom, rgba(200, 215, 235, .32), transparent 55%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .32)); }
+.sp-onizleme.sinematik svg { filter: contrast(1.22) saturate(.92) sepia(.12) blur(.5px); }
+.sp-onizleme.sinematik::after { background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, .55)); }
+.sp-onizleme.masal svg { filter: saturate(1.25) brightness(1.1) contrast(.94) hue-rotate(-8deg); }
+.sp-onizleme.masal::after { background: radial-gradient(circle at 78% 25%, rgba(255, 230, 250, .75), transparent 50%); mix-blend-mode: screen; }
+.sp-onizleme.nostalji svg { filter: sepia(.6) saturate(.85) contrast(.88) brightness(1.04); }
+.sp-onizleme.nostalji::after { background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(40, 20, 0, .45)); }
+.sp-govde { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; flex: 1; }
+.sp-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sp-ust b { font-size: 14px; }
+.sp-govde p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--soluk); flex: 1; }
+.sp-govde .mk-yukle { align-self: flex-start; }
+.sp-yuk { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.sp-yuk.y1 { background: rgba(34, 197, 94, .16); color: #86efac; }
+.sp-yuk.y2 { background: rgba(234, 179, 8, .16); color: #fde047; }
+.sp-yuk.y3 { background: rgba(239, 68, 68, .16); color: #fca5a5; }
+.sp-alt { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.sp-alt b { font-size: 14px; }
+body.hafif .sp-onizleme::after { display: none; }
+@media (max-width: 900px) { .sp-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

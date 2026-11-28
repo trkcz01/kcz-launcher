@@ -83,6 +83,7 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("konum", json!(i.konum)),
         ("optimizasyon", json!(a.hafif_mod)),
         ("shader", json!(i.shader)),
+        ("shaderPaketi", json!(shader_paketi(i))),
         ("sesliSohbet", json!(i.sesli_sohbet)),
         ("uzakGorus", json!(i.uzak_gorus)),
         ("yakinSes", json!(i.yakin_ses)),
@@ -214,6 +215,7 @@ pub fn ayar_geri_oku() {
         "komutCarki",
         "konum",
         "shader",
+        "shaderPaketi",
         "sesliSohbet",
         "uzakGorus",
         "yakinSes",
@@ -247,36 +249,16 @@ pub fn ayar_geri_oku() {
 }
 
 /* ---------- Eklentiler ---------- */
-#[allow(dead_code)]
-const SHADER_PAKETI: &str = "complementary-reimagined";
+/// KCZ Shader paketleri (KCZ Client'taki Shader.PAKETLER ile aynı kimlikler). Iris ve Sodium gerekmez:
+/// oyunun kendi ekran efekti sistemiyle KCZ Client uygular, oyun açıkken de KCZ Menü'den değişir.
+pub const SHADER_PAKETLERI: [&str; 6] = ["hafif", "canli", "gercekci", "sinematik", "masal", "nostalji"];
 
-/// Shader paketini kur (yoksa) ve Iris'e "bunu kullan" de
-#[allow(dead_code)]
-async fn shader_hazirla(mc: &str, yukleyici: &str) {
-    let klasor = oyun_klasoru().join("shaderpacks");
-    // Oyuncunun Shader sekmesinden kurup seçtiği paket varsa o kullanılır
-    if let Some(p) = ayarlar::getir().istemci.shader_paketi {
-        if klasor.join(&p).exists() {
-            iris_ayari(Some(p));
-            return;
-        }
-    }
-    let bul = || -> Option<String> {
-        std::fs::read_dir(&klasor)
-            .ok()?
-            .flatten()
-            .map(|e| e.file_name().to_string_lossy().to_string())
-            .find(|d| {
-                let d = d.to_lowercase();
-                d.contains("complementary") && (d.ends_with(".zip") || !d.contains('.'))
-            })
-    };
-    if bul().is_none() {
-        if let Err(e) = crate::modlar::yukle(SHADER_PAKETI, "shader", mc, yukleyici, None).await {
-            log(format!("Shader paketi kurulamadı: {e}"));
-        }
-    }
-    iris_ayari(bul());
+/// Seçili KCZ Shader paketi (tanınmıyorsa "canli")
+fn shader_paketi(i: &crate::ayarlar::Istemci) -> &str {
+    i.shader_paketi
+        .as_deref()
+        .filter(|p| SHADER_PAKETLERI.contains(p))
+        .unwrap_or("canli")
 }
 
 /// config/iris.properties: shader açık/kapalı ve hangi paket
@@ -317,8 +299,8 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
         }
     }
 
-    // Shader eklentisi kaldırıldı: Iris, Sodium'u zorunlu istiyor ve KCZ Sodium kullanmıyor.
-    // Daha önce indirilen Iris + Sodium klasörleri silinir, Iris ayarı kapatılır.
+    // Eski Iris + Sodium shader eklentisinin izleri silinir. Shader artık KCZ Client'ın kendisinde
+    // (KCZ Shader): ayrı mod gerekmez.
     shader_eklentisini_kaldir();
     // Uzak görüş (Bobby): düşük sistemde yüklenmez
     if i.uzak_gorus && !i.dusuk_sistem {
@@ -375,14 +357,7 @@ pub fn kaynak_paketini_ac(dosya: &str) {
     let _ = std::fs::write(&yol, satirlar.join("\n") + "\n");
 }
 
-/// Shader paketi indirilince sadece seçili paket hatırlanır (shader yükleyicisi artık kurulmuyor)
-pub fn shaderi_sec(dosya: &str) {
-    let mut a = ayarlar::getir();
-    a.istemci.shader_paketi = Some(dosya.to_string());
-    ayarlar::kaydet(&json!({ "istemci": a.istemci }));
-}
-
-/// Eski shader eklentisinin (Iris + Sodium) izlerini temizler
+/// Eski shader eklentisinin (Iris + Sodium) izlerini temizler. KCZ Shader ayarına (shader) dokunmaz.
 fn shader_eklentisini_kaldir() {
     let kok = crate::ortak::ana_klasor().join("modlar");
     if let Ok(d) = std::fs::read_dir(&kok) {
@@ -397,10 +372,5 @@ fn shader_eklentisini_kaldir() {
     }
     if std::fs::metadata(oyun_klasoru().join("config").join("iris.properties")).is_ok() {
         iris_ayari(None);
-    }
-    let mut a = ayarlar::getir();
-    if a.istemci.shader {
-        a.istemci.shader = false;
-        ayarlar::kaydet(&json!({ "istemci": a.istemci }));
     }
 }

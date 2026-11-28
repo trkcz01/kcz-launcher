@@ -47,10 +47,20 @@ pub fn profil_klasoru(yukleyici: &str, mc: &str, sunucu: Option<&str>) -> PathBu
     k
 }
 
+/// Kayıtlı içerik bu türden mi? Iris'siz shader'lar da kaynak paketi klasörüne iner; kayıttaki
+/// "tur" ile ayrılır (eski kayıtlarda tur yok: kaynak paketi sayılır).
+fn tur_uyar(k: &Value, tur: &str) -> bool {
+    match tur {
+        "shader" => metin(k, "tur") == "shader",
+        "paket" => metin(k, "tur") != "shader",
+        _ => true,
+    }
+}
+
 pub fn hedef_klasor(tur: &str, yukleyici: &str, mc: &str, sunucu: Option<&str>) -> PathBuf {
     let k = match tur {
-        "shader" => oyun_klasoru().join("shaderpacks"),
-        "paket" => oyun_klasoru().join("resourcepacks"),
+        // Iris olmadan çalışan shader'lar (Modrinth'te "vanilla") birer kaynak paketi
+        "shader" | "paket" => oyun_klasoru().join("resourcepacks"),
         _ => return profil_klasoru(yukleyici, mc, sunucu),
     };
     let _ = std::fs::create_dir_all(&k);
@@ -107,6 +117,10 @@ pub async fn ara(sorgu: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Opti
             facets.push(vec![format!("categories:{y}")]);
         }
     }
+    // Sadece Iris/OptiFine olmadan çalışan shader'lar (KCZ'de Iris yok)
+    if tur == "shader" {
+        facets.push(vec!["categories:vanilla".to_string()]);
+    }
     let sira = if ["relevance", "downloads", "updated", "newest", "follows"].contains(&sira) {
         sira
     } else {
@@ -121,7 +135,11 @@ pub async fn ara(sorgu: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Opti
     ))
     .await?;
     let klasor = hedef_klasor(tur, yukleyici, mc, sunucu);
-    let yuklu: Vec<String> = kayit_oku(&klasor).values().map(|v| metin(v, "proje")).collect();
+    let yuklu: Vec<String> = kayit_oku(&klasor)
+        .values()
+        .filter(|v| tur_uyar(v, tur))
+        .map(|v| metin(v, "proje"))
+        .collect();
     let sonuclar: Vec<Value> = j["hits"]
         .as_array()
         .cloned()
@@ -151,6 +169,9 @@ async fn uygun_surum(proje: &str, tur: &str, mc: &str, yukleyici: &str) -> Sonuc
         if let Some(y) = mod_yukleyici(yukleyici) {
             q.push(format!("loaders={}", kodla(&serde_json::to_string(&[y]).h()?)));
         }
+    }
+    if tur == "shader" {
+        q.push(format!("loaders={}", kodla(&serde_json::to_string(&["vanilla"]).h()?)));
     }
     let l = api(&format!("/project/{}/version?{}", kodla(proje), q.join("&"))).await?;
     let l = l.as_array().cloned().unwrap_or_default();
@@ -262,7 +283,7 @@ pub async fn yukle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Op
             json!({
                 "proje": id, "slug": metin(&bilgi, "slug"), "ad": baslik,
                 "ikon": bilgi.get("icon_url").cloned().unwrap_or(Value::Null),
-                "surum": metin(&surum, "version_number"), "yan": id != proje
+                "surum": metin(&surum, "version_number"), "yan": id != proje, "tur": tur
             }),
         );
         kayit_yaz(&klasor, &kayit);
@@ -293,7 +314,7 @@ pub async fn guncellemeler(tur: &str, mc: &str, yukleyici: &str, sunucu: Option<
     // (dosya adı, kayıt, sha1)
     let mut adaylar: Vec<(String, Value, Option<String>)> = vec![];
     for (ad, k) in kayit_oku(&klasor) {
-        if metin(&k, "proje").is_empty() {
+        if metin(&k, "proje").is_empty() || !tur_uyar(&k, tur) {
             continue;
         }
         let yol = if klasor.join(&ad).exists() { klasor.join(&ad) } else { klasor.join(format!("{ad}.disabled")) };
@@ -359,7 +380,7 @@ pub async fn guncellemeler(tur: &str, mc: &str, yukleyici: &str, sunucu: Option<
 /// Kapatılmış bir mod güncellenince de kapalı kalır.
 pub async fn guncelle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Option<&str>) -> Sonuc<Vec<String>> {
     let klasor = hedef_klasor(tur, yukleyici, mc, sunucu);
-    let kapaliydi = kayit_oku(&klasor).iter().any(|(ad, k)| {
+    let kapaliydi = kayit_oku(&klasor).iter().filter(|(_, k)| tur_uyar(k, tur)).any(|(ad, k)| {
         metin(k, "proje") == proje && !klasor.join(ad).exists() && klasor.join(format!("{ad}.disabled")).exists()
     });
     let kurulan = yukle(proje, tur, mc, yukleyici, sunucu).await?;
@@ -376,7 +397,7 @@ pub fn dosya_adi(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Opti
     let klasor = hedef_klasor(tur, yukleyici, mc, sunucu);
     kayit_oku(&klasor)
         .into_iter()
-        .find(|(_, v)| metin(v, "proje") == proje || metin(v, "slug") == proje)
+        .find(|(_, v)| tur_uyar(v, tur) && (metin(v, "proje") == proje || metin(v, "slug") == proje))
         .map(|(ad, _)| ad)
 }
 
@@ -390,6 +411,11 @@ pub fn liste(tur: &str, mc: &str, yukleyici: &str, sunucu: Option<&str>) -> Vec<
         .unwrap_or_default()
         .into_iter()
         .filter(|d| {
+            let k = d.strip_suffix(".disabled").unwrap_or(d);
+            // Shader'lar ve kaynak paketleri aynı klasörde: kayıttaki türe göre ayrılır
+            if tur != "mod" && !tur_uyar(kayit.get(k).unwrap_or(&Value::Null), tur) {
+                return false;
+            }
             let d = d.to_lowercase();
             let d = d.strip_suffix(".disabled").unwrap_or(&d).to_string();
             if tur == "mod" {

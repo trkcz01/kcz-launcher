@@ -40,6 +40,9 @@ public class KczEkrani extends Screen {
 
 	private static final float[] BASLANGIC = { 1.5f, 2f, 3f, 4f, 6f, 8f };
 	private static final String[] AKILLI_FPS = { "kapali", "hz", "pil" };
+	/** KCZ Shader seçimi: Kapalı + paketler */
+	private static final String[] SHADER_SECIM = java.util.stream.Stream.concat(java.util.stream.Stream.of("kapali"),
+			java.util.Arrays.stream(Shader.PAKETLER).map(Shader.Paket::id)).toArray(String[]::new);
 	private static final String[] AKILLI_FPS_AD = { Dil.t("Kapalı"), Dil.t("Ekran Hz"), Dil.t("Pil") };
 	private static final float[] EN_FAZLA = { 4f, 8f, 16f, 32f, 64f, 128f };
 	private static final int SATIR_H = 20, ARA_H = 3, PAD = 10, SEKME_W = 112, DETAY_W = 20, BASLIK_H = 40;
@@ -134,6 +137,17 @@ public class KczEkrani extends Screen {
 			}
 			case ARKADAS_SEKMESI -> arkadasSatirlari();
 			default -> {
+				// KCZ Shader: Iris/Sodium gerekmez, oyun açıkken hemen değişir
+				satirlar.add(new Satir(Dil.t("KCZ Shader"),
+						Shader.sorun(this.minecraft) != null ? Shader.sorun(this.minecraft) : a.shader ? Shader.bul(a.shaderPaketi).aciklamaDilde() : Dil.t("Iris ve Sodium gerekmez · hemen uygulanır"),
+						null, () -> a.shader ? Dil.t(Shader.bul(a.shaderPaketi).ad()) : Dil.t("Kapalı"), () -> {
+							String simdi = a.shader ? a.shaderPaketi : "kapali";
+							String yeni = secimAdim(SHADER_SECIM, simdi, a.shader ? Dil.t(Shader.bul(a.shaderPaketi).ad()) : Dil.t("Kapalı"));
+							a.shader = !yeni.equals("kapali");
+							if (a.shader) a.shaderPaketi = yeni;
+							Shader.yenidenDene();
+							this.rebuildWidgets();
+						}, null));
 				satirlar.add(anahtar(Dil.t("KCZ Optimizasyon"), Dil.t("Daha fazla FPS"), () -> a.optimizasyon, () -> a.optimizasyon = !a.optimizasyon));
 				satirlar.add(anahtar(Dil.t("KCZ sesli sohbet"), Dil.t("Yakındakiler duyar · B: konuş"), () -> a.yakinSes, () -> a.yakinSes = !a.yakinSes));
 				satirlar.add(anahtar(Dil.t("Sesli: sadece arkadaşlar"), Dil.t("IP adresin yabancıya gitmez"), () -> a.sesSadeceArkadas, () -> a.sesSadeceArkadas = !a.sesSadeceArkadas));
@@ -263,7 +277,7 @@ public class KczEkrani extends Screen {
 					sutun = 0;
 					y += KART_H + BOSLUK;
 				}
-				int h = s.detay() != null || sekme == ARKADAS_SEKMESI ? KART_H : TAM_H;
+				int h = s.detay() != null || sekme == ARKADAS_SEKMESI || (s.deger() != null && s.aciklama() != null) ? KART_H : TAM_H;
 				kutular.add(new int[] { icX, y, icW, h });
 				y += h + BOSLUK;
 			}
@@ -526,7 +540,7 @@ public class KczEkrani extends Screen {
 		// İçerik başlığı
 		g.text(this.font, SEKMELER[sekme], icX, py + BASLIK_H + 10, yazi, false);
 		kucukYazi(g, SEKME_ACIKLAMA[sekme], icX, py + BASLIK_H + 22, soluk);
-		String not = sekme == EKLENTI_SEKMESI ? Dil.t("Oyunu yeniden açınca uygulanır")
+		String not = sekme == EKLENTI_SEKMESI ? Dil.t("Shader hemen, diğerleri yeniden açınca")
 				: sekme == ARKADAS_SEKMESI ? arkadasOzet() : Dil.t("Hemen uygulanır");
 		float nw = this.font.width(not) * 0.75f;
 		int nx = (int) (px + pw - 12 - nw - 8), ny = py + BASLIK_H + 9;
@@ -582,7 +596,10 @@ public class KczEkrani extends Screen {
 				kutu(g, 0, 0, 8, th - 2, karistir(0xFFD1D5DB, Ayar.ustYazi(vurgu), m));
 				p.popMatrix();
 			} else if (s.deger() != null) {
-				g.text(this.font, s.ad(), x + 9, y + (h - 8) / 2, yazi, false);
+				if (s.aciklama() != null && h >= 28) {
+					g.text(this.font, s.ad(), x + 9, y + 6, yazi, false);
+					kucukYazi(g, s.aciklama(), x + 9, y + 18, soluk);
+				} else g.text(this.font, s.ad(), x + 9, y + (h - 8) / 2, yazi, false);
 				String d = "‹ " + s.deger().get() + " ›";
 				int dw = this.font.width(d) + 12;
 				int dx = x + genis - dw - 6;
@@ -658,10 +675,15 @@ public class KczEkrani extends Screen {
 
 	/** Metin seçimlerinde ‹ › : soldan tıklama önceki, sağdan sonraki (başa sarar) */
 	private String secimAdim(String[] liste, String simdi) {
+		return secimAdim(liste, simdi, simdi);
+	}
+
+	/** gorunen: değerin ekranda yazan hâli (‹ › tıklama sınırı onun genişliğine göre) */
+	private String secimAdim(String[] liste, String simdi, String gorunenAd) {
 		int i = 0;
 		while (i < liste.length && !liste[i].equals(simdi)) i++;
 		if (i >= liste.length) i = 0;
-		String gorunen = "‹ " + simdi + " ›";
+		String gorunen = "‹ " + gorunenAd + " ›";
 		boolean geri = sonTikX < icX + icW - 12 - this.font.width(gorunen) / 2.0;
 		return liste[(i + (geri ? liste.length - 1 : 1)) % liste.length];
 	}

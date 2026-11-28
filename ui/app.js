@@ -2839,9 +2839,6 @@ function modUyarisi() {
     b.addEventListener('click', () => yukleyiciSec('fabric'));
     u.append(b);
     u.hidden = false;
-  } else if (modTur === 'shader') {
-    u.append(el('span', '', 'Shader\'lar için Iris (Fabric/Quilt) ya da Oculus (Forge) modu gerekir.'));
-    u.hidden = false;
   } else u.hidden = true;
 }
 
@@ -2878,7 +2875,7 @@ function modKarti(m, sira) {
 
 async function modAra(ekle = false) {
   modUyarisi();
-  if (!ekle) hazirPaketleriCiz();
+  if (!ekle) { hazirPaketleriCiz(); kczShaderleriCiz(); }
   const no = ++modIstek;
   const kap = $('modSonuclar');
   if (!ekle) { kap.innerHTML = ''; kap.append(el('div', 'bos', 'Modrinth\'te aranıyor…')); }
@@ -2891,19 +2888,115 @@ async function modAra(ekle = false) {
     return;
   }
   const { sonuclar, toplam } = r.veri;
-  if (!sonuclar.length && !ekle) kap.append(el('div', 'bos', `${kapsamProfili().surum} için uygun sonuç yok. Başka bir arama ya da sürüm dene.`));
+  if (!sonuclar.length && !ekle) {
+    kap.append(el('div', 'bos', modTur === 'shader'
+      ? `${kapsamProfili().surum} için Iris'siz çalışan topluluk shader'ı bulunamadı. Yukarıdaki KCZ shader'larını kullanabilirsin.`
+      : `${kapsamProfili().surum} için uygun sonuç yok. Başka bir arama ya da sürüm dene.`));
+  }
   sonuclar.forEach((m, i) => kap.append(modKarti(m, i)));
   $('modDaha').hidden = (modSayfa + 1) * 20 >= toplam;
 }
 $('modAra').addEventListener('input', () => { clearTimeout(modAramaZaman); modAramaZaman = setTimeout(() => { modSayfa = 0; modAra(); }, 350); });
 $('modSira').addEventListener('change', () => { modSayfa = 0; modAra(); });
 $('modDaha').addEventListener('click', () => { modSayfa++; modAra(true); });
+const ARA_YAZI = { mod: 'Mod ara (ör. jei, journeymap)', shader: 'Shader ara (ör. no fog, fullbright)', paket: 'Kaynak paketi ara (ör. faithful)' };
 document.querySelectorAll('#modTurler .filtre').forEach((b) => b.addEventListener('click', () => {
   modTur = b.dataset.tur;
   document.querySelectorAll('#modTurler .filtre').forEach((x) => x.classList.toggle('aktif', x === b));
+  $('modAra').placeholder = ARA_YAZI[modTur] || ARA_YAZI.mod;
   modSayfa = 0;
   modAra();
 }));
+
+/* ---------- KCZ Shader: Iris ve Sodium olmadan, KCZ Client'ın kendi shader'ları ----------
+   Kimlikler KCZ Client'taki Shader.PAKETLER ve launcher'daki istemci::SHADER_PAKETLERI ile aynı. */
+const KCZ_SHADERLER = [
+  { id: 'hafif', ad: 'KCZ Hafif', aciklama: 'Yumuşak ışıltı ve canlı renk. Zayıf bilgisayarlar için.', yuk: 1 },
+  { id: 'canli', ad: 'KCZ Canlı', aciklama: 'Parlak renkler, güneş huzmeleri, köşelerde yumuşak gölge.', yuk: 2 },
+  { id: 'gercekci', ad: 'KCZ Gerçekçi', aciklama: 'Derin ortam gölgeleri, uzaklarda pus, doğal renkler.', yuk: 2 },
+  { id: 'sinematik', ad: 'KCZ Sinematik', aciklama: 'Alan derinliği (baktığın yere odaklanır), film tonu, gren.', yuk: 3 },
+  { id: 'masal', ad: 'KCZ Masal', aciklama: 'Güçlü ışıltı, pastel ve rüya gibi renkler.', yuk: 2 },
+  { id: 'nostalji', ad: 'KCZ Nostalji', aciklama: 'Eski fotoğraf gibi: sıcak, soluk, grenli.', yuk: 1 }
+];
+const SHADER_YUK = ['', 'Hafif', 'Orta', 'Ağır'];
+// Kartlardaki küçük manzara (önizleme): her paketin havası CSS süzgeciyle verilir
+const SHADER_SAHNE = `<svg viewBox="0 0 160 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="spGok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d9bff"/><stop offset="1" stop-color="#cfe3ff"/></linearGradient></defs>
+<rect width="160" height="80" fill="url(#spGok)"/><circle cx="124" cy="20" r="7" fill="#fff7dc"/>
+<path d="M0 52 L22 40 L44 48 L70 34 L98 46 L126 38 L160 47 V80 H0Z" fill="#8193ad"/>
+<rect y="56" width="160" height="24" fill="#4c8630"/><rect y="56" width="160" height="3" fill="#62a23d"/>
+<rect x="33" y="38" width="6" height="19" fill="#6b4a2b"/><rect x="22" y="22" width="28" height="18" fill="#2f6e26"/><rect x="26" y="18" width="18" height="6" fill="#3a7d2e"/>
+<rect x="94" y="45" width="11" height="11" fill="#8b8b90"/><rect x="105" y="45" width="11" height="11" fill="#77777c"/><rect x="99" y="34" width="11" height="11" fill="#8b8b90"/>
+<rect x="70" y="49" width="7" height="7" fill="#ff8b1c"/><rect x="128" y="49" width="7" height="7" fill="#a2774a"/>
+</svg>`;
+
+function kczShaderDestegi() {
+  const p = kapsamProfili();
+  if (p.yukleyici === 'forge' || p.yukleyici === 'neoforge') return 'KCZ Shader, KCZ Client ile çalışır: bu profilde Fabric, Quilt ya da Vanilla seç.';
+  if (istemciSurumleri.length && !istemciSurumleri.some((v) => p.surum === v || p.surum.startsWith(v + '.'))) {
+    return `KCZ Shader şimdilik Minecraft ${istemciSurumleri.join(', ')} sürümlerinde çalışır. Seçili sürüm: ${p.surum}.`;
+  }
+  return '';
+}
+
+function kczShaderleriCiz() {
+  const k = $('kczShaderler');
+  k.textContent = '';
+  // Sadece Shader sekmesinde ve arama yokken
+  k.hidden = modTur !== 'shader' || !!$('modAra').value.trim();
+  if (k.hidden) return;
+  const i = ayarlar.istemci || {};
+  const secili = i.shader ? (KCZ_SHADERLER.some((s) => s.id === i.shaderPaketi) ? i.shaderPaketi : 'canli') : null;
+
+  const baslik = el('div', 'sp-baslik');
+  const yazi = el('div');
+  yazi.append(el('b', '', 'KCZ Shader'), el('small', '', 'Iris ve Sodium gerekmez. KCZ Client ile çalışır; oyunda Esc > KCZ Menü > Eklentiler\'den anında değiştirebilirsin.'));
+  baslik.append(yazi);
+  if (secili) {
+    const kapat = el('button', 'ikincil kucuk', 'Shader\'ı kapat');
+    kapat.addEventListener('click', () => kczShaderSec(null));
+    baslik.append(kapat);
+  }
+  k.append(baslik);
+  const uyari = kczShaderDestegi();
+  if (uyari) k.append(el('div', 'mod-uyari', uyari));
+
+  const izgara = el('div', 'sp-izgara');
+  KCZ_SHADERLER.forEach((s, n) => {
+    const kart = el('div', 'sp' + (secili === s.id ? ' secili' : ''));
+    kart.style.setProperty('--sira', n);
+    const on = el('div', 'sp-onizleme ' + s.id);
+    on.innerHTML = SHADER_SAHNE;
+    const govde = el('div', 'sp-govde');
+    const ust = el('div', 'sp-ust');
+    ust.append(el('b', '', s.ad), el('span', 'sp-yuk y' + s.yuk, SHADER_YUK[s.yuk]));
+    const b = el('button', secili === s.id ? 'mk-yukle yuklu' : 'mk-yukle', secili === s.id ? 'Kullanılıyor ✓' : 'Kullan');
+    b.addEventListener('click', () => { if (secili !== s.id) kczShaderSec(s.id); });
+    govde.append(ust, el('p', '', s.aciklama), b);
+    kart.append(on, govde);
+    izgara.append(kart);
+  });
+  k.append(izgara);
+  const alt = el('div', 'sp-alt');
+  alt.append(el('b', '', 'Topluluk shader\'ları'), el('small', '', 'Modrinth\'ten, Iris gerektirmeyenler. Kaynak paketi olarak kurulur, KCZ shader\'larıyla birlikte de çalışır.'));
+  k.append(alt);
+}
+
+async function kczShaderSec(id) {
+  const degisim = { shader: !!id };
+  if (id) { degisim.shaderPaketi = id; degisim.acik = true; }
+  ayarlar = await api.ayarlariKaydet({ istemci: { ...(ayarlar.istemci || {}), ...degisim } });
+  istemciDoldur();
+  kczShaderleriCiz();
+  if (!id) { bildirim('KCZ Shader kapatıldı.'); return; }
+  const s = KCZ_SHADERLER.find((x) => x.id === id);
+  bildirim(oyunDurumu === 'acik'
+    ? `${s.ad} seçildi. Oyun açık: Esc > KCZ Menü > Eklentiler'den hemen geçebilirsin, launcher'daki seçim bir sonraki açılışta gelir.`
+    : `${s.ad} seçildi ✓ Oyunu açınca hazır.`);
+  if (s.yuk === 3 && tarama && (tarama.seviye === 'dusuk' || tarama.seviye === 'cokdusuk')) {
+    bildirim('Bilgisayarın bu shader için zayıf görünüyor, FPS düşerse KCZ Hafif\'i dene.', true);
+  }
+}
 
 /* ---------- Hazır mod paketleri: tek tıkla birkaç mod ---------- */
 const HAZIR_PAKETLER = [

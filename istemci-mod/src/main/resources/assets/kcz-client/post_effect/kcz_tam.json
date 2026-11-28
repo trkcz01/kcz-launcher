@@ -1,0 +1,890 @@
+{
+  "targets": {
+    "ao": {
+      "width": 960,
+      "height": 540
+    },
+    "ao2": {
+      "width": 960,
+      "height": 540
+    },
+    "b1": {
+      "width": 480,
+      "height": 270
+    },
+    "b2": {
+      "width": 480,
+      "height": 270
+    },
+    "b3": {
+      "width": 240,
+      "height": 135
+    },
+    "b4": {
+      "width": 240,
+      "height": 135
+    },
+    "isik": {
+      "width": 480,
+      "height": 270
+    },
+    "son": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_ao",
+      "inputs": [
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        }
+      ],
+      "output": "ao",
+      "uniforms": {
+        "KczDurum": [
+          {
+            "name": "Kamera",
+            "type": "vec4",
+            "value": [
+              0.05,
+              768,
+              0.7,
+              1.7778
+            ]
+          },
+          {
+            "name": "Gunes",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.8,
+              0,
+              0.6
+            ]
+          },
+          {
+            "name": "Hava",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "SisRengi",
+            "type": "vec4",
+            "value": [
+              0.7,
+              0.8,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Etki",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.6,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Renk",
+            "type": "vec4",
+            "value": [
+              1.2,
+              1.06,
+              0.1,
+              0.3
+            ]
+          },
+          {
+            "name": "Film",
+            "type": "vec4",
+            "value": [
+              1,
+              0.2,
+              0,
+              0.3
+            ]
+          },
+          {
+            "name": "Golge",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.01
+            ]
+          },
+          {
+            "name": "Isik",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.2
+            ]
+          },
+          {
+            "name": "Ek",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_ao_yumusat",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "ao",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        }
+      ],
+      "output": "ao2",
+      "uniforms": {
+        "KczDurum": [
+          {
+            "name": "Kamera",
+            "type": "vec4",
+            "value": [
+              0.05,
+              768,
+              0.7,
+              1.7778
+            ]
+          },
+          {
+            "name": "Gunes",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.8,
+              0,
+              0.6
+            ]
+          },
+          {
+            "name": "Hava",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "SisRengi",
+            "type": "vec4",
+            "value": [
+              0.7,
+              0.8,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Etki",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.6,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Renk",
+            "type": "vec4",
+            "value": [
+              1.2,
+              1.06,
+              0.1,
+              0.3
+            ]
+          },
+          {
+            "name": "Film",
+            "type": "vec4",
+            "value": [
+              1,
+              0.2,
+              0,
+              0.3
+            ]
+          },
+          {
+            "name": "Golge",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.01
+            ]
+          },
+          {
+            "name": "Isik",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.2
+            ]
+          },
+          {
+            "name": "Ek",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_parlak",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        }
+      ],
+      "output": "b1",
+      "uniforms": {
+        "KczDurum": [
+          {
+            "name": "Kamera",
+            "type": "vec4",
+            "value": [
+              0.05,
+              768,
+              0.7,
+              1.7778
+            ]
+          },
+          {
+            "name": "Gunes",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.8,
+              0,
+              0.6
+            ]
+          },
+          {
+            "name": "Hava",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "SisRengi",
+            "type": "vec4",
+            "value": [
+              0.7,
+              0.8,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Etki",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.6,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Renk",
+            "type": "vec4",
+            "value": [
+              1.2,
+              1.06,
+              0.1,
+              0.3
+            ]
+          },
+          {
+            "name": "Film",
+            "type": "vec4",
+            "value": [
+              1,
+              0.2,
+              0,
+              0.3
+            ]
+          },
+          {
+            "name": "Golge",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.01
+            ]
+          },
+          {
+            "name": "Isik",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.2
+            ]
+          },
+          {
+            "name": "Ek",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_bulanik",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "b1",
+          "bilinear": true
+        }
+      ],
+      "output": "b2",
+      "uniforms": {
+        "BulanikAyar": [
+          {
+            "name": "Yon",
+            "type": "vec2",
+            "value": [
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Olcek",
+            "type": "float",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_bulanik",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "b2",
+          "bilinear": true
+        }
+      ],
+      "output": "b1",
+      "uniforms": {
+        "BulanikAyar": [
+          {
+            "name": "Yon",
+            "type": "vec2",
+            "value": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Olcek",
+            "type": "float",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_bulanik",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "b1",
+          "bilinear": true
+        }
+      ],
+      "output": "b4",
+      "uniforms": {
+        "BulanikAyar": [
+          {
+            "name": "Yon",
+            "type": "vec2",
+            "value": [
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Olcek",
+            "type": "float",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_bulanik",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "b4",
+          "bilinear": true
+        }
+      ],
+      "output": "b3",
+      "uniforms": {
+        "BulanikAyar": [
+          {
+            "name": "Yon",
+            "type": "vec2",
+            "value": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Olcek",
+            "type": "float",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_huzme",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        }
+      ],
+      "output": "isik",
+      "uniforms": {
+        "KczDurum": [
+          {
+            "name": "Kamera",
+            "type": "vec4",
+            "value": [
+              0.05,
+              768,
+              0.7,
+              1.7778
+            ]
+          },
+          {
+            "name": "Gunes",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.8,
+              0,
+              0.6
+            ]
+          },
+          {
+            "name": "Hava",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "SisRengi",
+            "type": "vec4",
+            "value": [
+              0.7,
+              0.8,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Etki",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.6,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Renk",
+            "type": "vec4",
+            "value": [
+              1.2,
+              1.06,
+              0.1,
+              0.3
+            ]
+          },
+          {
+            "name": "Film",
+            "type": "vec4",
+            "value": [
+              1,
+              0.2,
+              0,
+              0.3
+            ]
+          },
+          {
+            "name": "Golge",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.01
+            ]
+          },
+          {
+            "name": "Isik",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.2
+            ]
+          },
+          {
+            "name": "Ek",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_son",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Ao",
+          "target": "ao2",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Bloom1",
+          "target": "b1",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Bloom2",
+          "target": "b3",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Huzme",
+          "target": "isik",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Dof",
+          "target": "b1",
+          "bilinear": true
+        }
+      ],
+      "output": "son",
+      "uniforms": {
+        "KczDurum": [
+          {
+            "name": "Kamera",
+            "type": "vec4",
+            "value": [
+              0.05,
+              768,
+              0.7,
+              1.7778
+            ]
+          },
+          {
+            "name": "Gunes",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.8,
+              0,
+              0.6
+            ]
+          },
+          {
+            "name": "Hava",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "SisRengi",
+            "type": "vec4",
+            "value": [
+              0.7,
+              0.8,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Etki",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.6,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Renk",
+            "type": "vec4",
+            "value": [
+              1.2,
+              1.06,
+              0.1,
+              0.3
+            ]
+          },
+          {
+            "name": "Film",
+            "type": "vec4",
+            "value": [
+              1,
+              0.2,
+              0,
+              0.3
+            ]
+          },
+          {
+            "name": "Golge",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.01
+            ]
+          },
+          {
+            "name": "Isik",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.2
+            ]
+          },
+          {
+            "name": "Ek",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kcz-client:post/kcz_cikis",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "son"
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "KczDurum": [
+          {
+            "name": "Kamera",
+            "type": "vec4",
+            "value": [
+              0.05,
+              768,
+              0.7,
+              1.7778
+            ]
+          },
+          {
+            "name": "Gunes",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.8,
+              0,
+              0.6
+            ]
+          },
+          {
+            "name": "Hava",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "SisRengi",
+            "type": "vec4",
+            "value": [
+              0.7,
+              0.8,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "Etki",
+            "type": "vec4",
+            "value": [
+              0.5,
+              0.6,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "Renk",
+            "type": "vec4",
+            "value": [
+              1.2,
+              1.06,
+              0.1,
+              0.3
+            ]
+          },
+          {
+            "name": "Film",
+            "type": "vec4",
+            "value": [
+              1,
+              0.2,
+              0,
+              0.3
+            ]
+          },
+          {
+            "name": "Golge",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.01
+            ]
+          },
+          {
+            "name": "Isik",
+            "type": "vec4",
+            "value": [
+              1,
+              1,
+              1,
+              0.2
+            ]
+          },
+          {
+            "name": "Ek",
+            "type": "vec4",
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -646,14 +646,11 @@ async fn mod_yukle(o: Value) -> Value {
     }
     let p = mod_profili(&o);
     let sonuc = modlar::yukle(o["proje"].as_str().unwrap_or(""), &p.tur, &p.mc, &p.yukleyici, p.sunucu.as_deref()).await;
-    // Kaynak paketi ve shader kurulunca hemen kullanılır hâle gelsin
+    // Kaynak paketi ve shader kurulunca hemen kullanılır hâle gelsin. Modrinth'teki Iris'siz (vanilla)
+    // shader'lar da birer kaynak paketi: resourcepacks'e iner ve açılır.
     if sonuc.is_ok() && (p.tur == "paket" || p.tur == "shader") {
         if let Some(d) = modlar::dosya_adi(o["proje"].as_str().unwrap_or(""), &p.tur, &p.mc, &p.yukleyici, p.sunucu.as_deref()) {
-            if p.tur == "paket" {
-                istemci::kaynak_paketini_ac(&d);
-            } else {
-                istemci::shaderi_sec(&d);
-            }
+            istemci::kaynak_paketini_ac(&d);
         }
     }
     sonuc_json(sonuc)
@@ -1003,6 +1000,10 @@ OYNA
 async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil_id: Option<String>, modsuz: Option<bool>) -> Value {
     if oyun::mesgul_mu() {
         return json!({ "ok": false, "hata": "Şu an başka bir işlem sürüyor." });
+    }
+    // Microsoft anahtarı eskiyse yenilenir (en fazla ~1 dk); bu sırada düğmede ne yapıldığı görünsün
+    if hesap::yenileme_gerekli() {
+        surumler::ilerleme(&ayarlar::getir().mc_surum, 0, "Microsoft hesabı doğrulanıyor…");
     }
     let Some(yetki) = hesap::yetki().await else {
         return json!({ "ok": false, "hata": "Önce Microsoft hesabınla giriş yapmalısın." });
