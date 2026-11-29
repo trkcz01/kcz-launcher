@@ -121,6 +121,11 @@ public final class Arkadaslar {
 		long simdi = System.currentTimeMillis();
 		if (simdi - sonOkuma < 2000) return;
 		sonOkuma = simdi;
+		// Dünya e4mc ile internete açıldıysa ("Davet et" ya da Esc > "LAN'a aç"): isimle hesaplar da girebilsin
+		var acikDunya = mc.getSingleplayerServer();
+		if (acikDunya != null && acikDunya.isPublished() && acikDunya.usesAuthentication() && FabricLoader.getInstance().isModLoaded("e4mc")) {
+			acikDunya.setUsesAuthentication(false);
+		}
 		Path p = dosya("kcz-arkadaslar.json");
 		try {
 			if (!Files.exists(p)) {
@@ -349,6 +354,9 @@ public final class Arkadaslar {
 				toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("Dünyan internete açılamadı."));
 				return;
 			}
+			// İsimle (çevrimdışı) hesapla oynayan arkadaşlar da girebilsin: Microsoft doğrulaması yapılmaz.
+			// Adres her açılışta rastgele değişir ve sadece davet edilene gider.
+			dunya.setUsesAuthentication(false);
 			s = "dunya";
 		}
 		JsonObject o = new JsonObject();
