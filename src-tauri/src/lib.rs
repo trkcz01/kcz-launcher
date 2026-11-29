@@ -646,11 +646,15 @@ async fn mod_yukle(o: Value) -> Value {
     }
     let p = mod_profili(&o);
     let sonuc = modlar::yukle(o["proje"].as_str().unwrap_or(""), &p.tur, &p.mc, &p.yukleyici, p.sunucu.as_deref()).await;
-    // Kaynak paketi ve shader kurulunca hemen kullanılır hâle gelsin. Modrinth'teki Iris'siz (vanilla)
-    // shader'lar da birer kaynak paketi: resourcepacks'e iner ve açılır.
+    // Kaynak paketi ve shader kurulunca hemen kullanılır hâle gelsin. Shader seçilince oyun Iris + Sodium
+    // ile açılır (ikisini de launcher kendisi kurar).
     if sonuc.is_ok() && (p.tur == "paket" || p.tur == "shader") {
         if let Some(d) = modlar::dosya_adi(o["proje"].as_str().unwrap_or(""), &p.tur, &p.mc, &p.yukleyici, p.sunucu.as_deref()) {
-            istemci::kaynak_paketini_ac(&d);
+            if p.tur == "paket" {
+                istemci::kaynak_paketini_ac(&d);
+            } else {
+                istemci::shaderi_sec(&d);
+            }
         }
     }
     sonuc_json(sonuc)

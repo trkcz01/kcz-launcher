@@ -1,6 +1,6 @@
 // KCZ Client: launcher'a gömülü oyun içi menü modu, ayarlarının oyunla eşitlenmesi
 // ve eklentiler (shader, sesli sohbet, oyun kaydı).
-use crate::ayarlar::{self, Ayarlar};
+use crate::ayarlar::{self, Ayarlar, Istemci};
 use crate::ortak::*;
 use crate::performans;
 use serde_json::{json, Value};
@@ -29,7 +29,7 @@ fn mod_yukleyici_fabric(tur: &str) -> bool {
 /// Vanilla seçiliyken bile oyunun Fabric ile açılmasını gerektiren bir özellik açık mı?
 pub fn fabric_gerekli(a: &Ayarlar, mc: &str) -> bool {
     let i = &a.istemci;
-    (i.acik && jar_bul(mc).is_some()) || i.sesli_sohbet || i.uzak_gorus || i.kayit
+    (i.acik && jar_bul(mc).is_some()) || i.sesli_sohbet || i.uzak_gorus || i.kayit || secili_shader(i).is_some()
 }
 
 /// Launcher temasının oyundaki menü renkleri
@@ -83,7 +83,6 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("konum", json!(i.konum)),
         ("optimizasyon", json!(a.hafif_mod)),
         ("shader", json!(i.shader)),
-        ("shaderPaketi", json!(shader_paketi(i))),
         ("sesliSohbet", json!(i.sesli_sohbet)),
         ("uzakGorus", json!(i.uzak_gorus)),
         ("yakinSes", json!(i.yakin_ses)),
@@ -185,6 +184,7 @@ pub fn onceki_oturum() -> Option<Value> {
 
 /// Oyun kapandıktan sonra: oyunun içinden yapılan değişiklikleri launcher ayarlarına al
 pub fn ayar_geri_oku() {
+    iris_geri_oku();
     let Some(j) = std::fs::read_to_string(ayar_dosyasi())
         .ok()
         .and_then(|m| serde_json::from_str::<Value>(&m).ok())
@@ -214,8 +214,7 @@ pub fn ayar_geri_oku() {
         "egilmeTut",
         "komutCarki",
         "konum",
-        "shader",
-        "shaderPaketi",
+        // "shader" burada yok: oyunda Iris menüsünden değişir, iris_geri_oku alır
         "sesliSohbet",
         "uzakGorus",
         "yakinSes",
@@ -249,17 +248,17 @@ pub fn ayar_geri_oku() {
 }
 
 /* ---------- Eklentiler ---------- */
-/// KCZ Shader paketleri (KCZ Client'taki Shader.PAKETLER ile aynı kimlikler). Iris ve Sodium gerekmez:
-/// oyunun kendi ekran efekti sistemiyle KCZ Client uygular, oyun açıkken de KCZ Menü'den değişir.
-pub const SHADER_PAKETLERI: [&str; 6] = ["hafif", "canli", "gercekci", "sinematik", "masal", "nostalji"];
-
-/// Seçili KCZ Shader paketi (tanınmıyorsa "canli")
-fn shader_paketi(i: &crate::ayarlar::Istemci) -> &str {
-    i.shader_paketi
-        .as_deref()
-        .filter(|p| SHADER_PAKETLERI.contains(p))
-        .unwrap_or("canli")
+/// Shader açıksa ve seçili paket shaderpacks klasöründe duruyorsa adı
+fn secili_shader(i: &Istemci) -> Option<String> {
+    if !i.shader {
+        return None;
+    }
+    let p = i.shader_paketi.clone().filter(|p| !p.is_empty() && !p.contains("..") && !p.contains(['/', '\\']))?;
+    oyun_klasoru().join("shaderpacks").join(&p).exists().then_some(p)
 }
+
+/// Bu açılışta Iris yüklendi mi (oyun kapanınca Iris'in ayarı geri okunsun diye)
+static IRIS_OTURUMU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// config/iris.properties: shader açık/kapalı ve hangi paket
 fn iris_ayari(paket: Option<String>) {
@@ -299,9 +298,24 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
         }
     }
 
-    // Eski Iris + Sodium shader eklentisinin izleri silinir. Shader artık KCZ Client'ın kendisinde
-    // (KCZ Shader): ayrı mod gerekmez.
-    shader_eklentisini_kaldir();
+    // Shader: Iris (ve zorunlu istediği Sodium) arka planda kurulur. Sadece shader açıkken ve bir paket
+    // seçiliyken yüklenir; kapalıyken oyun Iris/Sodium olmadan açılır.
+    IRIS_OTURUMU.store(false, std::sync::atomic::Ordering::Relaxed);
+    if let Some(paket) = secili_shader(i) {
+        // Iris'in Quilt sürümü yok; Quilt Fabric modlarını çalıştırdığı için Fabric sürümü kurulur
+        let iris_tur = if tur == "quilt" { "fabric" } else { tur };
+        let klasor = performans::klasor_hazirla("kcz-eklenti-shader", vec![vec!["iris"]], mc, iris_tur, Some("Shader hazırlanıyor (Iris)…")).await;
+        let iris_var = std::fs::read_dir(&klasor)
+            .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().to_lowercase().starts_with("iris")))
+            .unwrap_or(false);
+        if iris_var {
+            iris_ayari(Some(paket));
+            IRIS_OTURUMU.store(true, std::sync::atomic::Ordering::Relaxed);
+            k.push(klasor);
+        } else {
+            log(format!("Iris {mc} ({tur}) için bulunamadı: oyun shader'sız açılıyor."));
+        }
+    }
     // Uzak görüş (Bobby): düşük sistemde yüklenmez
     if i.uzak_gorus && !i.dusuk_sistem {
         k.push(performans::klasor_hazirla("kcz-eklenti-uzak", vec![vec!["bobby"]], mc, tur, Some("Uzak görüş hazırlanıyor…")).await);
@@ -357,20 +371,37 @@ pub fn kaynak_paketini_ac(dosya: &str) {
     let _ = std::fs::write(&yol, satirlar.join("\n") + "\n");
 }
 
-/// Eski shader eklentisinin (Iris + Sodium) izlerini temizler. KCZ Shader ayarına (shader) dokunmaz.
-fn shader_eklentisini_kaldir() {
-    let kok = crate::ortak::ana_klasor().join("modlar");
-    if let Ok(d) = std::fs::read_dir(&kok) {
-        for e in d.flatten() {
-            let ad = e.file_name().to_string_lossy().to_lowercase();
-            if ad.starts_with("sunucu_kcz-eklenti-shader_") {
-                if std::fs::remove_dir_all(e.path()).is_ok() {
-                    log(format!("Shader eklentisi (Iris + Sodium) kaldırıldı: {ad}"));
-                }
-            }
+/// Shader indirilince hemen seçilir ve açılır (bir sonraki açılışta Iris ile gelir)
+pub fn shaderi_sec(dosya: &str) {
+    let mut a = ayarlar::getir();
+    a.istemci.shader_paketi = Some(dosya.to_string());
+    a.istemci.shader = true;
+    ayarlar::kaydet(&json!({ "istemci": a.istemci }));
+}
+
+/// Oyun kapanınca: oyunda Iris menüsünden (O tuşu) değiştirilen shader ya da kapatma launcher'a geçer
+fn iris_geri_oku() {
+    if !IRIS_OTURUMU.swap(false, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let Ok(m) = std::fs::read_to_string(oyun_klasoru().join("config").join("iris.properties")) else { return };
+    let deger = |k: &str| m.lines().find_map(|s| s.strip_prefix(k).map(|v| v.trim().to_string()));
+    let mut a = ayarlar::getir();
+    let mut degisti = false;
+    if let Some(acik) = deger("enableShaders=").map(|v| v == "true") {
+        if acik != a.istemci.shader {
+            a.istemci.shader = acik;
+            degisti = true;
         }
     }
-    if std::fs::metadata(oyun_klasoru().join("config").join("iris.properties")).is_ok() {
-        iris_ayari(None);
+    if let Some(p) = deger("shaderPack=").filter(|p| !p.is_empty() && oyun_klasoru().join("shaderpacks").join(p).exists()) {
+        if a.istemci.shader_paketi.as_deref() != Some(p.as_str()) {
+            a.istemci.shader_paketi = Some(p);
+            degisti = true;
+        }
+    }
+    if degisti {
+        ayarlar::kaydet(&json!({ "istemci": a.istemci }));
+        log("Shader seçimi oyundan alındı.");
     }
 }

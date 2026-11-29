@@ -93,10 +93,7 @@ public class Ayar {
 
 	// Eklentiler (launcher bir sonraki açılışta uygular)
 	public boolean optimizasyon = true;
-	/** KCZ Shader (Iris/Sodium gerekmez, hemen uygulanır) */
 	public boolean shader = false;
-	/** Seçili KCZ Shader paketi: hafif, canli, gercekci, sinematik, masal, nostalji */
-	public String shaderPaketi = "canli";
 	public boolean sesliSohbet = false;
 	public boolean uzakGorus = false;
 	/** KCZ yakınlık sesli sohbeti (sunucuda mod gerekmez, sadece KCZ kullananlar birbirini duyar) */
@@ -185,7 +182,6 @@ public class Ayar {
 					if (a.hedefFps != 30 && a.hedefFps != 60 && a.hedefFps != 100) a.hedefFps = 60;
 					if (a.dusukSistem && a.gucluSistem) a.gucluSistem = false;
 					if (!"hz".equals(a.akilliFps) && !"pil".equals(a.akilliFps)) a.akilliFps = "kapali";
-					if (a.shaderPaketi == null || !Shader.bul(a.shaderPaketi).id().equals(a.shaderPaketi)) a.shaderPaketi = "canli";
 					if (a.dil == null || !java.util.List.of("en", "az", "de").contains(a.dil)) a.dil = "tr";
 					if (a.cark == null) a.cark = varsayilanCark();
 					a.cark = new java.util.ArrayList<>(a.cark);

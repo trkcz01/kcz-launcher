@@ -2833,7 +2833,11 @@ async function yukluSayisiniGuncelle() {
 function modUyarisi() {
   const u = $('modUyari');
   u.innerHTML = '';
-  if (modTur === 'mod' && kapsamProfili().yukleyici === 'vanilla') {
+  const yk = kapsamProfili().yukleyici;
+  if (modTur === 'shader' && (yk === 'forge' || yk === 'neoforge')) {
+    u.append(el('span', '', 'Shader\'lar Iris ile açılır, Iris de Fabric ve Quilt\'te çalışır. Bu profilde Fabric seç.'));
+    u.hidden = false;
+  } else if (modTur === 'mod' && kapsamProfili().yukleyici === 'vanilla') {
     u.append(el('span', '', 'Mod kurmak için bir mod yükleyici seçmelisin. Çoğu mod Fabric ile çalışır.'));
     const b = el('button', 'birincil kucuk', 'Fabric kullan');
     b.addEventListener('click', () => yukleyiciSec('fabric'));
@@ -2861,10 +2865,26 @@ function modKarti(m, sira) {
   bilgi.append(el('b', '', m.ad), el('small', '', `${m.yazar} · ${sayiYaz(m.indirme)} indirme`), el('p', '', m.aciklama));
   const sag = el('div', 'mk-sag');
   const b = el('button', 'mk-yukle' + (m.yuklu ? ' yuklu' : ''), m.yuklu ? 'Yüklü ✓' : 'Yükle');
-  b.addEventListener('click', async () => {
-    const ok = await icerikKur(m.id, modTur, b);
-    if (ok) { m.yuklu = true; b.classList.add('yuklu'); b.textContent = 'Yüklü ✓'; }
-  });
+  if (modTur === 'shader') {
+    k._shaderYenile = () => shaderDugmesi(b, m);
+    k._shaderYenile();
+    b.addEventListener('click', async () => {
+      const kurulu = kuruluShaderler.get(m.id);
+      if (kurulu) { if (kurulu.dosya !== aktifShader()) shaderSec(kurulu.dosya, m.ad); return; }
+      // İndirilince launcher onu seçer ve açar
+      if (await icerikKur(m.id, 'shader', b)) {
+        ayarlar = await api.ayarlariGetir();
+        istemciDoldur();
+        await shaderDurumuCiz();
+        shaderDugmeleriniYenile();
+      }
+    });
+  } else {
+    b.addEventListener('click', async () => {
+      const ok = await icerikKur(m.id, modTur, b);
+      if (ok) { m.yuklu = true; b.classList.add('yuklu'); b.textContent = 'Yüklü ✓'; }
+    });
+  }
   const sayfa = el('button', 'mk-bag', 'Sayfası ↗');
   const yol = { mod: 'mod', shader: 'shader', paket: 'resourcepack' }[modTur];
   sayfa.addEventListener('click', () => api.disAc(`https://modrinth.com/${yol}/${m.slug}`));
@@ -2875,7 +2895,7 @@ function modKarti(m, sira) {
 
 async function modAra(ekle = false) {
   modUyarisi();
-  if (!ekle) { hazirPaketleriCiz(); kczShaderleriCiz(); }
+  if (!ekle) { hazirPaketleriCiz(); shaderDurumuCiz(); }
   const no = ++modIstek;
   const kap = $('modSonuclar');
   if (!ekle) { kap.innerHTML = ''; kap.append(el('div', 'bos', 'Modrinth\'te aranıyor…')); }
@@ -2888,18 +2908,18 @@ async function modAra(ekle = false) {
     return;
   }
   const { sonuclar, toplam } = r.veri;
-  if (!sonuclar.length && !ekle) {
-    kap.append(el('div', 'bos', modTur === 'shader'
-      ? `${kapsamProfili().surum} için Iris'siz çalışan topluluk shader'ı bulunamadı. Yukarıdaki KCZ shader'larını kullanabilirsin.`
-      : `${kapsamProfili().surum} için uygun sonuç yok. Başka bir arama ya da sürüm dene.`));
+  if (modTur === 'shader') {
+    await kuruluShaderleriAl();
+    if (no !== modIstek) return;
   }
+  if (!sonuclar.length && !ekle) kap.append(el('div', 'bos', `${kapsamProfili().surum} için uygun sonuç yok. Başka bir arama ya da sürüm dene.`));
   sonuclar.forEach((m, i) => kap.append(modKarti(m, i)));
   $('modDaha').hidden = (modSayfa + 1) * 20 >= toplam;
 }
 $('modAra').addEventListener('input', () => { clearTimeout(modAramaZaman); modAramaZaman = setTimeout(() => { modSayfa = 0; modAra(); }, 350); });
 $('modSira').addEventListener('change', () => { modSayfa = 0; modAra(); });
 $('modDaha').addEventListener('click', () => { modSayfa++; modAra(true); });
-const ARA_YAZI = { mod: 'Mod ara (ör. jei, journeymap)', shader: 'Shader ara (ör. no fog, fullbright)', paket: 'Kaynak paketi ara (ör. faithful)' };
+const ARA_YAZI = { mod: 'Mod ara (ör. jei, journeymap)', shader: 'Shader ara (ör. complementary, bsl)', paket: 'Kaynak paketi ara (ör. faithful)' };
 document.querySelectorAll('#modTurler .filtre').forEach((b) => b.addEventListener('click', () => {
   modTur = b.dataset.tur;
   document.querySelectorAll('#modTurler .filtre').forEach((x) => x.classList.toggle('aktif', x === b));
@@ -2908,93 +2928,65 @@ document.querySelectorAll('#modTurler .filtre').forEach((b) => b.addEventListene
   modAra();
 }));
 
-/* ---------- KCZ Shader: Iris ve Sodium olmadan, KCZ Client'ın kendi shader'ları ----------
-   Kimlikler KCZ Client'taki Shader.PAKETLER ve launcher'daki istemci::SHADER_PAKETLERI ile aynı. */
-const KCZ_SHADERLER = [
-  { id: 'hafif', ad: 'KCZ Hafif', aciklama: 'Yumuşak ışıltı ve canlı renk. Zayıf bilgisayarlar için.', yuk: 1 },
-  { id: 'canli', ad: 'KCZ Canlı', aciklama: 'Parlak renkler, güneş huzmeleri, köşelerde yumuşak gölge.', yuk: 2 },
-  { id: 'gercekci', ad: 'KCZ Gerçekçi', aciklama: 'Derin ortam gölgeleri, uzaklarda pus, doğal renkler.', yuk: 2 },
-  { id: 'sinematik', ad: 'KCZ Sinematik', aciklama: 'Alan derinliği (baktığın yere odaklanır), film tonu, gren.', yuk: 3 },
-  { id: 'masal', ad: 'KCZ Masal', aciklama: 'Güçlü ışıltı, pastel ve rüya gibi renkler.', yuk: 2 },
-  { id: 'nostalji', ad: 'KCZ Nostalji', aciklama: 'Eski fotoğraf gibi: sıcak, soluk, grenli.', yuk: 1 }
-];
-const SHADER_YUK = ['', 'Hafif', 'Orta', 'Ağır'];
-// Kartlardaki küçük manzara (önizleme): her paketin havası CSS süzgeciyle verilir
-const SHADER_SAHNE = `<svg viewBox="0 0 160 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<defs><linearGradient id="spGok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d9bff"/><stop offset="1" stop-color="#cfe3ff"/></linearGradient></defs>
-<rect width="160" height="80" fill="url(#spGok)"/><circle cx="124" cy="20" r="7" fill="#fff7dc"/>
-<path d="M0 52 L22 40 L44 48 L70 34 L98 46 L126 38 L160 47 V80 H0Z" fill="#8193ad"/>
-<rect y="56" width="160" height="24" fill="#4c8630"/><rect y="56" width="160" height="3" fill="#62a23d"/>
-<rect x="33" y="38" width="6" height="19" fill="#6b4a2b"/><rect x="22" y="22" width="28" height="18" fill="#2f6e26"/><rect x="26" y="18" width="18" height="6" fill="#3a7d2e"/>
-<rect x="94" y="45" width="11" height="11" fill="#8b8b90"/><rect x="105" y="45" width="11" height="11" fill="#77777c"/><rect x="99" y="34" width="11" height="11" fill="#8b8b90"/>
-<rect x="70" y="49" width="7" height="7" fill="#ff8b1c"/><rect x="128" y="49" width="7" height="7" fill="#a2774a"/>
-</svg>`;
+/* ---------- Shader: Modrinth'teki shader'lar Iris ile açılır ----------
+   Iris'i (ve istediği Sodium'u) launcher kendisi kurar; sadece shader açıkken yüklenir. */
+let kuruluShaderler = new Map(); // proje -> { dosya, ad }
 
-function kczShaderDestegi() {
-  const p = kapsamProfili();
-  if (p.yukleyici === 'forge' || p.yukleyici === 'neoforge') return 'KCZ Shader, KCZ Client ile çalışır: bu profilde Fabric, Quilt ya da Vanilla seç.';
-  if (istemciSurumleri.length && !istemciSurumleri.some((v) => p.surum === v || p.surum.startsWith(v + '.'))) {
-    return `KCZ Shader şimdilik Minecraft ${istemciSurumleri.join(', ')} sürümlerinde çalışır. Seçili sürüm: ${p.surum}.`;
-  }
-  return '';
+async function kuruluShaderleriAl() {
+  const r = await api.modListe({ tur: 'shader', sunucu: modKapsam });
+  const liste = r.ok ? r.veri : [];
+  kuruluShaderler = new Map(liste.filter((x) => x.proje).map((x) => [x.proje, x]));
+  return liste;
 }
 
-function kczShaderleriCiz() {
-  const k = $('kczShaderler');
-  k.textContent = '';
-  // Sadece Shader sekmesinde ve arama yokken
-  k.hidden = modTur !== 'shader' || !!$('modAra').value.trim();
-  if (k.hidden) return;
+function aktifShader() {
   const i = ayarlar.istemci || {};
-  const secili = i.shader ? (KCZ_SHADERLER.some((s) => s.id === i.shaderPaketi) ? i.shaderPaketi : 'canli') : null;
-
-  const baslik = el('div', 'sp-baslik');
-  const yazi = el('div');
-  yazi.append(el('b', '', 'KCZ Shader'), el('small', '', 'Iris ve Sodium gerekmez. KCZ Client ile çalışır; oyunda Esc > KCZ Menü > Eklentiler\'den anında değiştirebilirsin.'));
-  baslik.append(yazi);
-  if (secili) {
-    const kapat = el('button', 'ikincil kucuk', 'Shader\'ı kapat');
-    kapat.addEventListener('click', () => kczShaderSec(null));
-    baslik.append(kapat);
-  }
-  k.append(baslik);
-  const uyari = kczShaderDestegi();
-  if (uyari) k.append(el('div', 'mod-uyari', uyari));
-
-  const izgara = el('div', 'sp-izgara');
-  KCZ_SHADERLER.forEach((s, n) => {
-    const kart = el('div', 'sp' + (secili === s.id ? ' secili' : ''));
-    kart.style.setProperty('--sira', n);
-    const on = el('div', 'sp-onizleme ' + s.id);
-    on.innerHTML = SHADER_SAHNE;
-    const govde = el('div', 'sp-govde');
-    const ust = el('div', 'sp-ust');
-    ust.append(el('b', '', s.ad), el('span', 'sp-yuk y' + s.yuk, SHADER_YUK[s.yuk]));
-    const b = el('button', secili === s.id ? 'mk-yukle yuklu' : 'mk-yukle', secili === s.id ? 'Kullanılıyor ✓' : 'Kullan');
-    b.addEventListener('click', () => { if (secili !== s.id) kczShaderSec(s.id); });
-    govde.append(ust, el('p', '', s.aciklama), b);
-    kart.append(on, govde);
-    izgara.append(kart);
-  });
-  k.append(izgara);
-  const alt = el('div', 'sp-alt');
-  alt.append(el('b', '', 'Topluluk shader\'ları'), el('small', '', 'Modrinth\'ten, Iris gerektirmeyenler. Kaynak paketi olarak kurulur, KCZ shader\'larıyla birlikte de çalışır.'));
-  k.append(alt);
+  return i.shader && i.shaderPaketi ? i.shaderPaketi : null;
 }
 
-async function kczShaderSec(id) {
-  const degisim = { shader: !!id };
-  if (id) { degisim.shaderPaketi = id; degisim.acik = true; }
-  ayarlar = await api.ayarlariKaydet({ istemci: { ...(ayarlar.istemci || {}), ...degisim } });
+// Shader sekmesinin üstündeki şerit: hangi shader açık
+async function shaderDurumuCiz() {
+  const k = $('shaderDurum');
+  if (modTur !== 'shader') { k.hidden = true; return; }
+  const liste = await kuruluShaderleriAl();
+  if (modTur !== 'shader') return;
+  k.textContent = '';
+  const aktif = aktifShader();
+  const yazi = el('span');
+  if (aktif) {
+    const m = liste.find((x) => x.dosya === aktif);
+    yazi.append(el('b', '', 'Açık shader: '), document.createTextNode(m ? m.ad : aktif), el('small', 'soluk', ' · oyunda O tuşuyla ayarlarını değiştirebilirsin'));
+    const kapat = el('button', 'ikincil kucuk', 'Shader\'ı kapat');
+    kapat.addEventListener('click', () => shaderSec(null));
+    k.append(yazi, kapat);
+  } else {
+    yazi.textContent = 'Shader kapalı. Aşağıdan birini indir; Iris ve Sodium\'u launcher kendisi kurar, sen bir şey yapmazsın.';
+    k.append(yazi);
+  }
+  k.hidden = false;
+}
+
+// Kart düğmesi: indirilmemişse Yükle, indirilmişse Kullan, açıksa Kullanılıyor
+function shaderDugmesi(b, m) {
+  const kurulu = kuruluShaderler.get(m.id);
+  const aktif = !!kurulu && kurulu.dosya === aktifShader();
+  b.className = 'mk-yukle' + (aktif ? ' yuklu' : '');
+  b.textContent = aktif ? 'Kullanılıyor ✓' : kurulu ? 'Kullan' : 'Yükle';
+}
+function shaderDugmeleriniYenile() {
+  document.querySelectorAll('#modSonuclar .mk').forEach((k) => { if (k._shaderYenile) k._shaderYenile(); });
+}
+
+async function shaderSec(dosya, ad) {
+  ayarlar = await api.ayarlariKaydet({ istemci: { ...(ayarlar.istemci || {}), shader: !!dosya, ...(dosya ? { shaderPaketi: dosya } : {}) } });
   istemciDoldur();
-  kczShaderleriCiz();
-  if (!id) { bildirim('KCZ Shader kapatıldı.'); return; }
-  const s = KCZ_SHADERLER.find((x) => x.id === id);
-  bildirim(oyunDurumu === 'acik'
-    ? `${s.ad} seçildi. Oyun açık: Esc > KCZ Menü > Eklentiler'den hemen geçebilirsin, launcher'daki seçim bir sonraki açılışta gelir.`
-    : `${s.ad} seçildi ✓ Oyunu açınca hazır.`);
-  if (s.yuk === 3 && tarama && (tarama.seviye === 'dusuk' || tarama.seviye === 'cokdusuk')) {
-    bildirim('Bilgisayarın bu shader için zayıf görünüyor, FPS düşerse KCZ Hafif\'i dene.', true);
+  shaderDurumuCiz();
+  shaderDugmeleriniYenile();
+  if (yukluTur === 'shader' && !$('mod-yuklu').hidden) yukluCiz();
+  if (!dosya) { bildirim('Shader kapatıldı.'); return; }
+  bildirim(oyunDurumu === 'acik' ? `${ad} seçildi. Oyun açık: bir sonraki açılışta gelir.` : `${ad} seçildi ✓ Oyunu açınca hazır.`);
+  if (tarama && (tarama.seviye === 'dusuk' || tarama.seviye === 'cokdusuk')) {
+    bildirim('Uyarı: bilgisayarın shader için zayıf görünüyor, FPS düşebilir.', true);
   }
 }
 
@@ -3049,7 +3041,8 @@ async function icerikKur(proje, tur, btn) {
   }
   if (btn) btn.textContent = 'Yüklü ✓';
   const kurulan = r.veri || [];
-  bildirim(kurulan.length > 1 ? `${kurulan[0]} kuruldu (+${kurulan.length - 1} gerekli yan mod).` : `${kurulan[0] || 'İçerik'} kuruldu ✓`);
+  if (tur === 'shader') bildirim(`${kurulan[0] || 'Shader'} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.`);
+  else bildirim(kurulan.length > 1 ? `${kurulan[0]} kuruldu (+${kurulan.length - 1} gerekli yan mod).` : `${kurulan[0] || 'İçerik'} kuruldu ✓`);
   yukluSayisiniGuncelle();
   if (modKapsam) { sunucuModlari = await api.sunucuModSayilari(); sunuculariCiz(); }
   return true;
@@ -3092,6 +3085,8 @@ async function yukluCiz() {
       }
       const x = await api.modSil({ tur: yukluTur, dosya: m.dosya, sunucu: modKapsam });
       if (!x.ok) bildirim(x.hata, true);
+      // Açık shader silindiyse shader kapanır
+      if (x.ok && yukluTur === 'shader' && m.dosya === aktifShader()) { await shaderSec(null); return; }
       yukluCiz();
       yukluSayisiniGuncelle();
     });
@@ -3104,7 +3099,13 @@ async function yukluCiz() {
       if (!x.ok) bildirim(x.hata, true);
       s.classList.toggle('kapali', !anahtar.checked);
     });
-    d.append(sil, anahtar);
+    if (yukluTur === 'shader') {
+      const aktif = m.dosya === aktifShader();
+      const sec = el('button', aktif ? 'guncelle' : '', aktif ? 'Kullanılıyor ✓' : 'Kullan');
+      sec.disabled = aktif;
+      sec.addEventListener('click', () => shaderSec(m.dosya, m.ad));
+      d.append(sec, sil);
+    } else d.append(sil, anahtar);
     s.append(ikon, bilgi, d);
     kap.append(s);
   }
@@ -3450,6 +3451,11 @@ async function sistemSec(ad, acik) {
 }
 document.querySelectorAll('[data-ist]').forEach((x) => {
   x.addEventListener('change', (e) => {
+    if (x.dataset.ist === 'shader' && e.target.checked && !(ayarlar.istemci || {}).shaderPaketi) {
+      e.target.checked = false;
+      bildirim('Önce Modlar > Shader\'dan bir shader indir.', true);
+      return;
+    }
     if (x.dataset.ist === 'shader' && e.target.checked && tarama && (tarama.seviye === 'dusuk' || tarama.seviye === 'cokdusuk')) {
       bildirim('Uyarı: bilgisayarın shader için zayıf görünüyor, FPS düşebilir.', true);
     }
