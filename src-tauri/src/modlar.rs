@@ -528,15 +528,28 @@ pub fn esitle(yukleyici: &str, mc: &str, sunucu: Option<&str>, kullanici: bool, 
     let _ = std::fs::create_dir_all(&hedef);
     // Olması gereken dosyalar: (dosya adı, kaynak). Aynı ad ya da aynı proje iki kez konmaz.
     let mut istenen: Vec<(String, PathBuf)> = vec![];
+    // Her dosyanın nereden geldiği (uyumsuzlukta launcher'ın eklediği mod çıkarılır)
+    let mut kaynak_turu: Vec<crate::uyum::Kaynak> = vec![];
     if mod_yukleyici(yukleyici).is_some() {
         let mut adlar: Vec<String> = vec![];
         let mut projeler: Vec<String> = vec![];
         let mut kaynaklar: Vec<PathBuf> = vec![];
-        if kullanici {
-            kaynaklar.push(profil_klasoru(yukleyici, mc, sunucu));
-        }
+        let kullanici_klasoru = kullanici.then(|| profil_klasoru(yukleyici, mc, sunucu));
+        kaynaklar.extend(kullanici_klasoru.clone());
         kaynaklar.extend(ek.iter().cloned());
         for kaynak in kaynaklar {
+            let tur = if Some(&kaynak) == kullanici_klasoru.as_ref() {
+                crate::uyum::Kaynak::Kullanici
+            } else {
+                let ad = kaynak.file_name().map(|a| a.to_string_lossy().to_lowercase()).unwrap_or_default();
+                if ad.contains("kcz-performans") {
+                    crate::uyum::Kaynak::Performans
+                } else if ad.contains("kcz-istemci") {
+                    crate::uyum::Kaynak::Cekirdek
+                } else {
+                    crate::uyum::Kaynak::Eklenti
+                }
+            };
             let kayit = kayit_oku(&kaynak);
             let Ok(d) = std::fs::read_dir(&kaynak) else { continue };
             for e in d.flatten() {
@@ -553,7 +566,20 @@ pub fn esitle(yukleyici: &str, mc: &str, sunucu: Option<&str>, kullanici: bool, 
                     projeler.push(proje);
                 }
                 istenen.push((ad, e.path()));
+                kaynak_turu.push(tur);
             }
+        }
+    }
+    // Birbiriyle çalışmayan modlar: Fabric oyunu hiç açmaz ("Incompatible mods found"). Launcher'ın
+    // eklediği taraf bu açılışta konmaz (ör. Shader açıkken Iris'in Sodium'u ile More Culling).
+    if matches!(yukleyici, "fabric" | "quilt") && !istenen.is_empty() {
+        let adaylar: Vec<(PathBuf, crate::uyum::Kaynak)> =
+            istenen.iter().map(|(_, y)| y.clone()).zip(kaynak_turu.iter().copied()).collect();
+        let mut cikan = crate::uyum::cikarilacaklar(&adaylar);
+        cikan.sort_by(|a, b| b.0.cmp(&a.0));
+        for (i, neden) in cikan {
+            log(format!("Uyumsuz mod: {neden}"));
+            istenen.remove(i);
         }
     }
     // Hızlı açılış: fazla jar'lar silinir, değişmeyenler (boyut ve değişme zamanı aynı) yeniden kopyalanmaz

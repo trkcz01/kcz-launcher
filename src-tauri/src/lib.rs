@@ -26,6 +26,7 @@ mod ses_yerel;
 mod sunucular;
 mod sure;
 mod surumler;
+mod uyum;
 mod yedek;
 mod yukleyici;
 
