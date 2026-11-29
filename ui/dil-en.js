@@ -723,7 +723,14 @@
   "Shader'lar Iris ile açılır, Iris de Fabric ve Quilt'te çalışır. Bu profilde Fabric seç.": "Shaders run through Iris, and Iris works on Fabric and Quilt. Choose Fabric for this profile.",
   "Shader kapatıldı.": "Shader turned off.",
   "Önce Modlar > Shader'dan bir shader indir.": "First download a shader in Mods > Shaders.",
-  "Modlar > Shader'dan indirdiğin shader açılır. Iris ve Sodium'u launcher kendisi kurar": "Turns on the shader you downloaded in Mods > Shaders. The launcher installs Iris and Sodium itself"
+  "Modlar > Shader'dan indirdiğin shader açılır. Iris ve Sodium'u launcher kendisi kurar": "Turns on the shader you downloaded in Mods > Shaders. The launcher installs Iris and Sodium itself",
+  "Dünyana davet": "Invite to your world",
+  "Tek oyunculu dünyana arkadaşlarını çağır, sunucu gerekmez. Oyunda Esc > KCZ Menü > Arkadaşlar > Davet et": "Invite friends to your singleplayer world, no server needed. In game: Esc > KCZ Menu > Friends > Invite",
+  "seni dünyasına çağırıyor": "is inviting you to their world",
+  "Arkadaşının dünyasına bakılıyor…": "Checking your friend's world…",
+  "Arkadaşının dünyası şu an kapalı. Dünyadan çıkmış olabilir.": "Your friend's world is closed right now. They may have left it.",
+  "Oyun zaten açık. Oyunda Esc > KCZ Menü > Arkadaşlar'dan katıl.": "The game is already open. Join in game via Esc > KCZ Menu > Friends.",
+  "Arkadaşının dünyasına bağlanılacak": "Joining your friend's world"
  },
  "kalip": {
   "Giriş yapıldı: {}": "Signed in as {1}",
@@ -853,6 +860,8 @@
   "Fotoğraf {} adlı arkadaşına gönderildi.": "Photo sent to {1}.",
   "{} seçildi ✓ Oyunu açınca hazır.": "{1} selected ✓ Ready when you start the game.",
   "{} seçildi. Oyun açık: bir sonraki açılışta gelir.": "{1} selected. The game is running: it applies on next start.",
-  "{} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.": "{1} downloaded and selected ✓ It loads with Iris when you start the game."
+  "{} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.": "{1} downloaded and selected ✓ It loads with Iris when you start the game.",
+  "{} dünyana davet edildi.": "{1} was invited to your world.",
+  "{} adlı arkadaşının dünyasına bağlanılacak": "Joining {1}'s world"
  }
 };

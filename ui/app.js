@@ -767,9 +767,23 @@ function sunucuAdi(adres) {
   return s ? s.ad : adres;
 }
 
+// Arkadaşın tek oyunculu dünyasının adresi mi (e4mc verir, her açılışta değişir)
+function dunyaMi(adres) { return /\.e4mc\.link(:\d+)?$/i.test(String(adres || '')); }
+
+/** Arkadaşın tek oyunculu dünyasına katıl: dünyanın sürümüne bakılır, oyun o sürümle açılıp bağlanır.
+    Adres her seferinde değiştiği için sunucu listesine eklenmez. */
+async function dunyayaKatil(adres, ad) {
+  if (oyunDurumu === 'acik') { bildirim('Oyun zaten açık. Oyunda Esc > KCZ Menü > Arkadaşlar\'dan katıl.'); return; }
+  bildirim('Arkadaşının dünyasına bakılıyor…');
+  const v = await api.sunucuSorgula(adres);
+  if (!v || v.durum !== 'acik') { bildirim('Arkadaşının dünyası şu an kapalı. Dünyadan çıkmış olabilir.', true); return; }
+  oyunuAc(adres, ad || '', sunucuyaUygunSurum({ veri: v }) || ayarlar.mcSurum);
+}
+
 /** Arkadaşın sunucusuna katıl: listede yoksa önce eklenir, sonra oyun o sunucuya bağlanarak açılır */
 async function sunucuyaKatil(adres) {
   if (!adres) return;
+  if (dunyaMi(adres)) { dunyayaKatil(adres); return; }
   if (oyunDurumu === 'acik') { bildirim('Oyun zaten açık.'); return; }
   if (!sunucular.some((x) => x.adres === adres)) {
     const r = await api.sunucuEkle(adres.split(':')[0], adres);
@@ -967,11 +981,14 @@ $('profilimBtn').addEventListener('click', () => { $('hesapMenu').hidden = true;
 /* ---------- Sunucuya davet ---------- */
 async function davetEt(uuid) {
   if (!uuid) return;
-  const sunucu = ayarlar.seciliSunucu;
-  if (!sunucu) { bildirim('Önce soldan bir sunucu seç, arkadaşın oraya çağrılır.', true); return; }
+  // Oyun açıksa yeri launcher bilir: dünyan arkadaşlara açıksa orası, değilse oyunun sunucusu
+  const sunucu = oyunDurumu === 'acik' ? null : ayarlar.seciliSunucu;
+  if (!sunucu && oyunDurumu !== 'acik') { bildirim('Önce soldan bir sunucu seç, arkadaşın oraya çağrılır.', true); return; }
   const r = await api.davetGonder(uuid, sunucu);
   const a = arkSon.find((x) => x.mc_uuid === uuid);
-  bildirim(r.ok ? `${a ? a.ad : 'Arkadaşın'} ${sunucuAdi(r.veri)} sunucusuna davet edildi.` : r.hata, !r.ok);
+  const kim = a ? a.ad : 'Arkadaşın';
+  if (!r.ok) { bildirim(r.hata, true); return; }
+  bildirim(dunyaMi(r.veri) ? `${kim} dünyana davet edildi.` : `${kim} ${sunucuAdi(r.veri)} sunucusuna davet edildi.`);
 }
 let davetSira = [];
 function davetGoster() {
@@ -979,10 +996,16 @@ function davetGoster() {
   if (!d) { $('davetKutu').hidden = true; return; }
   kafaKoy($('davetKafa'), d.gonderen);
   yaz('davetAd', d.ad);
-  yaz('davetSunucu', `seni ${sunucuAdi(d.sunucu)} sunucusuna çağırıyor`);
+  yaz('davetSunucu', dunyaMi(d.sunucu) ? 'seni dünyasına çağırıyor' : `seni ${sunucuAdi(d.sunucu)} sunucusuna çağırıyor`);
   $('davetKutu').hidden = false;
 }
-$('davetKatil').addEventListener('click', () => { const d = davetSira.shift(); davetGoster(); if (d) sunucuyaKatil(d.sunucu); });
+$('davetKatil').addEventListener('click', () => {
+  const d = davetSira.shift();
+  davetGoster();
+  if (!d) return;
+  if (dunyaMi(d.sunucu)) dunyayaKatil(d.sunucu, d.ad);
+  else sunucuyaKatil(d.sunucu);
+});
 $('davetKapat').addEventListener('click', () => { davetSira.shift(); davetGoster(); });
 async function davetleriKontrol() {
   if (!girisli || oyunDurumu === 'acik') return;
@@ -2190,7 +2213,7 @@ async function oyunuAc(hedefAdres, hedefAd, surum, profilId, modsuz) {
   if (is || oyunDurumu === 'acik') return;
   sonHata = '';
   const id = surum || ayarlar.mcSurum;
-  is = { tur: 'oyna', surum: id, yuzde: 0, metin: modsuz ? 'Modsuz deneme: oyun hiçbir mod olmadan açılacak' : hedefAdres ? `${hedefAd} sunucusuna bağlanılacak` : profilId ? `${hedefAd} profili hazırlanıyor…` : 'Hazırlanıyor…' };
+  is = { tur: 'oyna', surum: id, yuzde: 0, metin: modsuz ? 'Modsuz deneme: oyun hiçbir mod olmadan açılacak' : hedefAdres ? (dunyaMi(hedefAdres) ? (hedefAd ? `${hedefAd} adlı arkadaşının dünyasına bağlanılacak` : 'Arkadaşının dünyasına bağlanılacak') : `${hedefAd} sunucusuna bağlanılacak`) : profilId ? `${hedefAd} profili hazırlanıyor…` : 'Hazırlanıyor…' };
   oynaRef.btn.classList.remove('patla');
   void oynaRef.btn.offsetWidth;
   oynaRef.btn.classList.add('patla');

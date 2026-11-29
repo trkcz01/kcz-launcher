@@ -297,5 +297,14 @@
  "Sipariş": "Aufträge",
  "Teslimat": "Lieferung",
  "Kazı yarışı": "Abbau-Rennen",
- "Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat": "Klick: senden · Rechtsklick: bearbeiten · 1-8: Schnellwahl · {tus}: schließen"
+ "Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat": "Klick: senden · Rechtsklick: bearbeiten · 1-8: Schnellwahl · {tus}: schließen",
+ " seni dünyasına çağırıyor": " lädt dich in seine Welt ein",
+ "Tek oyunculu dünya": "Einzelspielerwelt",
+ " seni §edünyasına§f çağırıyor. §7Esc > KCZ Menü > Arkadaşlar > Katıl": " lädt dich in seine §eWelt§f ein. §7Esc > KCZ-Menü > Freunde > Beitreten",
+ "Önce bir sunucuya ya da tek oyunculu dünyana gir.": "Betritt zuerst einen Server oder deine Einzelspielerwelt.",
+ "Dünyana davet kapalı. Launcher > Ayarlar > KCZ Client'tan aç.": "Einladen in deine Welt ist aus. Schalte es im Launcher unter Einstellungen > KCZ Client ein.",
+ "Dünyan internete açılamadı.": "Deine Welt konnte nicht fürs Internet geöffnet werden.",
+ "Dünyan arkadaşlarına açılıyor": "Deine Welt wird für Freunde geöffnet",
+ " birkaç saniye içinde davet edilecek": " wird in wenigen Sekunden eingeladen",
+ "Arkadaşının dünyasına geçiliyor…": "Wechsle in die Welt deines Freundes…"
 }

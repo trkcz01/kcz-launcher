@@ -269,5 +269,14 @@
  "Sipariş": "Sifariş",
  "Teslimat": "Təhvil",
  "Kazı yarışı": "Qazma yarışı",
- "Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat": "Kliklə: göndər · sağ klik: düzənlə · 1-8: tez seç · {tus}: bağla"
+ "Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat": "Kliklə: göndər · sağ klik: düzənlə · 1-8: tez seç · {tus}: bağla",
+ " seni dünyasına çağırıyor": " səni dünyasına çağırır",
+ "Tek oyunculu dünya": "Tək oyunçulu dünya",
+ " seni §edünyasına§f çağırıyor. §7Esc > KCZ Menü > Arkadaşlar > Katıl": " səni §edünyasına§f çağırır. §7Esc > KCZ Menyu > Dostlar > Qoşul",
+ "Önce bir sunucuya ya da tek oyunculu dünyana gir.": "Əvvəlcə bir serverə ya da tək oyunçulu dünyana gir.",
+ "Dünyana davet kapalı. Launcher > Ayarlar > KCZ Client'tan aç.": "Dünyana dəvət bağlıdır. Launcher > Ayarlar > KCZ Client bölməsindən aç.",
+ "Dünyan internete açılamadı.": "Dünyan internetə açıla bilmədi.",
+ "Dünyan arkadaşlarına açılıyor": "Dünyan dostlarına açılır",
+ " birkaç saniye içinde davet edilecek": " bir neçə saniyəyə dəvət ediləcək",
+ "Arkadaşının dünyasına geçiliyor…": "Dostunun dünyasına keçilir…"
 }

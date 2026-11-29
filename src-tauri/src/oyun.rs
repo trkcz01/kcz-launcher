@@ -590,6 +590,13 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
                         {
                             jvm_hata.store(true, Ordering::SeqCst);
                         }
+                        // Dünyana davet: e4mc dünyaya verdiği adresi yazar; dünya kapanınca adres geçersiz
+                        const ADRES: &str = "Domain assigned: ";
+                        if let Some(i) = s.find(ADRES) {
+                            crate::sunucu::dunya_adresi(Some(s[i + ADRES.len()..].trim().to_string()));
+                        } else if s.contains("Stopping server") {
+                            crate::sunucu::dunya_adresi(None);
+                        }
                         log(s);
                         if !acildi.swap(true, Ordering::SeqCst) {
                             crate::oyun_durumu(json!({ "tur": "acik", "surum": sid }));

@@ -719,7 +719,14 @@
   "Shader'lar Iris ile açılır, Iris de Fabric ve Quilt'te çalışır. Bu profilde Fabric seç.": "Shader laufen über Iris, und Iris funktioniert mit Fabric und Quilt. Wähle für dieses Profil Fabric.",
   "Shader kapatıldı.": "Shader ausgeschaltet.",
   "Önce Modlar > Shader'dan bir shader indir.": "Lade zuerst unter Mods > Shader einen Shader herunter.",
-  "Modlar > Shader'dan indirdiğin shader açılır. Iris ve Sodium'u launcher kendisi kurar": "Schaltet den unter Mods > Shader heruntergeladenen Shader ein. Iris und Sodium installiert der Launcher selbst"
+  "Modlar > Shader'dan indirdiğin shader açılır. Iris ve Sodium'u launcher kendisi kurar": "Schaltet den unter Mods > Shader heruntergeladenen Shader ein. Iris und Sodium installiert der Launcher selbst",
+  "Dünyana davet": "In deine Welt einladen",
+  "Tek oyunculu dünyana arkadaşlarını çağır, sunucu gerekmez. Oyunda Esc > KCZ Menü > Arkadaşlar > Davet et": "Lade Freunde in deine Einzelspielerwelt ein, ohne Server. Im Spiel: Esc > KCZ-Menü > Freunde > Einladen",
+  "seni dünyasına çağırıyor": "lädt dich in seine Welt ein",
+  "Arkadaşının dünyasına bakılıyor…": "Welt deines Freundes wird geprüft…",
+  "Arkadaşının dünyası şu an kapalı. Dünyadan çıkmış olabilir.": "Die Welt deines Freundes ist gerade geschlossen. Vielleicht wurde sie verlassen.",
+  "Oyun zaten açık. Oyunda Esc > KCZ Menü > Arkadaşlar'dan katıl.": "Das Spiel ist schon offen. Tritt im Spiel über Esc > KCZ-Menü > Freunde bei.",
+  "Arkadaşının dünyasına bağlanılacak": "Verbinde mit der Welt deines Freundes"
  },
  "kalip": {
   "Giriş yapıldı: {}": "Angemeldet als {1}",
@@ -849,6 +856,8 @@
   "Fotoğraf {} adlı arkadaşına gönderildi.": "Foto an {1} gesendet.",
   "{} seçildi ✓ Oyunu açınca hazır.": "{1} gewählt ✓ Beim nächsten Spielstart aktiv.",
   "{} seçildi. Oyun açık: bir sonraki açılışta gelir.": "{1} gewählt. Das Spiel läuft: gilt ab dem nächsten Start.",
-  "{} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.": "{1} heruntergeladen und gewählt ✓ Wird beim Spielstart mit Iris geladen."
+  "{} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.": "{1} heruntergeladen und gewählt ✓ Wird beim Spielstart mit Iris geladen.",
+  "{} dünyana davet edildi.": "{1} wurde in deine Welt eingeladen.",
+  "{} adlı arkadaşının dünyasına bağlanılacak": "Verbinde mit der Welt von {1}"
  }
 };

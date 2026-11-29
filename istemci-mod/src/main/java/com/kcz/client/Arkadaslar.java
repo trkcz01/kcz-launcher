@@ -22,6 +22,8 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.HttpUtil;
 
 /**
  * Oyun içinde arkadaşlar: launcher config/kcz-arkadaslar.json'a arkadaş listesini ve gelen
@@ -159,10 +161,14 @@ public final class Arkadaslar {
 				Davet v = new Davet(o.get("id").getAsLong(), yazi(o, "ad"), yazi(o, "sunucu"));
 				d.add(v);
 				if (gorulenDavet.add(v.id()) && !ilk) {
-					toast(mc, v.ad() + Dil.t(" seni çağırıyor"), v.sunucu() + Dil.t(" · KCZ Menü > Arkadaşlar'dan katıl"));
+					boolean dunya = dunyaAdresi(v.sunucu());
+					toast(mc, v.ad() + (dunya ? Dil.t(" seni dünyasına çağırıyor") : Dil.t(" seni çağırıyor")),
+							yerYazi(v.sunucu()) + Dil.t(" · KCZ Menü > Arkadaşlar'dan katıl"));
 					if (mc.player != null)
-						mc.player.sendSystemMessage(Component.literal(Dil.t("§b[KCZ] §f") + v.ad() + Dil.t(" seni §e") + v.sunucu()
-								+ Dil.t("§f sunucusuna çağırıyor. §7Esc > KCZ Menü > Arkadaşlar > Katıl")));
+						mc.player.sendSystemMessage(Component.literal(dunya
+								? Dil.t("§b[KCZ] §f") + v.ad() + Dil.t(" seni §edünyasına§f çağırıyor. §7Esc > KCZ Menü > Arkadaşlar > Katıl")
+								: Dil.t("§b[KCZ] §f") + v.ad() + Dil.t(" seni §e") + v.sunucu()
+										+ Dil.t("§f sunucusuna çağırıyor. §7Esc > KCZ Menü > Arkadaşlar > Katıl")));
 				}
 			}
 			davetler = d;
@@ -216,6 +222,20 @@ public final class Arkadaslar {
 		} catch (Throwable t) {
 			KczClient.LOG.warn("KCZ bildirimi gösterilemedi: {}", t.toString());
 		}
+	}
+
+	/** e4mc'nin verdiği tek oyunculu dünya adresi mi (sunucu değil, arkadaşın dünyası) */
+	public static boolean dunyaAdresi(String s) {
+		if (s == null) return false;
+		String a = s.toLowerCase(java.util.Locale.ROOT);
+		int i = a.lastIndexOf(':');
+		if (i > 0) a = a.substring(0, i);
+		return a.endsWith(".e4mc.link");
+	}
+
+	/** Menüde gösterilecek yer: sunucu adresi ya da "Tek oyunculu dünya" */
+	public static String yerYazi(String s) {
+		return dunyaAdresi(s) ? Dil.t("Tek oyunculu dünya") : s;
 	}
 
 	/** Şu an bağlı olunan sunucu (tek oyunculu dünyada null) */
@@ -304,23 +324,41 @@ public final class Arkadaslar {
 		if (launcherVar) istekBirak(mc, o);
 	}
 
-	/** Arkadaşı bulunduğun sunucuya davet et (launcher gönderir) */
+	/**
+	 * Arkadaşı bulunduğun yere davet et (launcher gönderir). Sunucudaysan sunucuya; tek oyunculu dünyadaysan
+	 * dünya arkadaşlara açılır, e4mc ona internet adresi verir ve arkadaşın o adresle girer (sunucu gerekmez).
+	 */
 	public static void davetEt(Minecraft mc, Arkadas a) {
-		String s = sunucu(mc);
-		if (s == null) {
-			toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("Önce bir sunucuya gir; tek oyunculu dünyaya davet olmaz."));
-			return;
-		}
 		if (!launcherVar) {
 			toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("KCZ Launcher kapalı görünüyor."));
 			return;
+		}
+		String s = sunucu(mc);
+		if (s == null) {
+			var dunya = mc.getSingleplayerServer();
+			if (dunya == null) {
+				toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("Önce bir sunucuya ya da tek oyunculu dünyana gir."));
+				return;
+			}
+			if (!FabricLoader.getInstance().isModLoaded("e4mc")) {
+				toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("Dünyana davet kapalı. Launcher > Ayarlar > KCZ Client'tan aç."));
+				return;
+			}
+			// Açık değilse aç: e4mc adresi kayda yazar, launcher daveti o adresle gönderir
+			if (!dunya.isPublished() && !dunya.publishServer(MinecraftServer.MultiplayerScope.LAN, HttpUtil.getAvailablePort())) {
+				toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("Dünyan internete açılamadı."));
+				return;
+			}
+			s = "dunya";
 		}
 		JsonObject o = new JsonObject();
 		o.addProperty("tur", "davet");
 		o.addProperty("kime", a.uuid());
 		o.addProperty("ad", a.ad());
 		o.addProperty("sunucu", s);
-		if (istekBirak(mc, o)) toast(mc, Dil.t("Davet gidiyor"), a.ad() + " → " + s);
+		if (!istekBirak(mc, o)) return;
+		if (s.equals("dunya")) toast(mc, Dil.t("Dünyan arkadaşlarına açılıyor"), a.ad() + Dil.t(" birkaç saniye içinde davet edilecek"));
+		else toast(mc, Dil.t("Davet gidiyor"), a.ad() + " → " + s);
 	}
 
 	/** Davet edilen sunucuya geç: bulunduğun dünyadan çıkılır, sunucuya bağlanılır */
@@ -335,7 +373,8 @@ public final class Arkadaslar {
 			return;
 		}
 		mc.execute(() -> {
-			if (mc.level != null) mc.disconnectFromWorld(Component.literal(Dil.t("Arkadaşının sunucusuna geçiliyor…")));
+			if (mc.level != null) mc.disconnectFromWorld(Component.literal(dunyaAdresi(adres)
+					? Dil.t("Arkadaşının dünyasına geçiliyor…") : Dil.t("Arkadaşının sunucusuna geçiliyor…")));
 			ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(adres),
 					new ServerData(adres, adres, ServerData.Type.OTHER), false, null);
 		});

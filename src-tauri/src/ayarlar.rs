@@ -83,6 +83,8 @@ pub struct Istemci {
     /// Arkadaş oyuna girince bildir (launcher ve oyun)
     pub arkadas_bildirim: bool,
     pub kayit: bool,
+    /// Tek oyunculu dünyana davet: e4mc dünyaya internet adresi verir, arkadaş sunucu olmadan girer
+    pub dunya_davet: bool,
     pub arkaplan_fps: bool,
     /// Esc menüsünün arkasındaki bulanıklık kapalı (menü açılırken takılmayı azaltır)
     pub bulaniklik_kapali: bool,
@@ -133,6 +135,7 @@ impl Default for Istemci {
             ses_sadece_arkadas: true,
             arkadas_bildirim: true,
             kayit: false,
+            dunya_davet: true,
             arkaplan_fps: true,
             bulaniklik_kapali: true,
             dusuk_sistem: false,

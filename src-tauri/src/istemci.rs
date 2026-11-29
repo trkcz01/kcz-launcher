@@ -257,6 +257,18 @@ fn secili_shader(i: &Istemci) -> Option<String> {
     oyun_klasoru().join("shaderpacks").join(&p).exists().then_some(p)
 }
 
+/// 0.0.99'un shader klasörü (Iris 1.11.7 + uyumsuz Sodium 0.9.3, oyun açılmıyordu)
+fn eski_shader_klasorunu_sil() {
+    let kok = crate::ortak::ana_klasor().join("modlar");
+    if let Ok(d) = std::fs::read_dir(&kok) {
+        for e in d.flatten() {
+            if e.file_name().to_string_lossy().to_lowercase().starts_with("sunucu_kcz-eklenti-shader_") {
+                let _ = std::fs::remove_dir_all(e.path());
+            }
+        }
+    }
+}
+
 /// Bu açılışta Iris yüklendi mi (oyun kapanınca Iris'in ayarı geri okunsun diye)
 static IRIS_OTURUMU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -304,7 +316,9 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
     if let Some(paket) = secili_shader(i) {
         // Iris'in Quilt sürümü yok; Quilt Fabric modlarını çalıştırdığı için Fabric sürümü kurulur
         let iris_tur = if tur == "quilt" { "fabric" } else { tur };
-        let klasor = performans::klasor_hazirla("kcz-eklenti-shader", vec![vec!["iris"]], mc, iris_tur, Some("Shader hazırlanıyor (Iris)…")).await;
+        // 0.0.99'daki klasörde Iris ile uyumsuz en yeni Sodium vardı: yeni klasöre Iris'in istediği Sodium kurulur
+        eski_shader_klasorunu_sil();
+        let klasor = performans::klasor_hazirla("kcz-eklenti-iris", vec![vec!["iris"]], mc, iris_tur, Some("Shader hazırlanıyor (Iris)…")).await;
         let iris_var = std::fs::read_dir(&klasor)
             .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().to_lowercase().starts_with("iris")))
             .unwrap_or(false);
@@ -343,6 +357,11 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
             )
             .await,
         );
+    }
+    // Dünyana davet (e4mc): sadece dünya arkadaşlara açılınca çalışır. KCZ Menü > Arkadaşlar > Davet et
+    // tek oyunculu dünyayı açar, e4mc'nin verdiği adres oyun kaydından okunup davetle gönderilir.
+    if i.dunya_davet && i.acik && mod_yukleyici_fabric(tur) {
+        k.push(performans::klasor_hazirla("kcz-eklenti-davet", vec![vec!["e4mc"]], mc, tur, Some("Dünyana davet hazırlanıyor…")).await);
     }
     k
 }

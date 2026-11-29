@@ -164,6 +164,16 @@ async fn uygun_surum(proje: &str, tur: &str, mc: &str, yukleyici: &str) -> Sonuc
     Ok(l.iter().find(|v| metin(v, "version_type") == "release").or(l.first()).cloned())
 }
 
+/// Bir modun gerekli yan modu belirli bir sürüm istiyorsa (ör. Iris'in uyumlu Sodium'u) o sürüm.
+/// Seçili oyun sürümüne ve yükleyiciye uymuyorsa None: o zaman en uygun sürüm aranır.
+async fn sabit_surum(surum_id: &str, mc: &str, yukleyici: &str) -> Option<Value> {
+    let v = api(&format!("/version/{}", kodla(surum_id))).await.ok()?;
+    let icerir = |alan: &str, x: &str| v[alan].as_array().map(|a| a.iter().any(|e| e.as_str() == Some(x))).unwrap_or(false);
+    let mc_uygun = mc.is_empty() || icerir("game_versions", mc);
+    let yukleyici_uygun = mod_yukleyici(yukleyici).map(|y| icerir("loaders", y)).unwrap_or(true);
+    (mc_uygun && yukleyici_uygun).then_some(v)
+}
+
 // Kurulumlar aynı anda çalışmasın: hepsi sıraya girer
 static KUYRUK: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
 
@@ -179,22 +189,38 @@ pub async fn yukle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Op
     temizle(&klasor);
     let mut kayit = kayit_oku(&klasor);
     let mut kurulan = vec![];
-    let mut bekleyen = vec![proje.clone()];
+    // (proje, yan modun istediği belirli sürüm)
+    let mut bekleyen: Vec<(String, Option<String>)> = vec![(proje.clone(), None)];
     let mut gorulen: Vec<String> = kayit.values().map(|v| metin(v, "proje")).collect();
+    // Bu kurulumda bakılanlar (belirli sürüm isteyen yan mod, kurulu olsa da bir kez denetlenir)
+    let mut islenen: Vec<String> = vec![];
     // Fabric API her mod kurulumunda kurulur ya da güncellenir
     let temel_id = if tur == "mod" { temel(yukleyici).map(String::from) } else { None };
     if let Some(t) = &temel_id {
         if *t != proje {
-            bekleyen.push(t.clone());
+            bekleyen.push((t.clone(), None));
             gorulen.retain(|x| x != t);
         }
     }
 
-    while let Some(id) = (!bekleyen.is_empty()).then(|| bekleyen.remove(0)) {
-        if gorulen.contains(&id) && id != proje && Some(&id) != temel_id.as_ref() {
+    while let Some((id, sabit)) = (!bekleyen.is_empty()).then(|| bekleyen.remove(0)) {
+        if islenen.contains(&id) {
             continue;
         }
-        let Some(surum) = uygun_surum(&id, tur, mc, yukleyici).await? else {
+        if sabit.is_none() && gorulen.contains(&id) && id != proje && Some(&id) != temel_id.as_ref() {
+            continue;
+        }
+        islenen.push(id.clone());
+        // Ana mod yan modun belirli bir sürümünü istiyorsa o (en yenisi uyumsuz olabilir: Iris ve Sodium gibi)
+        let istenen = match &sabit {
+            Some(v) => sabit_surum(v, mc, yukleyici).await,
+            None => None,
+        };
+        let bulunan = match istenen {
+            Some(v) => Some(v),
+            None => uygun_surum(&id, tur, mc, yukleyici).await?,
+        };
+        let Some(surum) = bulunan else {
             if id == proje {
                 return Err(format!(
                     "Bu {} seçili sürüm ({mc}) için yok.",
@@ -278,8 +304,16 @@ pub async fn yukle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Op
         if tur == "mod" {
             for b in surum["dependencies"].as_array().cloned().unwrap_or_default() {
                 let bid = metin(&b, "project_id");
-                if metin(&b, "dependency_type") == "required" && !bid.is_empty() && !gorulen.contains(&bid) && !bekleyen.contains(&bid) {
-                    bekleyen.push(bid);
+                let vid = metin(&b, "version_id");
+                let sirada = bekleyen.iter().any(|(x, _)| *x == bid);
+                // Belirli sürüm istenen yan mod kurulu olsa da denetlenir (yanlış sürümse değiştirilir)
+                if metin(&b, "dependency_type") == "required"
+                    && !bid.is_empty()
+                    && !sirada
+                    && !islenen.contains(&bid)
+                    && (!vid.is_empty() || !gorulen.contains(&bid))
+                {
+                    bekleyen.push((bid, (!vid.is_empty()).then_some(vid)));
                 }
             }
         }

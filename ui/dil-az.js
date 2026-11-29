@@ -674,7 +674,14 @@
   "Shader'lar Iris ile açılır, Iris de Fabric ve Quilt'te çalışır. Bu profilde Fabric seç.": "Şeyderlər Iris ilə açılır, Iris isə Fabric və Quilt-də işləyir. Bu profildə Fabric seç.",
   "Shader kapatıldı.": "Şeyder söndürüldü.",
   "Önce Modlar > Shader'dan bir shader indir.": "Əvvəlcə Modlar > Şeyderlər bölməsindən bir şeyder yüklə.",
-  "Modlar > Shader'dan indirdiğin shader açılır. Iris ve Sodium'u launcher kendisi kurar": "Modlar > Şeyderlər bölməsindən yüklədiyin şeyder açılır. Iris və Sodium-u launcher özü qurur"
+  "Modlar > Shader'dan indirdiğin shader açılır. Iris ve Sodium'u launcher kendisi kurar": "Modlar > Şeyderlər bölməsindən yüklədiyin şeyder açılır. Iris və Sodium-u launcher özü qurur",
+  "Dünyana davet": "Dünyana dəvət",
+  "Tek oyunculu dünyana arkadaşlarını çağır, sunucu gerekmez. Oyunda Esc > KCZ Menü > Arkadaşlar > Davet et": "Dostlarını tək oyunçulu dünyana çağır, server lazım deyil. Oyunda Esc > KCZ Menyu > Dostlar > Dəvət et",
+  "seni dünyasına çağırıyor": "səni dünyasına çağırır",
+  "Arkadaşının dünyasına bakılıyor…": "Dostunun dünyasına baxılır…",
+  "Arkadaşının dünyası şu an kapalı. Dünyadan çıkmış olabilir.": "Dostunun dünyası hazırda bağlıdır. Dünyadan çıxmış ola bilər.",
+  "Oyun zaten açık. Oyunda Esc > KCZ Menü > Arkadaşlar'dan katıl.": "Oyun artıq açıqdır. Oyunda Esc > KCZ Menyu > Dostlar bölməsindən qoşul.",
+  "Arkadaşının dünyasına bağlanılacak": "Dostunun dünyasına qoşulacaq"
  },
  "kalip": {
   "Giriş yapıldı: {}": "Daxil oldun: {1}",
@@ -790,6 +797,8 @@
   "Fotoğraf {} adlı arkadaşına gönderildi.": "Foto {1} adlı dostuna göndərildi.",
   "{} seçildi ✓ Oyunu açınca hazır.": "{1} seçildi ✓ Oyunu açanda hazırdır.",
   "{} seçildi. Oyun açık: bir sonraki açılışta gelir.": "{1} seçildi. Oyun açıqdır: növbəti açılışda gələcək.",
-  "{} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.": "{1} yükləndi və seçildi ✓ Oyunu açanda Iris ilə gələcək."
+  "{} indirildi ve seçildi ✓ Oyunu açınca Iris ile gelir.": "{1} yükləndi və seçildi ✓ Oyunu açanda Iris ilə gələcək.",
+  "{} dünyana davet edildi.": "{1} dünyana dəvət edildi.",
+  "{} adlı arkadaşının dünyasına bağlanılacak": "{1} adlı dostunun dünyasına qoşulacaq"
  }
 };

@@ -99,9 +99,29 @@ async fn auth(yol: &str, govde: Value) -> Sonuc<Value> {
 /// Oyun açıkken bağlanılan sunucu (arkadaşlar görsün diye); oyun kapalıyken None
 static OYUN: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 
+/// Tek oyunculu dünyanın internet adresi (e4mc verir, oyun kaydından okunur); dünya kapalıyken None
+static DUNYA: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
+
+/// Oyun kaydında e4mc'nin adresi görülünce ya da dünya kapanınca çağrılır
+pub fn dunya_adresi(adres: Option<String>) {
+    let adres = adres.filter(|a| !a.is_empty() && a.len() < 200 && a.chars().all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c)));
+    let mut d = DUNYA.lock().unwrap();
+    if *d == adres {
+        return;
+    }
+    match &adres {
+        Some(a) => log(format!("Dünyan arkadaşlara açıldı: {a}")),
+        None => log("Dünya paylaşımı kapandı."),
+    }
+    *d = adres;
+}
+
 /// Oyun açılınca / kapanınca çağrılır: durum hemen güncellenir
 pub fn oyun_durumu(acik: bool, sunucu: Option<String>) {
     *OYUN.lock().unwrap() = if acik { Some(sunucu.unwrap_or_default()) } else { None };
+    if !acik {
+        *DUNYA.lock().unwrap() = None;
+    }
     tauri::async_runtime::spawn(kalp_atisi());
     if acik {
         oyun_kopru_baslat();
@@ -336,10 +356,12 @@ pub async fn sure_gonder() -> Sonuc<()> {
     Ok(())
 }
 
-/// Davet edilecek sunucu: oyun açıksa bağlanılan, değilse launcher'da seçili sunucu
+/// Davet edilecek yer: tek oyunculu dünya arkadaşlara açıksa orası, oyun açıksa bağlanılan sunucu,
+/// değilse launcher'da seçili sunucu
 fn davet_sunucusu(istenen: Option<String>) -> Option<String> {
     istenen
         .filter(|x| !x.trim().is_empty())
+        .or_else(|| DUNYA.lock().unwrap().clone())
         .or_else(|| OYUN.lock().unwrap().clone().filter(|x| !x.is_empty()))
         .or_else(|| {
             let a = crate::ayarlar::getir();
@@ -348,7 +370,11 @@ fn davet_sunucusu(istenen: Option<String>) -> Option<String> {
 }
 
 async fn davet_et(kime: &str, sunucu: Option<String>) -> Sonuc<String> {
-    let sunucu = davet_sunucusu(sunucu).ok_or("Davet için bir sunucu seçili olmalı.")?;
+    let sunucu = if sunucu.as_deref() == Some("dunya") {
+        DUNYA.lock().unwrap().clone().ok_or("Dünyan henüz arkadaşlara açılmadı.")?
+    } else {
+        davet_sunucusu(sunucu).ok_or("Davet için bir sunucu seçili olmalı.")?
+    };
     let (u, s, _) = kimlik().await?;
     rpc("davet_gonder", json!({ "p_uuid": u, "p_sir": s, "p_kime": kime, "p_sunucu": sunucu }), None)
         .await
@@ -428,6 +454,8 @@ pub fn oyun_kopru_baslat() {
         let mut oturum_zamani: Option<std::time::Instant> = None;
         // Oyunda tab listesindeki KÇZ kullanıcıları (ad + uuid); oyun dakikada bir sorar
         let mut kcz_oyuncular: Vec<Value> = vec![];
+        // Tek oyunculu dünyaya davetler: e4mc adresi gelince gönderilir (zaman, kime, ad)
+        let mut dunya_davetleri: Vec<(std::time::Instant, String, String)> = vec![];
         *crate::hesap::OYUN_GIRIS.lock().unwrap() = None;
         while OYUN.lock().unwrap().is_some() {
             let simdi = std::time::SystemTime::now()
@@ -561,6 +589,11 @@ pub fn oyun_kopru_baslat() {
                         }
                         _ => {
                             let sunucu = Some(metin(d, "sunucu")).filter(|x| !x.is_empty());
+                            // Oyun dünyayı yeni açtıysa e4mc'nin adresi birkaç saniye sonra gelir
+                            if sunucu.as_deref() == Some("dunya") {
+                                dunya_davetleri.push((std::time::Instant::now(), kime, ad));
+                                continue;
+                            }
                             sayac += 1;
                             let mesaj = match davet_et(&kime, sunucu).await {
                                 Ok(s) => format!("{ad} {s} sunucusuna davet edildi."),
@@ -568,6 +601,25 @@ pub fn oyun_kopru_baslat() {
                             };
                             bildirimler.push(json!({ "id": sayac, "metin": mesaj }));
                         }
+                    }
+                }
+            }
+            // Dünyaya bekleyen davetler: adres geldiyse gönder, 45 sn'de gelmediyse vazgeç
+            if !dunya_davetleri.is_empty() {
+                let acik = DUNYA.lock().unwrap().is_some();
+                for (zaman, kime, ad) in std::mem::take(&mut dunya_davetleri) {
+                    if acik {
+                        sayac += 1;
+                        let mesaj = match davet_et(&kime, Some("dunya".into())).await {
+                            Ok(_) => format!("{ad} dünyana davet edildi."),
+                            Err(e) => format!("Davet gönderilemedi: {e}"),
+                        };
+                        bildirimler.push(json!({ "id": sayac, "metin": mesaj }));
+                    } else if zaman.elapsed() > std::time::Duration::from_secs(45) {
+                        sayac += 1;
+                        bildirimler.push(json!({ "id": sayac, "metin": format!("{ad} davet edilemedi: dünyan internete açılamadı.") }));
+                    } else {
+                        dunya_davetleri.push((zaman, kime, ad));
                     }
                 }
             }
@@ -714,7 +766,11 @@ pub fn oyun_kopru_baslat() {
             // Oyundan istek geldiyse hemen dön, yoksa 4 sn bekle
             for _ in 0..8 {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                if istek.exists() || OYUN.lock().unwrap().is_none() || crate::hesap::OYUN_GIRIS.lock().unwrap().is_some() {
+                if istek.exists()
+                    || OYUN.lock().unwrap().is_none()
+                    || crate::hesap::OYUN_GIRIS.lock().unwrap().is_some()
+                    || (!dunya_davetleri.is_empty() && DUNYA.lock().unwrap().is_some())
+                {
                     break;
                 }
             }

@@ -557,8 +557,9 @@ public class KczEkrani extends Screen {
 			}
 			if (tur instanceof Arkadaslar.Davet d2) {
 				kutu(g, x + 1, y + 1, 2, h - 2, yesil);
-				g.text(this.font, d2.ad() + Dil.t(" seni çağırıyor"), x + 12, y + 6, yazi, false);
-				kucukYazi(g, d2.sunucu(), x + 12, y + 18, 0xFF86EFAC);
+				boolean dunya = Arkadaslar.dunyaAdresi(d2.sunucu());
+				g.text(this.font, d2.ad() + (dunya ? Dil.t(" seni dünyasına çağırıyor") : Dil.t(" seni çağırıyor")), x + 12, y + 6, yazi, false);
+				kucukYazi(g, Arkadaslar.yerYazi(d2.sunucu()), x + 12, y + 18, 0xFF86EFAC);
 				hap(g, Dil.t("Katıl"), x + genis - 8, y, h, yesil, 0xFF052E16);
 				continue;
 			}

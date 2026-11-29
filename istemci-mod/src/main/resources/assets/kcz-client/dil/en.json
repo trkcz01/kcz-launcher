@@ -296,5 +296,14 @@
  "Sipariş": "Orders",
  "Teslimat": "Delivery",
  "Kazı yarışı": "Mining race",
- "Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat": "Click: send · right-click: edit · 1-8: quick pick · {tus}: close"
+ "Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat": "Click: send · right-click: edit · 1-8: quick pick · {tus}: close",
+ " seni dünyasına çağırıyor": " is inviting you to their world",
+ "Tek oyunculu dünya": "Singleplayer world",
+ " seni §edünyasına§f çağırıyor. §7Esc > KCZ Menü > Arkadaşlar > Katıl": " is inviting you to their §eworld§f. §7Esc > KCZ Menu > Friends > Join",
+ "Önce bir sunucuya ya da tek oyunculu dünyana gir.": "Join a server or your singleplayer world first.",
+ "Dünyana davet kapalı. Launcher > Ayarlar > KCZ Client'tan aç.": "Inviting to your world is off. Turn it on in Launcher > Settings > KCZ Client.",
+ "Dünyan internete açılamadı.": "Your world could not be opened to the internet.",
+ "Dünyan arkadaşlarına açılıyor": "Opening your world to friends",
+ " birkaç saniye içinde davet edilecek": " will be invited in a few seconds",
+ "Arkadaşının dünyasına geçiliyor…": "Moving to your friend's world…"
 }
