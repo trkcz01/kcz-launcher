@@ -23,7 +23,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 
 public class KczClient implements ClientModInitializer {
 	public static final String ID = "kcz-client";
@@ -69,8 +68,10 @@ public class KczClient implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(CarkEkrani::basTick);
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Nisangah::sar);
 
-		// KÇZ kullanan birine eğilip eli boşken sağ tık: KÇZ menüsü (arkadaş ekle, mesaj)
-		UseEntityCallback.EVENT.register((oyuncu, dunya, el, varlik, isabet) -> KczOyunculari.sagTik(oyuncu, dunya, el, varlik));
+		// KÇZ kullanan birine eğilip eli boşken sağ tık: KÇZ menüsü (arkadaş ekle, mesaj).
+		// ŞİMDİLİK KAPALI (2026-12-05, kullanıcı istedi). Geri açmak için alttaki satırı aç:
+		// net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register(
+		//		(oyuncu, dunya, el, varlik, isabet) -> KczOyunculari.sagTik(oyuncu, dunya, el, varlik));
 
 		// ESC (duraklatma) ekranının sol üstüne KCZ düğmesi
 		ScreenEvents.AFTER_INIT.register((mc, ekran, genislik, yukseklik) -> {

@@ -1206,6 +1206,9 @@ body.boyutlaniyor, body.boyutlaniyor * { user-select: none; }
 .sk-ikon[src$="logo.svg"] { background: transparent; }
 
 .s2 .kucuk-pk, .s2 .kucuk-pk svg { width: 16px; height: 16px; }
+/* Mod paketi profilinin kendi resmi (Modrinth simgesi) */
+.pk-ikon .pk-resim { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 7px; box-shadow: 0 3px 6px rgba(0, 0, 0, .35); }
+.s2 .kucuk-pk .pk-resim { border-radius: 4px; box-shadow: none; }
 .s2 .kucuk-pk svg { filter: none; }
 
 .mod-hata { width: 460px; }

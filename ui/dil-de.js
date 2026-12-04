@@ -1,6 +1,13 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Mod paketi": "Modpack",
+  "Kur ve oyna": "Installieren \u0026 spielen",
+  "Kurulu · Seç": "Installiert · Wählen",
+  "Kuruluyor…": "Wird installiert…",
+  "Mod paketi ara (ör. fabulously optimized)": "Modpacks suchen (z. B. fabulously optimized)",
+  "Mod paketi ayrı bir profil olarak kurulur: senin modlarına ve sunucu profillerine karışmaz. Şimdilik KCZ\u0027nin çalıştığı sürümlerin Fabric paketleri.": "Ein Modpack wird als eigenes Profil installiert: Es vermischt sich nicht mit deinen Mods oder Serverprofilen. Vorerst Fabric-Packs für die Versionen, auf denen KCZ läuft.",
+  "Uygun mod paketi yok. Başka bir arama dene.": "Keine passenden Modpacks. Versuch eine andere Suche.",
   "Profiller": "Profile",
   "Senin ID'n": "Deine ID",
   "Profil ekle": "Profil hinzufügen",

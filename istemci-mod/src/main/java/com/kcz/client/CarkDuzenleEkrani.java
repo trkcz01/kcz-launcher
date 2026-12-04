@@ -3,6 +3,8 @@ package com.kcz.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -140,7 +142,8 @@ public class CarkDuzenleEkrani extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean cift) {
-		if (e.button() == 0) {
+		// 26.3'te sol tık 1 (26.2'de 0): sayı değil sabit kullan
+		if (e.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			int i = izgaradaki(e.x(), e.y());
 			if (i >= 0) {
 				dilim().simge = SIMGELER[i];

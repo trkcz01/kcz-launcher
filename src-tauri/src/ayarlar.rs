@@ -38,6 +38,24 @@ pub struct Profil {
     pub surum: String,
     #[serde(default)]
     pub yukleyici: String,
+    /// Mod paketinden (Modrinth) kurulduysa paketin bilgisi (bkz. modpaket.rs)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paket: Option<PaketBilgi>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+pub struct PaketBilgi {
+    /// Modrinth proje kimliği
+    #[serde(default)]
+    pub proje: String,
+    #[serde(default)]
+    pub slug: String,
+    /// Paketin kurulan sürümü (ör. 7.2.0)
+    #[serde(default)]
+    pub surum: String,
+    /// Paketin simgesi (sadece cdn.modrinth.com)
+    #[serde(default)]
+    pub ikon: String,
 }
 
 /// KCZ Client (oyun içi menü) ayarları. Oyundaki config/kcz-client.json ile eşitlenir.
@@ -402,6 +420,15 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
                 } else {
                     "vanilla".into()
                 },
+                paket: p
+                    .paket
+                    .map(|k| PaketBilgi {
+                        proje: k.proje.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect(),
+                        slug: k.slug.chars().filter(|c| c.is_ascii_alphanumeric() || "-_".contains(*c)).take(64).collect(),
+                        surum: kes(k.surum.trim(), 32),
+                        ikon: if k.ikon.starts_with("https://cdn.modrinth.com/") && k.ikon.len() <= 300 { k.ikon } else { String::new() },
+                    })
+                    .filter(|k| !k.proje.is_empty()),
             })
         })
         .take(50)

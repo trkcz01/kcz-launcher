@@ -1,5 +1,7 @@
 package com.kcz.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -71,7 +73,8 @@ public class HudDuzenleEkrani extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean cift) {
 		if (super.mouseClicked(e, cift)) return true;
-		if (e.button() != 0) return false;
+		// 26.3'te sol tık 1 (26.2'de 0): sayı yazılınca 26.3'te sürükleme hiç başlamıyordu
+		if (e.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		for (int i = Hud.PARCALAR.length - 1; i >= 0; i--) {
 			int[] s = Hud.sinir[i];
 			if (s[2] > 0 && e.x() >= s[0] - 2 && e.x() < s[0] + s[2] + 2 && e.y() >= s[1] - 2 && e.y() < s[1] + s[3] + 2) {

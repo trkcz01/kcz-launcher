@@ -4,13 +4,16 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -69,9 +72,12 @@ public final class CarkEkrani {
 		secili = -1;
 	}
 
-	/** Çark açıkken G'ye yeniden basıldı: kısa basışla açık kalmışsa kapanır */
+	/** Çark açıkken G'ye yeniden basıldı (kısa basışla açık kalmıştı): üstünde durulan dilim varsa gönderir, yoksa kapanır */
 	public static void tusBasildi() {
-		if (!basili) kapat();
+		if (basili) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (secili >= 0 && !Ayar.get().cark.get(secili).bos()) sec(mc, secili);
+		else kapat();
 	}
 
 	/* ---------- Ölçüler ---------- */
@@ -126,12 +132,13 @@ public final class CarkEkrani {
 		InputConstants.Key k = KeyMappingHelper.getBoundKeyOf(KczClient.FOTO);
 		if (k.getType() == InputConstants.Type.MOUSE && k.getValue() == tus) return false;
 		// Bırakma olaylarını engelleme: çark açılmadan önce basılı tutulan saldırı tuşu takılı kalmasın
-		if (eylem == 0) return false;
+		if (eylem == InputConstants.RELEASE) return false;
 		Minecraft mc = Minecraft.getInstance();
-		if (tus == 0) {
+		// Tuş numaraları sürüme göre farklı (26.2: sol 0 sağ 1, 26.3: sol 1 sağ 3) → sabitlerle karşılaştır
+		if (tus == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (secili >= 0) sec(mc, secili);
 			else kapat();
-		} else if (tus == 1) {
+		} else if (tus == InputConstants.MOUSE_BUTTON_RIGHT) {
 			duzenle(mc, secili >= 0 ? secili : 0);
 		}
 		return true;
@@ -151,6 +158,8 @@ public final class CarkEkrani {
 	/** Tick sonu: G bırakıldı mı, çark kapanmalı mı */
 	public static void tick(Minecraft mc) {
 		ipucuTick(mc);
+		// Halka dokusunu oyuna girince arka planda hazırla (G'ye basınca beklemeden çizilsin)
+		if (mc.player != null && Ayar.get().komutCarki) hazirla(mc, plan(mc));
 		if (!acik) return;
 		if (mc.player == null || mc.gui.screen() != null) {
 			kapat();
@@ -180,9 +189,156 @@ public final class CarkEkrani {
 		mc.gui.setScreen(new CarkDuzenleEkrani(null, s));
 	}
 
+	/* ---------- Halka dokusu ---------- */
+
+	// Halka bir kere resim (doku) olarak hazırlanır, her karede tek parça çizilir. Eskiden her kare binlerce şeritti:
+	// zayıf bilgisayarlarda çark açılınca FPS düşüyordu. Seçili dilim için 8 küçük doku daha var.
+	// Hazırlık arka planda (oyuna girince); hazır olana kadar kaba şeritlerle çizilir.
+	private static final Identifier HALKA_ID = KczClient.id("cark/halka");
+	private static final Identifier[] SECIM_ID = new Identifier[N];
+	static {
+		for (int i = 0; i < N; i++) SECIM_ID[i] = KczClient.id("cark/secim" + i);
+	}
+
+	/** Dokunun ölçüsü (k/dis/ic/orta/tasma) ve renkleri: değişince yeniden hazırlanır */
+	private record Plan(String olcu, String anahtar, int k, int dis, int ic, int orta, int tasma, int dolu, int bos, int sec, int merkez, int bosMaske) {
+	}
+
+	private record Resimler(Plan p, int r, NativeImage halka, NativeImage[] secim, int[][] kutu) {
+	}
+
+	/** Yüklü dokunun planı (null: yok) */
+	private static Plan yuklu = null;
+	private static int halkaR = 0;
+	private static int[][] secimKutu = new int[N][];
+	private static volatile String hazirlanan = null;
+
+	private static Plan plan(Minecraft mc) {
+		int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+		int k = Math.max(1, Math.min(6, mc.getWindow().getGuiScale()));
+		int dis = dis(w, h), ic = ic(dis), orta = ic - 4, tasma = 5;
+		Ayar a = Ayar.get();
+		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
+		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
+		int dolu = 0xDC000000 | (Ayar.ac(zemin, 0.05f) & 0xFFFFFF);
+		int bos = 0x8C000000 | (zemin & 0xFFFFFF);
+		int sec = 0xF0000000 | (vurgu & 0xFFFFFF);
+		int merkez = 0xEE000000 | (Ayar.renk(a.tema.zemin2, 0xFF, 0xFF0D0D10) & 0xFFFFFF);
+		int maske = 0;
+		for (int i = 0; i < N && i < a.cark.size(); i++) {
+			if (a.cark.get(i).bos()) maske |= 1 << i;
+		}
+		String olcu = k + "/" + dis + "/" + ic + "/" + orta + "/" + tasma;
+		return new Plan(olcu, olcu + "/" + dolu + "/" + bos + "/" + sec + "/" + merkez + "/" + maske, k, dis, ic, orta, tasma, dolu, bos, sec, merkez, maske);
+	}
+
+	/** Plan değiştiyse dokuları arka planda hazırla, bitince oyun iş parçacığında yükle */
+	private static void hazirla(Minecraft mc, Plan p) {
+		if ((yuklu != null && yuklu.anahtar().equals(p.anahtar())) || hazirlanan != null) return;
+		hazirlanan = p.anahtar();
+		CompletableFuture.supplyAsync(() -> resimler(p)).whenComplete((r, hata) -> mc.execute(() -> {
+			hazirlanan = null;
+			if (hata != null || r == null) {
+				KczClient.LOG.warn("Komut çarkı dokusu hazırlanamadı: {}", String.valueOf(hata));
+				return;
+			}
+			try {
+				var tm = mc.getTextureManager();
+				tm.release(HALKA_ID);
+				tm.register(HALKA_ID, new DynamicTexture(() -> "KCZ komut çarkı", r.halka()));
+				for (int i = 0; i < N; i++) {
+					tm.release(SECIM_ID[i]);
+					tm.register(SECIM_ID[i], new DynamicTexture(() -> "KCZ komut çarkı seçim", r.secim()[i]));
+				}
+				halkaR = r.r();
+				secimKutu = r.kutu();
+				yuklu = r.p();
+			} catch (Throwable t) {
+				KczClient.LOG.warn("Komut çarkı dokusu yüklenemedi: {}", t.toString());
+				yuklu = null;
+			}
+		}));
+	}
+
+	private static float kirp01(double v) {
+		return v <= 0 ? 0f : v >= 1 ? 1f : (float) v;
+	}
+
+	/** Rengi kaplama oranıyla (kenar yumuşatma) resme yaz */
+	private static void boya(NativeImage img, int x, int y, int argb, float kaplama) {
+		int a = Math.round((argb >>> 24) * kaplama);
+		if (a <= 0) return;
+		int r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
+		img.setPixelABGR(x, y, a << 24 | b << 16 | g << 8 | r);
+	}
+
+	/** Noktanın dilimi ve dilimler arası boşluğa göre kaplaması: {dilim, kaplama} */
+	private static double[] acisal(double fx, double fy, double rr, double bosluk) {
+		double aci = Math.toDegrees(Math.atan2(fx, -fy));
+		if (aci < 0) aci += 360;
+		int s = (int) ((aci + DILIM_ACI / 2) / DILIM_ACI) % N;
+		double kay = (aci + DILIM_ACI / 2) % DILIM_ACI;
+		double kenar = Math.min(kay, DILIM_ACI - kay);
+		return new double[] { s, kirp01(rr * Math.sin(Math.toRadians(kenar)) - bosluk + 0.5) };
+	}
+
+	/** Arka planda: halka + 8 seçim resmi (ekran pikseli çözünürlüğünde, kenarlar yumuşak) */
+	private static Resimler resimler(Plan p) {
+		double k = p.k(), ro = p.dis() * k, ri = p.ic() * k, rc = p.orta() * k, rp = (p.dis() + p.tasma()) * k, bosluk = k;
+		int r = (int) Math.ceil(ro) + 2, boy = r * 2;
+		NativeImage halka = new NativeImage(boy, boy, true);
+		for (int y = 0; y < boy; y++) {
+			double fy = y - r + 0.5;
+			for (int x = 0; x < boy; x++) {
+				double fx = x - r + 0.5, rr = Math.sqrt(fx * fx + fy * fy);
+				float m = kirp01(rc - rr + 0.5);
+				if (m > 0) {
+					boya(halka, x, y, p.merkez(), m);
+					continue;
+				}
+				if (rr < ri - 1 || rr > ro + 1) continue;
+				double[] d = acisal(fx, fy, rr, bosluk);
+				float c = kirp01(rr - ri + 0.5) * kirp01(ro - rr + 0.5) * (float) d[1];
+				if (c > 0) boya(halka, x, y, (p.bosMaske() >> (int) d[0] & 1) != 0 ? p.bos() : p.dolu(), c);
+			}
+		}
+		NativeImage[] secim = new NativeImage[N];
+		int[][] kutu = new int[N][];
+		for (int s = 0; s < N; s++) {
+			// Dilimin kutusu: kenar açılarında iç ve dış yarıçap noktaları
+			double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+			for (double a = s * DILIM_ACI - DILIM_ACI / 2; a <= s * DILIM_ACI + DILIM_ACI / 2 + 0.01; a += 1) {
+				double sn = Math.sin(Math.toRadians(a)), cs = Math.cos(Math.toRadians(a));
+				for (double yr : new double[] { ri, rp }) {
+					x0 = Math.min(x0, sn * yr);
+					x1 = Math.max(x1, sn * yr);
+					y0 = Math.min(y0, -cs * yr);
+					y1 = Math.max(y1, -cs * yr);
+				}
+			}
+			int kx = (int) Math.floor(x0) - 2, ky = (int) Math.floor(y0) - 2;
+			int kw = (int) Math.ceil(x1) + 2 - kx, kh = (int) Math.ceil(y1) + 2 - ky;
+			NativeImage img = new NativeImage(kw, kh, true);
+			for (int y = 0; y < kh; y++) {
+				double fy = ky + y + 0.5;
+				for (int x = 0; x < kw; x++) {
+					double fx = kx + x + 0.5, rr = Math.sqrt(fx * fx + fy * fy);
+					if (rr < ri - 1 || rr > rp + 1) continue;
+					double[] d = acisal(fx, fy, rr, bosluk);
+					if ((int) d[0] != s) continue;
+					float c = kirp01(rr - ri + 0.5) * kirp01(rp - rr + 0.5) * (float) d[1];
+					if (c > 0) boya(img, x, y, p.sec(), c);
+				}
+			}
+			secim[s] = img;
+			kutu[s] = new int[] { kx, ky, kw, kh };
+		}
+		return new Resimler(p, r, halka, secim, kutu);
+	}
+
 	/* ---------- Çizim (HUD) ---------- */
 
-	// Halka yatay şeritlerle çizilir: {y, x1, x2, tür} dörtlüleri, ekran pikseli çözünürlüğünde. Boyut değişmedikçe yeniden hesaplanmaz.
+	// Yedek çizim (doku hazır değilken birkaç kare): yatay şeritler, {y, x1, x2, tür} dörtlüleri. Boyut değişmedikçe yeniden hesaplanmaz.
 	private static int[] seritler = new int[0];
 	private static String seritAnahtar = "";
 
@@ -255,23 +411,35 @@ public final class CarkEkrani {
 
 		g.fill(0, 0, w, h, 0x30000000);
 
-		// Halka ve orta daire
-		int k = Math.max(1, Math.min(3, mc.getWindow().getGuiScale()));
-		int[] v = seritler(k, dis, ic, orta, tasma);
+		// Halka ve orta daire: hazır doku (tek parça) ya da hazırlanırken kaba şeritler
+		Plan p = plan(mc);
+		hazirla(mc, p);
+		int k;
 		g.pose().pushMatrix();
 		g.pose().translate(cx, cy);
-		g.pose().scale(1f / k, 1f / k);
-		for (int i = 0; i < v.length; i += 4) {
-			int t = v[i + 3], renk;
-			if (t == MERKEZ) {
-				renk = merkez;
-			} else if (t >= TASMA) {
-				if (t - TASMA != secili) continue;
-				renk = sec;
-			} else {
-				renk = t == secili ? sec : l.get(t).bos() ? bos : dolu;
+		if (yuklu != null && yuklu.olcu().equals(p.olcu())) {
+			k = yuklu.k();
+			g.pose().scale(1f / k, 1f / k);
+			g.blit(HALKA_ID, -halkaR, -halkaR, halkaR, halkaR, 0f, 1f, 0f, 1f);
+			if (secili >= 0 && secimKutu[secili] != null) {
+				int[] b = secimKutu[secili];
+				g.blit(SECIM_ID[secili], b[0], b[1], b[0] + b[2], b[1] + b[3], 0f, 1f, 0f, 1f);
 			}
-			g.fill(v[i + 1], v[i], v[i + 2], v[i] + 1, renk);
+		} else {
+			k = 1;
+			int[] v = seritler(k, dis, ic, orta, tasma);
+			for (int i = 0; i < v.length; i += 4) {
+				int t = v[i + 3], renk;
+				if (t == MERKEZ) {
+					renk = merkez;
+				} else if (t >= TASMA) {
+					if (t - TASMA != secili) continue;
+					renk = sec;
+				} else {
+					renk = t == secili ? sec : l.get(t).bos() ? bos : dolu;
+				}
+				g.fill(v[i + 1], v[i], v[i + 2], v[i] + 1, renk);
+			}
 		}
 		// Yön göstergesi: ortadaki dairenin kenarında farenin yönü
 		double uz = Math.sqrt(vx * vx + vy * vy);

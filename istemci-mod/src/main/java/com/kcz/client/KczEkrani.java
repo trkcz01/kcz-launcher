@@ -106,6 +106,10 @@ public class KczEkrani extends Screen {
 				satirlar.add(new Satir(Dil.t("Komut çarkı"), Dil.t("{tus} basılı tut · ⋮ ile komutları düzenle").replace("{tus}", KczClient.FOTO.getTranslatedKeyMessage().getString()),
 						() -> a.komutCarki, null, () -> a.komutCarki = !a.komutCarki,
 						() -> this.minecraft.gui.setScreen(new CarkDuzenleEkrani(this, 0))));
+				// Çark tuşu: tıkla, sonra klavyede bir tuşa ya da farenin orta / yan tuşlarına bas
+				satirlar.add(new Satir(Dil.t("Çark tuşu"), null, null,
+						() -> tusBekleniyor ? Dil.t("[ Bir tuşa bas · Esc: vazgeç ]") : "[ " + KczClient.FOTO.getTranslatedKeyMessage().getString() + " ]",
+						() -> tusBekleniyor = true, null));
 			}
 			case 4 -> {
 				satirlar.add(anahtar(Dil.t("Yakınlaştırma"), Dil.t("C tuşu, tekerlekle ayarla"), () -> a.zoom, () -> a.zoom = !a.zoom));
@@ -199,15 +203,39 @@ public class KczEkrani extends Screen {
 
 	/** Son tıklamanın yatay konumu: değerin solundaki ‹ azaltır, sağındaki › artırır */
 	private double sonTikX = Double.MAX_VALUE;
+	/** "Çark tuşu" satırına tıklandı: sıradaki tuş ya da fare tuşu çarkın tuşu olur */
+	private boolean tusBekleniyor = false;
+
+	/** Komut çarkı (ve F2 sonrası fotoğraf gönderme) tuşunu değiştir; oyunun Kontroller ayarına da kaydedilir */
+	private void tusAta(com.mojang.blaze3d.platform.InputConstants.Key tus) {
+		tusBekleniyor = false;
+		if (tus != null) {
+			KczClient.FOTO.setKey(tus);
+			net.minecraft.client.KeyMapping.resetMapping();
+			this.minecraft.options.save();
+		}
+		this.rebuildWidgets();
+	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean cift) {
+		if (tusBekleniyor) {
+			int b = e.button();
+			// Sol ve sağ tık olmaz (saldırma / koyma bozulur): vazgeçer. Orta tuş ve yan tuşlar (4, 5, ...) olur.
+			if (b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || b == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) tusAta(null);
+			else tusAta(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(b));
+			return true;
+		}
 		sonTikX = e.x();
 		return super.mouseClicked(e, cift);
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent olay) {
+		if (tusBekleniyor) {
+			tusAta(olay.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE ? null : com.mojang.blaze3d.platform.InputConstants.getKey(olay));
+			return true;
+		}
 		sonTikX = Double.MAX_VALUE; // klavyede Enter: artır
 		if (KczClient.MENU.matches(olay)) {
 			onClose();
@@ -587,11 +615,14 @@ public class KczEkrani extends Screen {
 				p.popMatrix();
 			} else if (s.deger() != null) {
 				g.text(this.font, s.ad(), x + 9, y + (h - 8) / 2, yazi, false);
-				String d = "‹ " + s.deger().get() + " ›";
+				String v = s.deger().get();
+				boolean tusKutusu = v.startsWith("[");
+				String d = tusKutusu ? v : "‹ " + v + " ›";
 				int dw = this.font.width(d) + 12;
 				int dx = x + genis - dw - 6;
-				kutu(g, dx, y + 4, dw, h - 8, Ayar.ac(zemin, 0.14f));
-				g.text(this.font, d, dx + 6, y + (h - 8) / 2, ust ? yazi : vurgu, false);
+				boolean bekliyor = tusKutusu && tusBekleniyor;
+				kutu(g, dx, y + 4, dw, h - 8, bekliyor ? karistir(Ayar.ac(zemin, 0.14f), vurgu, 0.35f + 0.25f * (float) Math.sin(simdi / 180.0)) : Ayar.ac(zemin, 0.14f));
+				g.text(this.font, d, dx + 6, y + (h - 8) / 2, ust || bekliyor ? yazi : vurgu, false);
 			} else {
 				g.text(this.font, s.ad(), x + 9, y + (h - 8) / 2, yazi, false);
 				String d = (s.aciklama() != null ? s.aciklama() + "  " : "") + "›";

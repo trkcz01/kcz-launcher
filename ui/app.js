@@ -633,7 +633,21 @@ function sunuculariCiz() {
    ========================================================= */
 function profilAltYazi(p) {
   const n = sunucuModlari['profil:' + p.id] || 0;
+  if (p.paket) return `Mod paketi · ${p.surum} · ${n} mod`;
   return `${p.surum} · ${YUK_AD[p.yukleyici]}${p.yukleyici !== 'vanilla' ? ` · ${n} mod` : ''}`;
+}
+
+/* Profil simgesi: mod paketiyse paketin kendi resmi, değilse seçilen ikon */
+function profilIkonu(p, sinif) {
+  const ikon = el('span', sinif);
+  if (p.paket && p.paket.ikon) {
+    const img = el('img', 'pk-resim');
+    img.alt = '';
+    img.src = p.paket.ikon;
+    img.onerror = () => { ikon.innerHTML = Ikonlar.svg(p.ikon); };
+    ikon.append(img);
+  } else ikon.innerHTML = Ikonlar.svg(p.ikon);
+  return ikon;
 }
 
 function profilKarti(p, sira, secili) {
@@ -641,8 +655,7 @@ function profilKarti(p, sira, secili) {
   kart.style.setProperty('--sira', sira);
   kart.setAttribute('role', 'button');
   kart.setAttribute('aria-label', `${p.ad} profilini seç`);
-  const ikon = el('span', 'pk-ikon');
-  ikon.innerHTML = Ikonlar.svg(p.ikon);
+  const ikon = profilIkonu(p, 'pk-ikon');
   const bilgi = el('span', 'sk-bilgi');
   bilgi.append(el('b', '', p.ad), el('small', 'sk-durum', profilAltYazi(p)));
   kart.append(ikon, bilgi);
@@ -1348,7 +1361,11 @@ $('pfKaydet').addEventListener('click', async () => {
   if (pfDuzenlenen) {
     id = pfDuzenlenen.id;
     const i = liste.findIndex((x) => x.id === id);
-    if (i >= 0) liste[i] = { id, ad, ikon: pfIkon, surum, yukleyici };
+    // Mod paketinin sürümü ve yükleyicisi paketin kendisinden gelir: değişirse paket açılmaz
+    if (i >= 0) {
+      const eski = liste[i];
+      liste[i] = eski.paket ? { ...eski, ad } : { ...eski, id, ad, ikon: pfIkon, surum, yukleyici };
+    }
   } else {
     id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     liste.push({ id, ad, ikon: pfIkon, surum, yukleyici });
@@ -1365,6 +1382,17 @@ $('pfSil').addEventListener('click', async () => {
     b.classList.add('emin');
     b.textContent = 'Emin misin? Tekrar bas';
     setTimeout(() => { b.classList.remove('emin'); b.textContent = 'Bu profili sil'; }, 3000);
+    return;
+  }
+  if (pfDuzenlenen.paket) {
+    // Mod paketi: modları silinir, değiştirdiği ayar dosyaları eski haline döner
+    const r = await api.modpaketSil(pfDuzenlenen.id);
+    if (!r.ok) { bildirim(r.hata, true); return; }
+    ayarlar = await api.ayarlariGetir();
+    $('profilForm').hidden = true;
+    bildirim(`${pfDuzenlenen.ad} silindi. Modları kaldırıldı${r.veri.geriDonen ? `, ${r.veri.geriDonen} ayar dosyan eski haline döndü` : ''}.`);
+    if (modKapsam === 'profil:' + pfDuzenlenen.id) modKapsam = null;
+    sunuculariCiz();
     return;
   }
   const liste = (ayarlar.profiller || []).filter((x) => x.id !== pfDuzenlenen.id);
@@ -2770,9 +2798,7 @@ function modProfiliYaz() {
   for (const pr of (ayarlar.profiller || []).filter((x) => x.yukleyici !== 'vanilla')) {
     const anahtar = 'profil:' + pr.id;
     const b = el('button', 's2' + (modKapsam === anahtar ? ' aktif' : ''));
-    const ik = el('span', 'pk-ikon kucuk-pk');
-    ik.innerHTML = Ikonlar.svg(pr.ikon);
-    b.append(ik, document.createTextNode(pr.ad));
+    b.append(profilIkonu(pr, 'pk-ikon kucuk-pk'), document.createTextNode(pr.ad));
     b.title = `${pr.ad} profilinin modları`;
     b.addEventListener('click', () => { modKapsam = anahtar; modSayfasiAc(); });
     k.append(b);
@@ -2885,6 +2911,9 @@ function modUyarisi() {
   if (modTur === 'shader' && (yk === 'forge' || yk === 'neoforge')) {
     u.append(el('span', '', 'Shader\'lar Iris ile açılır, Iris de Fabric ve Quilt\'te çalışır. Bu profilde Fabric seç.'));
     u.hidden = false;
+  } else if (modTur === 'modpaket') {
+    u.append(el('span', '', 'Mod paketi ayrı bir profil olarak kurulur: senin modlarına ve sunucu profillerine karışmaz. Şimdilik KCZ\'nin çalıştığı sürümlerin Fabric paketleri.'));
+    u.hidden = false;
   } else if (modTur === 'mod' && kapsamProfili().yukleyici === 'vanilla') {
     u.append(el('span', '', 'Mod kurmak için bir mod yükleyici seçmelisin. Çoğu mod Fabric ile çalışır.'));
     const b = el('button', 'birincil kucuk', 'Fabric kullan');
@@ -2947,7 +2976,10 @@ async function modAra(ekle = false) {
   const no = ++modIstek;
   const kap = $('modSonuclar');
   if (!ekle) { kap.innerHTML = ''; kap.append(el('div', 'bos', 'Modrinth\'te aranıyor…')); }
-  const r = await api.modAra({ sorgu: $('modAra').value, tur: modTur, sira: $('modSira').value, sayfa: modSayfa, sunucu: modKapsam });
+  const paket = modTur === 'modpaket';
+  const r = paket
+    ? await api.modpaketAra({ sorgu: $('modAra').value, sira: $('modSira').value, sayfa: modSayfa })
+    : await api.modAra({ sorgu: $('modAra').value, tur: modTur, sira: $('modSira').value, sayfa: modSayfa, sunucu: modKapsam });
   if (no !== modIstek) return;
   if (!ekle) kap.innerHTML = '';
   if (!r.ok) {
@@ -2960,14 +2992,87 @@ async function modAra(ekle = false) {
     await kuruluShaderleriAl();
     if (no !== modIstek) return;
   }
-  if (!sonuclar.length && !ekle) kap.append(el('div', 'bos', `${kapsamProfili().surum} için uygun sonuç yok. Başka bir arama ya da sürüm dene.`));
-  sonuclar.forEach((m, i) => kap.append(modKarti(m, i)));
+  if (!sonuclar.length && !ekle) {
+    kap.append(el('div', 'bos', paket ? 'Uygun mod paketi yok. Başka bir arama dene.' : `${kapsamProfili().surum} için uygun sonuç yok. Başka bir arama ya da sürüm dene.`));
+  }
+  sonuclar.forEach((m, i) => kap.append(paket ? modpaketKarti(m, i) : modKarti(m, i)));
   $('modDaha').hidden = (modSayfa + 1) * 20 >= toplam;
 }
 $('modAra').addEventListener('input', () => { clearTimeout(modAramaZaman); modAramaZaman = setTimeout(() => { modSayfa = 0; modAra(); }, 350); });
 $('modSira').addEventListener('change', () => { modSayfa = 0; modAra(); });
 $('modDaha').addEventListener('click', () => { modSayfa++; modAra(true); });
-const ARA_YAZI = { mod: 'Mod ara (ör. jei, journeymap)', shader: 'Shader ara (ör. complementary, bsl)', paket: 'Kaynak paketi ara (ör. faithful)' };
+const ARA_YAZI = {
+  mod: 'Mod ara (ör. jei, journeymap)', shader: 'Shader ara (ör. complementary, bsl)', paket: 'Kaynak paketi ara (ör. faithful)',
+  modpaket: 'Mod paketi ara (ör. fabulously optimized)'
+};
+
+/* ---------- Mod paketleri: Modrinth'teki hazır paketler, profil olarak kurulur ---------- */
+let modpaketKurulan = null; // kurulmakta olan paketin proje kimliği
+
+function modpaketKarti(m, sira) {
+  const k = el('div', 'mk');
+  k.style.setProperty('--sira', sira);
+  k.dataset.proje = m.id;
+  let ikon;
+  if (m.ikon) {
+    ikon = el('img', 'mk-ikon');
+    ikon.alt = '';
+    ikon.src = m.ikon;
+    ikon.onerror = () => ikon.replaceWith(harfIkon(m.ad));
+  } else ikon = harfIkon(m.ad);
+  const bilgi = el('div', 'mk-bilgi');
+  const surumler = (m.surumler || []).join(', ');
+  bilgi.append(el('b', '', m.ad), el('small', '', `${m.yazar} · ${sayiYaz(m.indirme)} indirme${surumler ? ' · ' + surumler : ''}`), el('p', '', m.aciklama));
+  const sag = el('div', 'mk-sag');
+  const b = el('button', 'mk-yukle');
+  const durum = () => {
+    if (modpaketKurulan === m.id) { b.disabled = true; b.textContent = 'Kuruluyor…'; return; }
+    const pr = m.profil && (ayarlar.profiller || []).find((x) => x.id === m.profil);
+    if (!pr) m.profil = null;
+    b.disabled = false;
+    b.classList.toggle('yuklu', !!pr);
+    b.textContent = !pr ? 'Kur ve oyna' : (profilAktif() && ayarlar.seciliProfil === pr.id ? 'Seçili ✓' : 'Kurulu · Seç');
+  };
+  durum();
+  b.addEventListener('click', async () => {
+    if (m.profil) {
+      await profilSec(m.profil);
+      solSekmeAc('profil');
+      durum();
+      bildirim(`${m.ad} seçildi. OYNA'ya bas.`);
+      return;
+    }
+    if (oyunDurumu === 'acik') { bildirim('Oyun açıkken paket kurulamaz. Önce oyunu kapat.', true); return; }
+    if (modpaketKurulan) { bildirim('Başka bir paket kuruluyor, bitmesini bekle.', true); return; }
+    modpaketKurulan = m.id;
+    durum();
+    const r = await api.modpaketKur(m.id);
+    modpaketKurulan = null;
+    if (!r.ok) { durum(); bildirim(r.hata, true); return; }
+    ayarlar = await api.ayarlariGetir();
+    m.profil = r.veri.id;
+    try { sunucuModlari = await api.sunucuModSayilari(); } catch { /* yok */ }
+    solSekmeAc('profil', false);
+    sunuculariCiz();
+    durum();
+    // Kurulum sürerken sayfadan çıkılıp geri gelindiyse kartlar yeniden çizilsin
+    if (!k.isConnected && modTur === 'modpaket' && modSekme === 'kesfet') modAra();
+    const ek = r.veri.atlanan ? ` (${r.veri.atlanan} dosya pakette bu launcher'a uygun değildi, alınmadı)` : '';
+    bildirim(`${r.veri.ad} kuruldu ✓ ${r.veri.modSayisi} mod · Minecraft ${r.veri.surum}. Profillerde seçili, OYNA'ya bas.${ek}`);
+  });
+  const sayfa = el('button', 'mk-bag', 'Sayfası ↗');
+  sayfa.addEventListener('click', () => api.disAc(`https://modrinth.com/modpack/${m.slug}`));
+  sag.append(b, sayfa);
+  k.append(ikon, bilgi, sag);
+  return k;
+}
+
+api.modpaketIlerlemeDinle((v) => {
+  const k = document.querySelector(`#modSonuclar .mk[data-proje="${CSS.escape(v.proje || '')}"]`);
+  const b = k && k.querySelector('.mk-yukle');
+  if (!b || !b.disabled) return;
+  b.textContent = v.toplam ? `%${Math.floor((v.bitti * 100) / v.toplam)} · ${v.bitti}/${v.toplam}` : v.metin;
+});
 document.querySelectorAll('#modTurler .filtre').forEach((b) => b.addEventListener('click', () => {
   modTur = b.dataset.tur;
   document.querySelectorAll('#modTurler .filtre').forEach((x) => x.classList.toggle('aktif', x === b));

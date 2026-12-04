@@ -16,6 +16,7 @@ mod klip;
 mod klip_ses;
 mod sifre;
 mod modlar;
+mod modpaket;
 mod onar;
 mod ortak;
 mod oyun;
@@ -896,6 +897,29 @@ fn profil_kodu(id: String) -> Value {
     }
 }
 
+/* ---------- Mod paketleri (Modrinth .mrpack, profil olarak kurulur) ---------- */
+#[tauri::command]
+async fn modpaket_ara(o: Value) -> Value {
+    sonuc_json(
+        modpaket::ara(
+            o["sorgu"].as_str().unwrap_or(""),
+            o["sira"].as_str().unwrap_or("relevance"),
+            o["sayfa"].as_u64().unwrap_or(0),
+        )
+        .await,
+    )
+}
+
+#[tauri::command]
+async fn modpaket_kur(proje: String) -> Value {
+    sonuc_json(modpaket::kur(&proje).await)
+}
+
+#[tauri::command]
+fn modpaket_sil(id: String) -> Value {
+    sonuc_json(modpaket::sil(&id))
+}
+
 #[tauri::command]
 fn profil_kod_ekle(kod: String) -> Value {
     match profil::ice_aktar(&kod) {
@@ -1237,6 +1261,9 @@ pub fn run() {
             guncelleme_indir,
             guncelleme_kur,
             mod_ara,
+            modpaket_ara,
+            modpaket_kur,
+            modpaket_sil,
             mod_sunucu_sayilari,
             mod_yukle,
             mod_liste,

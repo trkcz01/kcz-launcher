@@ -65,7 +65,7 @@ fn kayit_oku(k: &Path) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-fn kayit_yaz(k: &Path, kayit: &Map<String, Value>) {
+pub fn kayit_yaz(k: &Path, kayit: &Map<String, Value>) {
     if let Ok(m) = serde_json::to_string_pretty(kayit) {
         let _ = std::fs::write(k.join("kcz-modlar.json"), m);
     }
