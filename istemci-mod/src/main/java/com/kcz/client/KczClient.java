@@ -74,6 +74,14 @@ public class KczClient implements ClientModInitializer {
 
 		// ESC (duraklatma) ekranının sol üstüne KCZ düğmesi
 		ScreenEvents.AFTER_INIT.register((mc, ekran, genislik, yukseklik) -> {
+			// Cam / Sinema / Gece temasında Esc menüsü solda sade panel olur (KCZ Menü, Arkadaşlar, hesap onun içinde)
+			if (ekran instanceof PauseScreen ps && ps.showsPauseMenu() && EscTema.aktif()) {
+				try {
+					if (EscTema.kur(mc, ps, genislik, yukseklik)) return;
+				} catch (Throwable t) {
+					LOG.warn("Temalı Esc menüsü kurulamadı: {}", t.toString());
+				}
+			}
 			// Ana menü ve Esc menüsünün sağ üstü: hesap değiştir / ekle
 			if (ekran instanceof TitleScreen || ekran instanceof PauseScreen) {
 				String hesap = Dil.t("Hesap: ") + mc.getUser().getName();

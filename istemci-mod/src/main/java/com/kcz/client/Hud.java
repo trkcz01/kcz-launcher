@@ -438,7 +438,7 @@ public final class Hud {
 		return n;
 	}
 
-	private static int ping(Minecraft mc) {
+	static int ping(Minecraft mc) {
 		try {
 			ClientPacketListener baglanti = mc.getConnection();
 			if (baglanti == null || mc.isLocalServer()) return -1;

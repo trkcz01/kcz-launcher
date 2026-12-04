@@ -372,6 +372,9 @@ public class KczEkrani extends Screen {
 			case "siyah" -> Dil.t("Siyah tema");
 			case "performans" -> Dil.t("Performans teması");
 			case "sade" -> Dil.t("Sade tema");
+			case "cam" -> Dil.t("Cam teması");
+			case "sinema" -> Dil.t("Sinema teması");
+			case "gece" -> Dil.t("Gece teması");
 			default -> Dil.t("Gri tema");
 		};
 	}

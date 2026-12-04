@@ -303,6 +303,9 @@
       ekle('', 'kayan');
       ekle('', 'kayan', 'left:35%;top:6%;animation-delay:-6s;animation-duration:15s');
       for (let i = 0; i < 12; i++) ekle('', 'atesbocegi', 'left:' + (6 + r() * 88) + '%;bottom:' + (20 + r() * 150) + 'px;--gecikme:' + (-r() * 6) + 's;--sure:' + (4 + r() * 5) + 's;--dx:' + (r() * 60 - 30) + 'px;--dy:' + (r() * 40 - 20) + 'px');
+    } else if (tema === 'gece') {
+      // Gece manzarası: sıcak sarı ateş böcekleri (renk CSS'te)
+      for (let i = 0; i < 16; i++) ekle('', 'atesbocegi', 'left:' + (4 + r() * 92) + '%;bottom:' + (30 + r() * 260) + 'px;--gecikme:' + (-r() * 6) + 's;--sure:' + (4 + r() * 5) + 's;--dx:' + (r() * 60 - 30) + 'px;--dy:' + (r() * 40 - 20) + 'px');
     } else if (tema === 'gri') {
       ekle('', 'sis');
       ekle(ev(15, 9, 3), 'ev', 'left:5%;');

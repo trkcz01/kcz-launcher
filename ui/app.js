@@ -56,6 +56,10 @@ const TEMALAR = {
   end: { ad: 'End', alt: 'Yıldızlar ve adalar · Enderman', v: '#c084fc', v2: '#fde68a' },
   nether: { ad: 'Nether', alt: 'Lav ve kül · Ghast', v: '#f97316', v2: '#ef4444' },
   dunya: { ad: 'Normal Dünya', alt: 'Gökyüzü ve bulutlar · Creeper', v: '#4ade80', v2: '#38bdf8' },
+  // Manzara temaları: arka planda çizilmiş blok dünyası, OYNA ana alanda (body.manzara)
+  cam: { ad: 'Cam', alt: 'Gündüz manzarası · buzlu cam', v: '#fbd786', v2: '#f7797d', manzara: true },
+  sinema: { ad: 'Sinema', alt: 'Gün batımı · dev yazı', v: '#ff7a1a', v2: '#ffc89a', manzara: true },
+  gece: { ad: 'Gece', alt: 'Yıldızlı gece · neon', v: '#a78bfa', v2: '#22d3ee', manzara: true },
   performans: { ad: 'Performans', alt: 'Animasyonsuz, en hafif', v: '#22c55e', v2: '#a3e635' },
   // Sade: ayrı kart değil, Performans'ın alt seçeneği (Performans seçiliyken altta "Sade görünüm")
   sade: { ad: 'Sade', alt: 'Sadece OYNA, en sade', v: '#fafafa', v2: '#a1a1aa', kartYok: true }
@@ -139,6 +143,7 @@ function temaUygula() {
   const t = TEMALAR[ayarlar.tema] || TEMALAR.gri;
   const v = ayarlar.vurgu || t.v;
   document.body.dataset.tema = ayarlar.tema || 'gri';
+  manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t);
   // Performans teması: saydamlık ve efektler kapalı (en az işlemci ve ekran kartı kullanımı)
   document.body.dataset.saydam = ayarlar.tema === 'performans' ? '0' : String(ayarlar.saydamlik ?? 1);
   hafifUygula();
@@ -147,6 +152,26 @@ function temaUygula() {
   kok.setProperty('--v2', v.toLowerCase() === t.v ? t.v2 : kaydir(v, 50));
   kok.setProperty('--vy', acikMi(v) ? '#0b0d10' : '#ffffff');
   temaPaneliCiz();
+}
+
+/* Manzara temaları (Cam, Sinema, Gece): OYNA ve sürüm menüsü sol panelden ana sahneye taşınır,
+   başka temaya geçince sol paneldeki yerlerine döner. Olay dinleyicileri ve id'ler aynı kalır. */
+const manzaraYer = { blok: null, acilir: null };
+function manzaraYerlesim(acik) {
+  document.body.classList.toggle('manzara', acik);
+  const blok = document.querySelector('.oyna-blok'), acilir = $('surumAcilir'), sahne = $('sahne');
+  if (!blok || !acilir || !sahne) return;
+  if (!manzaraYer.blok) {
+    manzaraYer.blok = { ana: blok.parentNode, sonraki: blok.nextSibling };
+    manzaraYer.acilir = { ana: acilir.parentNode, sonraki: acilir.nextSibling };
+  }
+  if (acik) {
+    if (blok.parentNode !== sahne) sahne.append(blok);
+    if (acilir.parentNode !== sahne) sahne.append(acilir);
+  } else {
+    if (blok.parentNode !== manzaraYer.blok.ana) manzaraYer.blok.ana.insertBefore(blok, manzaraYer.blok.sonraki);
+    if (acilir.parentNode !== manzaraYer.acilir.ana) manzaraYer.acilir.ana.insertBefore(acilir, manzaraYer.acilir.sonraki);
+  }
 }
 
 let temaKayit = null;

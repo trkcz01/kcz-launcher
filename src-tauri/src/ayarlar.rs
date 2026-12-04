@@ -326,7 +326,7 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
     if !["kapali", "hz", "pil"].contains(&t.istemci.akilli_fps.as_str()) {
         t.istemci.akilli_fps = "kapali".into();
     }
-    if !["gri", "siyah", "end", "nether", "dunya", "performans", "sade"].contains(&t.tema.as_str()) {
+    if !["gri", "siyah", "end", "nether", "dunya", "performans", "sade", "cam", "sinema", "gece"].contains(&t.tema.as_str()) {
         t.tema = "gri".into();
     }
     t.vurgu = if RENK_RE.is_match(&t.vurgu) {
