@@ -126,6 +126,20 @@ fn natives_cikar(kutuphaneler: &[Value], kok: &Path, hedef: &Path) {
     }
 }
 
+/// Oyun çıktısındaki e4mc adresi ("Domain assigned: kelime-kelime.de.e4mc.link"). Oyun konsola XML yazar
+/// (`<log4j:Message><![CDATA[Domain assigned: ...]]></log4j:Message>`): adres, adreste olabilecek
+/// karakterler bitince biter.
+pub fn e4mc_adresi(satir: &str) -> Option<String> {
+    const ADRES: &str = "Domain assigned: ";
+    let i = satir.find(ADRES)?;
+    let adres: String = satir[i + ADRES.len()..]
+        .trim_start()
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || ".-:".contains(*c))
+        .collect();
+    (!adres.is_empty()).then_some(adres)
+}
+
 /* ---------- Argümanlar ---------- */
 fn argumanlari_topla(liste: &Value, ozellik: &dyn Fn(&str) -> bool, cikti: &mut Vec<String>) {
     for a in liste.as_array().cloned().unwrap_or_default() {
@@ -535,6 +549,8 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     }
     if let Some(pid) = surec.id() {
         crate::cekirdek::oyuna_uygula(pid, a.ayarlar.guclu_cekirdek);
+        // Klip kaydı sadece oyunun sesini alsın
+        crate::klip::OYUN_PID.store(pid, Ordering::SeqCst);
     }
     let baslangic = std::time::Instant::now();
 
@@ -591,9 +607,8 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
                             jvm_hata.store(true, Ordering::SeqCst);
                         }
                         // Dünyana davet: e4mc dünyaya verdiği adresi yazar; dünya kapanınca adres geçersiz
-                        const ADRES: &str = "Domain assigned: ";
-                        if let Some(i) = s.find(ADRES) {
-                            crate::sunucu::dunya_adresi(Some(s[i + ADRES.len()..].trim().to_string()));
+                        if let Some(adres) = e4mc_adresi(&s) {
+                            crate::sunucu::dunya_adresi(Some(adres));
                         } else if s.contains("Stopping server") {
                             crate::sunucu::dunya_adresi(None);
                         }

@@ -82,6 +82,8 @@ pub struct Istemci {
     pub ses_sadece_arkadas: bool,
     /// Arkadaş oyuna girince bildir (launcher ve oyun)
     pub arkadas_bildirim: bool,
+    /// Sunucu şifresi (/login) hatırlansın, aynı sunucuda otomatik girilsin (sifre.rs)
+    pub sifre_hatirla: bool,
     pub kayit: bool,
     /// Tek oyunculu dünyana davet: e4mc dünyaya internet adresi verir, arkadaş sunucu olmadan girer
     pub dunya_davet: bool,
@@ -134,6 +136,7 @@ impl Default for Istemci {
             yakin_ses: false,
             ses_sadece_arkadas: true,
             arkadas_bildirim: true,
+            sifre_hatirla: true,
             kayit: false,
             dunya_davet: true,
             arkaplan_fps: true,
@@ -218,6 +221,12 @@ pub struct Ayarlar {
     pub otomatik_ayar: bool,
     /// Otomatik ayarın hafızası: tavan görüş, son yazılan değerler, iyi oyun serisi, bekleme
     pub oto_durum: serde_json::Value,
+    /// Klip kaydı: oyun açıkken son N sn hep tutulur, oyunda F8 ile kaydedilir (klip.rs)
+    pub klip: bool,
+    /// Kaç saniye (15 / 30 / 60)
+    pub klip_sure: u32,
+    /// Oyunun sesi de kaydedilsin
+    pub klip_ses: bool,
 }
 
 impl Default for Ayarlar {
@@ -264,6 +273,9 @@ impl Default for Ayarlar {
             dil: String::new(),
             otomatik_ayar: true,
             oto_durum: serde_json::Value::Null,
+            klip: false,
+            klip_sure: 30,
+            klip_ses: true,
         }
     }
 }
@@ -307,6 +319,9 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
     }
     if !["", "tr", "en", "az", "de"].contains(&t.dil.as_str()) {
         t.dil = String::new();
+    }
+    if ![15, 30, 60].contains(&t.klip_sure) {
+        t.klip_sure = 30;
     }
     if !["kapali", "hz", "pil"].contains(&t.istemci.akilli_fps.as_str()) {
         t.istemci.akilli_fps = "kapali".into();

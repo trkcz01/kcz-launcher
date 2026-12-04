@@ -305,5 +305,13 @@
  "Dünyan internete açılamadı.": "Your world could not be opened to the internet.",
  "Dünyan arkadaşlarına açılıyor": "Opening your world to friends",
  " birkaç saniye içinde davet edilecek": " will be invited in a few seconds",
- "Arkadaşının dünyasına geçiliyor…": "Moving to your friend's world…"
+ "Arkadaşının dünyasına geçiliyor…": "Moving to your friend's world…",
+ "Klip kaydediliyor…": "Saving clip…",
+ "Şifren otomatik girildi": "Password entered automatically",
+ "Kayıtlı şifre yanlış. /login ile yeniden gir.": "Saved password is wrong. Log in again with /login.",
+ "Şifren hatırlandı, sonra otomatik girilir": "Password saved, it'll be entered automatically next time",
+ "Göster": "Show",
+ "Gizle": "Hide",
+ "Hatırla: açık": "Remember: on",
+ "Hatırla: kapalı": "Remember: off"
 }

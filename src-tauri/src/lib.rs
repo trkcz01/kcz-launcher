@@ -11,6 +11,10 @@ mod hesap;
 mod istemci;
 mod java;
 mod kisayol;
+mod klip;
+#[cfg(windows)]
+mod klip_ses;
+mod sifre;
 mod modlar;
 mod onar;
 mod ortak;
@@ -180,6 +184,7 @@ pub fn oyun_durumu(mut veri: Value) {
             if let Some(app) = UYGULAMA.get() {
                 goruntu::izlemeyi_baslat(app.clone());
             }
+            klip::oyun_acildi();
             let a = ayarlar::getir();
             // Düşük sistemde launcher hiç bellek/işlemci kullanmasın: tamamen kapanır, oyun kapanınca geri gelir
             // Karar Ayarlar > Performans > "Oyun açılınca launcher" seçiminde (açık / küçül / kapan)
@@ -202,6 +207,7 @@ pub fn oyun_durumu(mut veri: Value) {
             discord::temizle();
             sunucu::oyun_durumu(false, None);
             goruntu::izlemeyi_durdur();
+            klip::oyun_kapandi();
             // Oyunun içindeki KCZ menüsünden yapılan değişiklikleri al
             istemci::ayar_geri_oku();
             // KCZ Client ölçtüyse: otomatik ayar, geçmiş ve oyun sonu özeti
@@ -276,7 +282,10 @@ fn ayarlar_getir() -> Value {
 
 #[tauri::command]
 fn ayarlar_kaydet(yeni: Value) -> Value {
-    serde_json::to_value(ayarlar::kaydet(&yeni)).unwrap_or(Value::Null)
+    let a = serde_json::to_value(ayarlar::kaydet(&yeni)).unwrap_or(Value::Null);
+    // Oyun açıkken klip kaydı açıldı/kapandı ya da süresi değişti
+    klip::ayar_degisti();
+    a
 }
 
 #[tauri::command]
@@ -1202,6 +1211,18 @@ pub fn run() {
             goruntu::ekran_goruntusu_kopyala,
             goruntu::ekran_goruntusu_sil,
             goruntu::ekran_goruntusu_klasor,
+            klip::klip_durum,
+            klip::klip_hazirla,
+            klip::klip_kaydet,
+            klip::klipler,
+            klip::klip_resim,
+            klip::klip_sil,
+            klip::klip_oynat,
+            klip::klip_klasor,
+            klip::klip_editorde_ac,
+            sifre::sifre_listesi,
+            sifre::sifre_sil,
+            sifre::sifre_hepsini_sil,
             cokme::cokme_raporu_ac,
             sunucu::yonetici_kod_iste,
             sunucu::yonetici_kod_dogrula,

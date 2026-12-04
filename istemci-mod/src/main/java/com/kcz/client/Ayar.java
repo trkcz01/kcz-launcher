@@ -102,6 +102,8 @@ public class Ayar {
 	public boolean sesSadeceArkadas = true;
 	/** Arkadaş oyuna girince bildir */
 	public boolean arkadasBildirim = true;
+	/** Sunucu şifresi (/login) hatırlansın ve aynı sunucuda otomatik girilsin (Sifreler) */
+	public boolean sifreHatirla = true;
 	public boolean kayit = false;
 
 	public Tema tema = new Tema();

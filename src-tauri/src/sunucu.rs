@@ -456,6 +456,10 @@ pub fn oyun_kopru_baslat() {
         let mut kcz_oyuncular: Vec<Value> = vec![];
         // Tek oyunculu dünyaya davetler: e4mc adresi gelince gönderilir (zaman, kime, ad)
         let mut dunya_davetleri: Vec<(std::time::Instant, String, String)> = vec![];
+        // Oyuna verilen tek seferlik sunucu şifresi dosyası (okunmazsa 15 sn sonra silinir)
+        let sifre_dosyasi = config.join("kcz-sifre.json");
+        let _ = std::fs::remove_file(&sifre_dosyasi);
+        let mut sifre_zamani: Option<std::time::Instant> = None;
         *crate::hesap::OYUN_GIRIS.lock().unwrap() = None;
         while OYUN.lock().unwrap().is_some() {
             let simdi = std::time::SystemTime::now()
@@ -542,6 +546,24 @@ pub fn oyun_kopru_baslat() {
                         "hesap_iptal" => {
                             crate::hesap::tarayici_iptal();
                             hesap_giris = Value::Null;
+                        }
+                        // Oyunda F8: son N sn'yi klip olarak kaydet (birkaç sn sürer, köprüyü bekletmesin)
+                        "klip" => {
+                            tauri::async_runtime::spawn(crate::klip::oyundan_kaydet());
+                        }
+                        // Sunucu şifresi: oyunda /login ile girildi → sakla; sunucuya girildi → varsa ver
+                        "sifre_kaydet" => {
+                            if crate::ayarlar::getir().istemci.sifre_hatirla {
+                                if let Err(e) = crate::sifre::kaydet(&metin(d, "sunucu"), &metin(d, "oyuncu"), &metin(d, "sifre")) {
+                                    sayac += 1;
+                                    bildirimler.push(json!({ "id": sayac, "metin": e }));
+                                }
+                            }
+                        }
+                        "sifre_iste" => {
+                            if crate::sifre::oyuna_ver(&config, &metin(d, "sunucu"), &metin(d, "oyuncu")) {
+                                sifre_zamani = Some(std::time::Instant::now());
+                            }
                         }
                         // Tab listesindeki isimlerden hangileri şu an KÇZ ile oyunda? (durum paylaşanlar)
                         "kcz_kimler" => {
@@ -650,6 +672,15 @@ pub fn oyun_kopru_baslat() {
                 }
             }
             davetler.retain(|(z, _)| simdi.saturating_sub(*z) < 600);
+            if sifre_zamani.is_some_and(|z| z.elapsed() > std::time::Duration::from_secs(15)) {
+                let _ = std::fs::remove_file(&sifre_dosyasi);
+                sifre_zamani = None;
+            }
+            // Klip kaydının sonucu (kaydedildi / kapalı / hata)
+            for m in crate::klip::bildirimleri_al() {
+                sayac += 1;
+                bildirimler.push(json!({ "id": sayac, "metin": m }));
+            }
             bildirimler.truncate(20);
             // Arkadaş listesi (okunmamış mesaj sayısıyla)
             let mut okunmamis: HashMap<String, i64> = HashMap::new();
@@ -768,6 +799,7 @@ pub fn oyun_kopru_baslat() {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                 if istek.exists()
                     || OYUN.lock().unwrap().is_none()
+                    || crate::klip::bildirim_var()
                     || crate::hesap::OYUN_GIRIS.lock().unwrap().is_some()
                     || (!dunya_davetleri.is_empty() && DUNYA.lock().unwrap().is_some())
                 {
@@ -777,6 +809,7 @@ pub fn oyun_kopru_baslat() {
         }
         let _ = std::fs::remove_file(&cikis);
         let _ = std::fs::remove_file(&oturum_dosyasi);
+        let _ = std::fs::remove_file(&sifre_dosyasi);
         let _ = sure_gonder().await;
         KOPRU.store(false, std::sync::atomic::Ordering::SeqCst);
     });

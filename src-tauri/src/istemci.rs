@@ -88,6 +88,7 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("yakinSes", json!(i.yakin_ses)),
         ("sesSadeceArkadas", json!(i.ses_sadece_arkadas)),
         ("arkadasBildirim", json!(i.arkadas_bildirim)),
+        ("sifreHatirla", json!(i.sifre_hatirla)),
         ("kayit", json!(i.kayit)),
         ("arkaplanFps", json!(i.arkaplan_fps)),
         ("kenarliksiz", json!(i.kenarliksiz)),

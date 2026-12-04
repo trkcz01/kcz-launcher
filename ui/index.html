@@ -611,6 +611,26 @@
                 <button type="button" class="ikincil kucuk" id="klasorBtn">Klasörü aç</button>
               </div>
             </div>
+
+            <h4 class="alt-baslik">Klip kaydı</h4>
+            <div class="ayar-grup">
+              <label class="ayar-kart" data-ara="klip clip video kayıt kaydet record aufnahme f8 editör">
+                <div class="ayar-yazi"><b>Klip kaydı</b><small>Oyunda F8'e basınca son anlar video olarak kaydedilir. Ekran kartıyla kaydeder, FPS'e etkisi çok az.</small></div>
+                <input id="klipSec" type="checkbox" class="anahtar">
+              </label>
+              <div class="ayar-kart">
+                <div class="ayar-yazi"><b>Klip uzunluğu</b><small>F8'e basınca geriye doğru bu kadarı kaydedilir</small></div>
+                <select class="secim kucuk-secim" id="klipSureSec"><option value="15">15 sn</option><option value="30">30 sn</option><option value="60">60 sn</option></select>
+              </div>
+              <label class="ayar-kart">
+                <div class="ayar-yazi"><b>Oyunun sesini de kaydet</b><small>Sadece oyunun sesi: Discord konuşmaları ve müzik klibe girmez</small></div>
+                <input id="klipSesSec" type="checkbox" class="anahtar">
+              </label>
+              <div class="ayar-kart">
+                <div class="ayar-yazi"><b>Durum</b><small id="klipDurumYazi">…</small></div>
+                <button type="button" class="ikincil kucuk" id="klipKlasorBtn">Klipler klasörü</button>
+              </div>
+            </div>
           </div>
 
           <div class="ayar-bolum" data-bolum="launcher">
@@ -645,6 +665,14 @@
                 <div class="ayar-yazi"><b>Discord'da durum göster</b><small>Oyundayken arkadaşların Discord'da "KCZ oynuyor" görür.</small></div>
                 <input id="discordSec" type="checkbox" class="anahtar">
               </label>
+              <label class="ayar-kart" data-ara="şifre sifre parola password login authme otomatik giriş hatırla">
+                <div class="ayar-yazi"><b>Sunucu şifrelerini hatırla</b><small>Oyunda /login ile girdiğin şifre bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.</small></div>
+                <input data-ist="sifreHatirla" type="checkbox" class="anahtar">
+              </label>
+              <div class="ayar-kart dikey" data-ara="şifre sifre parola password kayıtlı sil">
+                <div class="ayar-yazi"><b>Kayıtlı sunucu şifreleri</b><small id="sifreBos">Henüz kayıtlı şifre yok.</small></div>
+                <div class="sifre-liste" id="sifreListe"></div>
+              </div>
               <label class="ayar-kart">
                 <div class="ayar-yazi"><b>İsimsiz kullanım sayımı</b><small>Sadece rastgele bir kimlik, sürüm ve işletim sistemi gider; hesabın gitmez.</small></div>
                 <input id="istatistikSec" type="checkbox" class="anahtar">
@@ -686,11 +714,24 @@
     <!-- EKRAN GÖRÜNTÜLERİ -->
     <section class="sayfa" id="sayfa-galeri">
       <div class="sayfa-baslik surukle">
-        <div><h2>Ekran görüntüleri</h2><p class="soluk" data-en="Screenshots you take in-game with F2. They're also copied to your clipboard, so you can paste them straight into Discord." data-az="Oyunda F2 ilə çəkdiyin ekran görüntüləri. Oyunda çəkdiyin görüntü panoya da kopyalanır, Discord-a birbaşa yapışdıra bilərsən." data-de="Screenshots, die du im Spiel mit F2 machst. Sie landen auch in der Zwischenablage, sodass du sie direkt in Discord einfügen kannst.">Oyunda <kbd>F2</kbd> ile aldıkların. Oyundayken aldığın görüntü panoya da kopyalanır; Discord'a direkt yapıştırabilirsin.</p></div>
+        <div><h2 id="galeriBaslik">Ekran görüntüleri</h2><p class="soluk" id="galeriAciklama" data-en="Screenshots you take in-game with F2. They're also copied to your clipboard, so you can paste them straight into Discord." data-az="Oyunda F2 ilə çəkdiyin ekran görüntüləri. Oyunda çəkdiyin görüntü panoya da kopyalanır, Discord-a birbaşa yapışdıra bilərsən." data-de="Screenshots, die du im Spiel mit F2 machst. Sie landen auch in der Zwischenablage, sodass du sie direkt in Discord einfügen kannst.">Oyunda <kbd>F2</kbd> ile aldıkların. Oyundayken aldığın görüntü panoya da kopyalanır; Discord'a direkt yapıştırabilirsin.</p></div>
         <button class="ikincil kucuk" id="galeriKlasor">Klasörü aç</button>
+      </div>
+      <div class="sekmeler2" id="galeriSekmeler">
+        <button class="s2 aktif" data-galeri-sekme="resim">Ekran görüntüleri</button>
+        <button class="s2" data-galeri-sekme="klip">Klipler</button>
       </div>
       <div class="galeri" id="galeri"></div>
       <button class="ikincil daha" id="galeriDaha" hidden>Daha fazla göster</button>
+      <div class="klip-bolum" id="klipBolum" hidden>
+        <div class="klip-ust">
+          <span class="klip-durum-nokta" id="klipNokta"></span>
+          <span class="soluk" id="klipUstYazi"></span>
+          <button class="ikincil kucuk" id="klipAyarBtn">Ayarlar</button>
+          <button class="birincil kucuk" id="klipSimdiBtn" hidden>Şimdi kaydet</button>
+        </div>
+        <div class="klip-galeri" id="klipListe"></div>
+      </div>
     </section>
     <div class="perde galeri-buyuk" id="galeriPerde" hidden>
       <img id="galeriResim" alt="">

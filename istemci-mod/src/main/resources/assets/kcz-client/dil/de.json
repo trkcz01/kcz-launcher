@@ -306,5 +306,13 @@
  "Dünyan internete açılamadı.": "Deine Welt konnte nicht fürs Internet geöffnet werden.",
  "Dünyan arkadaşlarına açılıyor": "Deine Welt wird für Freunde geöffnet",
  " birkaç saniye içinde davet edilecek": " wird in wenigen Sekunden eingeladen",
- "Arkadaşının dünyasına geçiliyor…": "Wechsle in die Welt deines Freundes…"
+ "Arkadaşının dünyasına geçiliyor…": "Wechsle in die Welt deines Freundes…",
+ "Klip kaydediliyor…": "Clip wird gespeichert…",
+ "Şifren otomatik girildi": "Passwort automatisch eingegeben",
+ "Kayıtlı şifre yanlış. /login ile yeniden gir.": "Gespeichertes Passwort ist falsch. Melde dich mit /login neu an.",
+ "Şifren hatırlandı, sonra otomatik girilir": "Passwort gespeichert, wird künftig automatisch eingegeben",
+ "Göster": "Zeigen",
+ "Gizle": "Verbergen",
+ "Hatırla: açık": "Merken: an",
+ "Hatırla: kapalı": "Merken: aus"
 }

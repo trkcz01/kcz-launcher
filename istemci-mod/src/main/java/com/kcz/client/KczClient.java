@@ -3,6 +3,7 @@ package com.kcz.client;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
@@ -40,6 +41,9 @@ public class KczClient implements ClientModInitializer {
 	// Komut çarkı (basılı tut); F2'den hemen sonra, fotoğraf kartı ekrandayken: son fotoğrafı arkadaşa gönder
 	public static final KeyMapping FOTO = new KeyMapping("key.kcz-client.foto", InputConstants.KEY_G, KATEGORI);
 	public static final KeyMapping KONUS = new KeyMapping("key.kcz-client.konus", InputConstants.KEY_B, KATEGORI);
+	/** Klip: launcher son 15/30/60 sn'yi video olarak kaydeder (Ayarlar > Oyun > Klip kaydı açıksa) */
+	public static final KeyMapping KLIP = new KeyMapping("key.kcz-client.klip", InputConstants.KEY_F8, KATEGORI);
+	private static long sonKlip = 0L;
 
 	private static volatile boolean zoomda = false;
 	private static float zoomDegeri = 1f;
@@ -56,6 +60,8 @@ public class KczClient implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(ZOOM);
 		KeyMappingHelper.registerKeyMapping(KONUS);
 		KeyMappingHelper.registerKeyMapping(FOTO);
+		KeyMappingHelper.registerKeyMapping(KLIP);
+		Sifreler.baslat();
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), Hud::ciz);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("ses"), Ses::ciz);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("foto"), Foto::ciz);
@@ -98,6 +104,9 @@ public class KczClient implements ClientModInitializer {
 					mc.gui.setScreen(new KczEkrani(null));
 				}
 			}
+			while (KLIP.consumeClick()) {
+				klipKaydet(mc);
+			}
 			boolean simdi = Ayar.get().zoom && mc.player != null && mc.gui.screen() == null && ZOOM.isDown();
 			if (!simdi) {
 				tekerlekCarpani = 1f;
@@ -108,6 +117,7 @@ public class KczClient implements ClientModInitializer {
 			Kenarliksiz.tick(mc);
 			Hareket.tick(mc);
 			Arkadaslar.tick(mc);
+			Sifreler.tick(mc);
 			Hesaplar.tick(mc);
 			KczOyunculari.tick(mc);
 			Ses.tick(mc);
@@ -121,6 +131,16 @@ public class KczClient implements ClientModInitializer {
 			Performans.geriAl(mc);
 		});
 		LOG.info("KCZ Client hazır.");
+	}
+
+	/** Launcher'dan klip iste; sonucu (kaydedildi / kapalı / hata) launcher bildirim olarak gönderir */
+	private static void klipKaydet(Minecraft mc) {
+		long simdi = System.currentTimeMillis();
+		if (simdi - sonKlip < 1500) return;
+		sonKlip = simdi;
+		JsonObject o = new JsonObject();
+		o.addProperty("tur", "klip");
+		if (Arkadaslar.istekBirak(mc, o)) Arkadaslar.bildir(mc, "KCZ", Dil.t("Klip kaydediliyor…"));
 	}
 
 	public static boolean zoomdaMi() {

@@ -93,6 +93,11 @@ public final class Arkadaslar {
 		return FabricLoader.getInstance().getConfigDir().resolve(ad);
 	}
 
+	/** KCZ Launcher açık mı (köprü dosyası son 30 sn'de yazıldı mı) */
+	static boolean launcherAcik() {
+		return launcherVar;
+	}
+
 	public static List<Arkadas> liste() {
 		return arkadaslar;
 	}

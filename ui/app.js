@@ -3257,6 +3257,32 @@ function oyunAyarlariniDoldur() {
   $('discordSec').checked = ayarlar.discordDurum !== false;
   $('durumPaylasSec').checked = ayarlar.durumPaylas !== false;
   $('yedekSec').checked = !!ayarlar.dunyaYedek;
+  klipAyarDoldur();
+  sifreListesiCiz();
+}
+
+/* Kayıtlı sunucu şifreleri (şifrelerin kendisi gösterilmez; sadece hangi sunucu/ad için kayıt var) */
+async function sifreListesiCiz() {
+  let liste = [];
+  try { liste = await api.sifreListesi(); } catch { /* boş */ }
+  const kap = $('sifreListe');
+  kap.textContent = '';
+  $('sifreBos').hidden = liste.length > 0;
+  for (const s of liste) {
+    const satir = el('div', 'sifre-satir');
+    const t = new Date(s.zaman);
+    const yazi = el('div', 'sifre-yazi');
+    yazi.append(el('b', '', s.sunucu), el('small', '', `${s.oyuncu} · ${t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}`));
+    const sil = el('button', 'ikincil kucuk', 'Sil');
+    sil.addEventListener('click', async () => {
+      if (!sil.classList.contains('emin')) { sil.classList.add('emin'); sil.textContent = 'Emin misin?'; return; }
+      await api.sifreSil(s.sunucu, s.oyuncu);
+      bildirim('Şifre silindi.');
+      sifreListesiCiz();
+    });
+    satir.append(yazi, sil);
+    kap.append(satir);
+  }
 }
 let ramZaman = null;
 $('ramSec').addEventListener('input', (e) => {
@@ -3946,6 +3972,10 @@ let galeriGosterilen = 0;
 let galeriSecili = null;
 const galeriUrl = new Map(); // ad -> blob adresi (bellekte tekrar okunmasın)
 let galeriGozcu = null;
+let galeriSekme = 'resim'; // 'resim' (ekran görüntüleri) ya da 'klip'
+const klipResimUrl = new Map(); // klip adı -> küçük resim blob adresi
+let klipGozcu = null;
+let klipDurumSon = null;
 
 async function resimAdresi(ad) {
   if (galeriUrl.has(ad)) return galeriUrl.get(ad);
@@ -3957,8 +3987,11 @@ async function resimAdresi(ad) {
 function galeriTemizle() {
   galeriUrl.forEach((u) => URL.revokeObjectURL(u));
   galeriUrl.clear();
+  klipResimUrl.forEach((u) => URL.revokeObjectURL(u));
+  klipResimUrl.clear();
 }
 async function galeriYukle() {
+  if (galeriSekme === 'klip') { klipYukle(); return; }
   galeriListe = await api.ekranGoruntuleri();
   galeriGosterilen = 0;
   $('galeri').textContent = '';
@@ -4024,7 +4057,7 @@ $('galeriGonder').addEventListener('click', (e) => {
   m.hidden = false;
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('#galeriGonderMenu, #galeriGonder')) $('galeriGonderMenu').hidden = true; });
-$('galeriKlasor').addEventListener('click', () => api.ekranGoruntusuKlasor());
+$('galeriKlasor').addEventListener('click', () => (galeriSekme === 'klip' ? api.klipKlasor() : api.ekranGoruntusuKlasor()));
 $('galeriKapat').addEventListener('click', () => { $('galeriPerde').hidden = true; });
 $('galeriPerde').addEventListener('click', (e) => { if (e.target === $('galeriPerde')) $('galeriPerde').hidden = true; });
 // Discord'a gönder: resim panoya kopyalanır, Discord uygulaması açılır, kullanıcı Ctrl+V ile yapıştırır
@@ -4046,6 +4079,202 @@ $('galeriSil').addEventListener('click', async () => {
   const u = galeriUrl.get(galeriSecili); if (u) { URL.revokeObjectURL(u); galeriUrl.delete(galeriSecili); }
   $('galeriPerde').hidden = true;
   galeriYukle();
+});
+
+/* =========================================================
+   KLİPLER: oyun açıkken launcher son 15/30/60 sn'yi hep tutar, oyunda F8 kaydeder (klip.rs).
+   Klipler Videolar\KCZ Klipler'de; tek tıkla KCZ Editör'de açılır.
+   ========================================================= */
+function galeriSekmeAc(ad) {
+  galeriSekme = ad;
+  document.querySelectorAll('#galeriSekmeler .s2').forEach((b) => b.classList.toggle('aktif', b.dataset.galeriSekme === ad));
+  const klip = ad === 'klip';
+  yaz('galeriBaslik', klip ? 'Klipler' : 'Ekran görüntüleri');
+  $('galeriAciklama').hidden = klip;
+  $('galeri').hidden = klip;
+  $('galeriDaha').hidden = true;
+  $('klipBolum').hidden = !klip;
+  galeriYukle();
+}
+document.querySelectorAll('#galeriSekmeler .s2').forEach((b) => b.addEventListener('click', () => galeriSekmeAc(b.dataset.galeriSekme)));
+
+function klipSureYazi(sn) {
+  const s = Math.max(0, Math.round(Number(sn) || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+async function klipResimAdresi(ad) {
+  if (klipResimUrl.has(ad)) return klipResimUrl.get(ad);
+  const veri = await api.klipResim(ad);
+  const url = URL.createObjectURL(new Blob([veri], { type: 'image/jpeg' }));
+  klipResimUrl.set(ad, url);
+  return url;
+}
+async function klipYukle() {
+  klipDurumCiz();
+  let liste = [];
+  try { liste = await api.klipler(); } catch { /* boş */ }
+  const kap = $('klipListe');
+  kap.textContent = '';
+  if (klipGozcu) klipGozcu.disconnect();
+  if (!liste.length) {
+    kap.append(el('div', 'bos', ayarlar.klip
+      ? 'Henüz klip yok. Oyunda F8\'e bas.'
+      : 'Henüz klip yok. Önce Ayarlar > Oyun > Klip kaydı\'nı aç, sonra oyunda F8\'e bas.'));
+    return;
+  }
+  // Küçük resimler ekrana gelince okunur (yoksa launcher üretir)
+  klipGozcu = new IntersectionObserver((girdiler) => {
+    girdiler.forEach(async (g) => {
+      if (!g.isIntersecting) return;
+      klipGozcu.unobserve(g.target);
+      const img = g.target.querySelector('img');
+      try { img.src = await klipResimAdresi(g.target.dataset.ad); } catch { /* resimsiz kalsın */ }
+    });
+  }, { root: $('sayfa-galeri'), rootMargin: '200px' });
+  for (const k of liste) {
+    const kart = klipKart(k);
+    kap.append(kart);
+    klipGozcu.observe(kart);
+  }
+}
+function klipKart(k) {
+  const kart = el('div', 'klip-oge');
+  kart.dataset.ad = k.ad;
+  const resim = el('button', 'klip-resim');
+  resim.title = 'İzle';
+  const img = el('img'); img.alt = ''; img.decoding = 'async';
+  img.addEventListener('load', () => img.classList.add('yuklendi'));
+  const oynat = el('span', 'klip-oynat'); oynat.innerHTML = OYNA_SVG;
+  resim.append(img, oynat, el('span', 'klip-sure', klipSureYazi(k.sure)));
+  resim.addEventListener('click', async () => { const r = await api.klipOynat(k.ad); if (!r.ok) bildirim(r.hata, true); });
+  const t = new Date(k.zaman);
+  const bilgi = el('div', 'klip-bilgi');
+  bilgi.append(
+    el('b', '', `${t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} ${t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`),
+    el('small', '', `${(k.boyut / 1048576).toFixed(1)} MB`),
+  );
+  const dug = el('div', 'klip-dugmeler');
+  const ed = el('button', 'birincil kucuk', 'KCZ Editör\'de aç');
+  ed.addEventListener('click', () => klipEditordeAc(k.ad, ed));
+  const kl = el('button', 'mini-ikon');
+  kl.title = 'Klasörde göster';
+  kl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  kl.addEventListener('click', () => api.klipKlasor(k.ad));
+  const sil = el('button', 'mini-ikon klip-sil');
+  sil.title = 'Sil';
+  sil.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  let silZaman = null;
+  sil.addEventListener('click', async () => {
+    if (!sil.classList.contains('emin')) {
+      sil.classList.add('emin'); sil.title = 'Silmek için tekrar bas';
+      silZaman = setTimeout(() => { sil.classList.remove('emin'); sil.title = 'Sil'; }, 3000);
+      return;
+    }
+    clearTimeout(silZaman);
+    const r = await api.klipSil(k.ad);
+    if (!r.ok) { bildirim(r.hata, true); return; }
+    const u = klipResimUrl.get(k.ad); if (u) { URL.revokeObjectURL(u); klipResimUrl.delete(k.ad); }
+    kart.remove();
+    if (!$('klipListe').children.length) klipYukle();
+  });
+  dug.append(ed, kl, sil);
+  kart.append(resim, bilgi, dug);
+  return kart;
+}
+async function klipEditordeAc(ad, dugme) {
+  if (dugme) dugme.disabled = true;
+  const r = await api.klipEditordeAc(ad);
+  if (dugme) setTimeout(() => { dugme.disabled = false; }, 1500);
+  if (r.ok) { bildirim('Klip KCZ Editör\'de açılıyor…'); return; }
+  if (/bulunamadı/.test(r.hata || '') && /Editör/.test(r.hata || '')) {
+    bildirim('KCZ Editör bu bilgisayarda yok. İndirme sayfası açılıyor.', true);
+    api.disAc('https://trkcz01.github.io/kcz-editor/');
+    return;
+  }
+  bildirim(r.hata, true);
+}
+
+/* ---------- Klip kaydı ayarları ve durumu ---------- */
+function klipDurumMetni(d) {
+  if (!d) return '';
+  if (!d.destek) return 'Klip kaydı şimdilik sadece Windows\'ta var.';
+  const sure = ayarlar.klipSure || 30;
+  if (!ayarlar.klip) return 'Kapalı. Açınca oyun açıkken son anlar hep tutulur.';
+  if (d.calisiyor) {
+    const ses = d.ses === 'oyun' ? 'oyunun sesiyle' : d.ses === 'sistem' ? 'bilgisayarın sesiyle' : ayarlar.klipSes !== false ? 'ses bekleniyor' : 'sessiz';
+    return `Kayıtta: F8'e basınca son ${sure} sn kaydedilir (${d.kodlayici}, ${ses}).`;
+  }
+  if (d.hata) return d.hata;
+  if (!d.ffmpeg) return 'Kayıt aracı (FFmpeg) eksik: anahtarı kapatıp açınca indirilir.';
+  return `Hazır. Oyun açılınca kayda başlar; F8 ile son ${sure} sn kaydedilir.`;
+}
+function klipDurumCiz() {
+  const d = klipDurumSon;
+  const m = klipDurumMetni(d);
+  yaz('klipDurumYazi', m);
+  yaz('klipUstYazi', m);
+  const calisiyor = !!(d && d.calisiyor);
+  $('klipNokta').classList.toggle('acik', calisiyor);
+  $('klipSimdiBtn').hidden = !calisiyor;
+  $('klipSimdiBtn').textContent = `Son ${ayarlar.klipSure || 30} sn'yi kaydet`;
+  $('klipAyarBtn').hidden = calisiyor;
+  $('klipSec').disabled = !!(d && !d.destek);
+}
+async function klipAyarDoldur() {
+  $('klipSec').checked = !!ayarlar.klip;
+  $('klipSureSec').value = String(ayarlar.klipSure || 30);
+  $('klipSesSec').checked = ayarlar.klipSes !== false;
+  try { klipDurumSon = await api.klipDurum(); } catch { klipDurumSon = null; }
+  klipDurumCiz();
+}
+$('klipSec').addEventListener('change', async (e) => {
+  const ac = e.target.checked;
+  if (ac) {
+    const d = await api.klipDurum();
+    if (!d.destek) { e.target.checked = false; bildirim('Klip kaydı şimdilik sadece Windows\'ta var.', true); return; }
+    if (!d.ffmpeg) {
+      // İlk açılışta kayıt aracı (FFmpeg) bir kere indirilir
+      e.target.disabled = true;
+      const r = await api.klipHazirla();
+      e.target.disabled = false;
+      if (!r.ok) { e.target.checked = false; bildirim(r.hata, true); klipAyarDoldur(); return; }
+    }
+  }
+  ayarlar = await api.ayarlariKaydet({ klip: ac });
+  bildirim(ac ? `Klip kaydı açık ✓ Oyunda F8'e basınca son ${ayarlar.klipSure || 30} sn kaydedilir.` : 'Klip kaydı kapatıldı.');
+  klipAyarDoldur();
+});
+$('klipSureSec').addEventListener('change', async (e) => {
+  ayarlar = await api.ayarlariKaydet({ klipSure: Number(e.target.value) });
+  bildirim('Ayarlar kaydedildi ✓');
+  klipAyarDoldur();
+});
+$('klipSesSec').addEventListener('change', async (e) => {
+  ayarlar = await api.ayarlariKaydet({ klipSes: e.target.checked });
+  bildirim('Ayarlar kaydedildi ✓');
+  klipAyarDoldur();
+});
+$('klipKlasorBtn').addEventListener('click', () => api.klipKlasor());
+$('klipAyarBtn').addEventListener('click', () => {
+  sayfaAc('ayarlar');
+  ayarBolumAc('oyun');
+  setTimeout(() => $('klipSec').closest('.ayar-grup').scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
+});
+$('klipSimdiBtn').addEventListener('click', async () => {
+  const b = $('klipSimdiBtn');
+  b.disabled = true; b.textContent = 'Kaydediliyor…';
+  const r = await api.klipKaydet();
+  b.disabled = false; klipDurumCiz();
+  if (!r.ok) { bildirim(r.hata, true); return; }
+  bildirim(`Klip kaydedildi (${Math.round(r.veri.sure)} sn) ✓`);
+  klipYukle();
+});
+api.klipDurumDinle((d) => { klipDurumSon = d; klipDurumCiz(); });
+api.klipIlerlemeDinle((v) => { yaz('klipDurumYazi', v.yuzde > 0 && v.yuzde < 100 ? `${v.metin} %${v.yuzde}` : v.metin); });
+// Oyunda F8 ile kaydedildi
+api.klipYeniDinle((v) => {
+  bildirim(`Klip kaydedildi (${Math.round(v.sure)} sn) ✓`);
+  if (document.body.dataset.sayfa === 'galeri' && galeriSekme === 'klip') klipYukle();
 });
 
 /* ---------- Pencereyi sürükleme ---------- */

@@ -278,5 +278,13 @@
  "Dünyan internete açılamadı.": "Dünyan internetə açıla bilmədi.",
  "Dünyan arkadaşlarına açılıyor": "Dünyan dostlarına açılır",
  " birkaç saniye içinde davet edilecek": " bir neçə saniyəyə dəvət ediləcək",
- "Arkadaşının dünyasına geçiliyor…": "Dostunun dünyasına keçilir…"
+ "Arkadaşının dünyasına geçiliyor…": "Dostunun dünyasına keçilir…",
+ "Klip kaydediliyor…": "Klip yazılır…",
+ "Şifren otomatik girildi": "Şifrən avtomatik yazıldı",
+ "Kayıtlı şifre yanlış. /login ile yeniden gir.": "Yadda saxlanan şifrə səhvdir. /login ilə yenidən gir.",
+ "Şifren hatırlandı, sonra otomatik girilir": "Şifrən yadda saxlanıldı, sonra avtomatik yazılacaq",
+ "Göster": "Göstər",
+ "Gizle": "Gizlət",
+ "Hatırla: açık": "Yadda saxla: açıq",
+ "Hatırla: kapalı": "Yadda saxla: bağlı"
 }
