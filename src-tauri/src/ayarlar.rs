@@ -56,6 +56,9 @@ pub struct PaketBilgi {
     /// Paketin simgesi (sadece cdn.modrinth.com)
     #[serde(default)]
     pub ikon: String,
+    /// Kurulan sürümün Modrinth kimliği (güncelleme denetimi; eski kurulumlarda boş)
+    #[serde(default, rename = "surumId")]
+    pub surum_id: String,
 }
 
 /// KCZ Client (oyun içi menü) ayarları. Oyundaki config/kcz-client.json ile eşitlenir.
@@ -344,7 +347,21 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
     if !["kapali", "hz", "pil"].contains(&t.istemci.akilli_fps.as_str()) {
         t.istemci.akilli_fps = "kapali".into();
     }
-    if !["gri", "siyah", "end", "nether", "dunya", "performans", "sade", "cam", "sinema", "gece"].contains(&t.tema.as_str()) {
+    // Kaldırılan End / Nether / Dünya temaları: karakterleri Gece / Sinema / Cam'a taşındı, seçenler oraya geçer
+    // (vurgu rengi eski temanın kendi rengiyse yenisininkiyle değişir; kullanıcı kendisi seçtiyse kalır)
+    let tasinan = match t.tema.as_str() {
+        "end" => Some(("gece", "#c084fc", "#a78bfa")),
+        "nether" => Some(("sinema", "#f97316", "#ff7a1a")),
+        "dunya" => Some(("cam", "#4ade80", "#fbd786")),
+        _ => None,
+    };
+    if let Some((yeni, eski_vurgu, yeni_vurgu)) = tasinan {
+        t.tema = yeni.into();
+        if t.vurgu.eq_ignore_ascii_case(eski_vurgu) {
+            t.vurgu = yeni_vurgu.into();
+        }
+    }
+    if !["gri", "siyah", "performans", "sade", "cam", "sinema", "gece"].contains(&t.tema.as_str()) {
         t.tema = "gri".into();
     }
     t.vurgu = if RENK_RE.is_match(&t.vurgu) {
@@ -427,6 +444,7 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
                         slug: k.slug.chars().filter(|c| c.is_ascii_alphanumeric() || "-_".contains(*c)).take(64).collect(),
                         surum: kes(k.surum.trim(), 32),
                         ikon: if k.ikon.starts_with("https://cdn.modrinth.com/") && k.ikon.len() <= 300 { k.ikon } else { String::new() },
+                        surum_id: k.surum_id.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect(),
                     })
                     .filter(|k| !k.proje.is_empty()),
             })

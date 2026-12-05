@@ -175,6 +175,24 @@ public final class OyunTesti {
 			adim(14.0, "vitrin-kapat", () -> Uyum.ekranAc(null));
 			son = 15.5;
 		}
+		if (senaryo.contains("efekt")) {
+			// Güçlü sistem ekran efektleri: hepsi kapalı, tek tek, hareket bulanıklığı dönerken, hepsi açık
+			adim(3.0, "efekt-yok", () -> efekt(false, false, false, false));
+			adim(3.8, "efekt-yok-foto", () -> foto(mc));
+			adim(4.0, "efekt-kenar", () -> efekt(true, false, false, false));
+			adim(4.8, "efekt-kenar-foto", () -> foto(mc));
+			adim(5.0, "efekt-keskin", () -> efekt(false, true, false, false));
+			adim(5.8, "efekt-keskin-foto", () -> foto(mc));
+			adim(6.0, "efekt-renk", () -> efekt(false, false, true, false));
+			adim(6.8, "efekt-renk-foto", () -> foto(mc));
+			adim(7.0, "efekt-bulanik", () -> efekt(false, false, false, true));
+			for (int i = 0; i < 24; i++) adim(7.2 + i * 0.05, "don", () -> mc.player.setYRot(mc.player.getYRot() + 6));
+			adim(8.1, "efekt-bulanik-foto", () -> foto(mc));
+			adim(8.6, "efekt-hepsi", () -> efekt(true, true, true, true));
+			adim(9.6, "efekt-hepsi-foto", () -> foto(mc));
+			adim(9.8, "efekt-geri", () -> efekt(false, false, false, false));
+			son = Math.max(son, 11);
+		}
 		adim(son, "bitir", mc::stop);
 		// Senaryolar birleşebilir: adımlar zamana göre (aynı zamandakiler eklendiği sırayla)
 		ADIMLAR.sort(java.util.Comparator.comparingDouble(Adim::sn));
@@ -210,6 +228,18 @@ public final class OyunTesti {
 		} catch (ReflectiveOperationException e) {
 			KczClient.LOG.error("KCZ TEST: imleç konamadı", e);
 		}
+	}
+
+	/** Güçlü sistem ekran efektlerini aç/kapat (Performans.tick bir sonraki tikte uygular) */
+	private static void efekt(boolean kenar, boolean keskin, boolean renk, boolean bulanik) {
+		Ayar a = Ayar.get();
+		a.dusukSistem = false;
+		a.gucluSistem = kenar || keskin || renk || bulanik;
+		a.guclu.kenar = kenar;
+		a.guclu.keskin = keskin;
+		a.guclu.renk = renk;
+		a.guclu.bulaniklik = bulanik;
+		KczClient.LOG.info("KCZ TEST: efekt kenar={} keskin={} renk={} bulanik={}", kenar, keskin, renk, bulanik);
 	}
 
 	/** KCZ Menü'nün açılacağı sekme (alan özel: yansımayla) */
@@ -253,7 +283,9 @@ public final class OyunTesti {
 				Class<?> c = Class.forName("net.minecraft.client.gui.screens.worldselection.CreateWorldScreen");
 				for (var m : c.getMethods()) {
 					if (m.getName().equals("openFresh") && m.getParameterCount() == 2) {
-						m.invoke(null, mc, ekran);
+						// Eski sürümler: (Minecraft, Screen); 26.x: (Minecraft, Runnable geri dönüş)
+						Object geri = m.getParameterTypes()[1] == Runnable.class ? (Runnable) () -> Uyum.ekranAc(ekran) : ekran;
+						m.invoke(null, mc, geri);
 						KczClient.LOG.info("KCZ TEST: yeni dünya ekranı açıldı");
 						break;
 					}
@@ -263,8 +295,14 @@ public final class OyunTesti {
 					if (w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
 							&& t.getKey().equals("selectWorld.create")) {
 						dunyaAdimi = 2;
-						var m = net.minecraft.client.gui.components.AbstractButton.class.getMethod("onPress");
-						m.invoke(w);
+						// Eski sürümler: onPress(); 26.x: onPress(InputWithModifiers) — girdi kullanılmıyor, null verilir
+						for (var m : net.minecraft.client.gui.components.AbstractButton.class.getMethods()) {
+							if (!m.getName().equals("onPress")) continue;
+							if (m.getParameterCount() == 0) m.invoke(w);
+							else if (m.getParameterCount() == 1) m.invoke(w, (Object) null);
+							else continue;
+							break;
+						}
 						KczClient.LOG.info("KCZ TEST: yeni dünya oluşturuluyor");
 						break;
 					}

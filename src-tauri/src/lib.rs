@@ -400,7 +400,7 @@ fn skin_kaldir(sira: usize) -> Value {
 #[tauri::command]
 async fn skin_giy(kaynak: Value) -> Value {
     match skin::giy(&kaynak).await {
-        Ok(()) => json!({ "ok": true }),
+        Ok(cevrimdisi) => json!({ "ok": true, "cevrimdisi": cevrimdisi }),
         Err(e) => json!({ "ok": false, "hata": e }),
     }
 }
@@ -548,6 +548,26 @@ async fn guncelleme_indir() -> Value {
         Err(e) => {
             guncelleme_bildir(json!({ "tur": "hata", "hata": e.to_string() }));
             json!({ "ok": false, "hata": e.to_string() })
+        }
+    }
+}
+
+/// Kurulum, kilitli kalan eski exe'yi silmek yerine "kcz-launcher.eskiN.exe" yapıp yenisini yazar
+/// (kurulum-kancalari.nsh). Açılışta bunları temizle; başka program hâlâ tutuyorsa sessizce geç.
+fn eski_exeleri_sil() {
+    if !cfg!(windows) {
+        return;
+    }
+    let Some(klasor) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) else {
+        return;
+    };
+    let Ok(liste) = std::fs::read_dir(&klasor) else {
+        return;
+    };
+    for g in liste.flatten() {
+        let ad = g.file_name().to_string_lossy().to_lowercase();
+        if ad.starts_with("kcz-launcher.eski") && ad.ends_with(".exe") {
+            let _ = std::fs::remove_file(g.path());
         }
     }
 }
@@ -911,13 +931,18 @@ async fn modpaket_ara(o: Value) -> Value {
 }
 
 #[tauri::command]
-async fn modpaket_kur(proje: String) -> Value {
-    sonuc_json(modpaket::kur(&proje).await)
+async fn modpaket_kur(proje: String, mc: Option<String>) -> Value {
+    sonuc_json(modpaket::kur(&proje, mc.as_deref()).await)
 }
 
 #[tauri::command]
 fn modpaket_sil(id: String) -> Value {
     sonuc_json(modpaket::sil(&id))
+}
+
+#[tauri::command]
+async fn modpaket_guncellemeler() -> Value {
+    modpaket::guncellemeler().await
 }
 
 #[tauri::command]
@@ -1161,6 +1186,8 @@ pub fn run() {
             isit::baslat();
             // Önceki oyun sırasında launcher kapandıysa güç planını geri al
             std::thread::spawn(performans::guc_plani_geri);
+            // Güncellemede adı değiştirilen eski exe'leri sil (kurulum-kancalari.nsh; hâlâ kilitliyse sonra)
+            std::thread::spawn(eski_exeleri_sil);
             sunucular::izle();
             // Masaüstü kısayoluyla açıldıysa pencere gösterilmez; arayüz oyunu doğrudan başlatır
             let kisayoldan = kisayol::argumandan(&std::env::args().collect::<Vec<_>>());
@@ -1286,6 +1313,9 @@ pub fn run() {
             sifre::sifre_sil,
             sifre::sifre_hepsini_sil,
             cokme::cokme_raporu_ac,
+            cokme::cokme_modu_kapat,
+            cokme::kapali_modlar_liste,
+            cokme::kapali_mod_ac,
             sunucu::yonetici_kod_iste,
             sunucu::yonetici_kod_dogrula,
             sunucu::yonetici_durum,
@@ -1302,6 +1332,7 @@ pub fn run() {
             modpaket_ara,
             modpaket_kur,
             modpaket_sil,
+            modpaket_guncellemeler,
             mod_sunucu_sayilari,
             mod_yukle,
             mod_liste,

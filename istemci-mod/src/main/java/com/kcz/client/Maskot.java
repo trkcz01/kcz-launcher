@@ -19,9 +19,10 @@ import net.minecraft.sounds.SoundEvents;
 final class Maskot {
 	static String turu(String tema) {
 		return switch (tema == null ? "" : tema) {
-			case "end" -> "enderman";
-			case "nether" -> "ghast";
-			case "dunya" -> "creeper";
+			// Eski End / Nether / Dünya temalarının karakterleri manzara temalarına taşındı
+			case "gece", "end" -> "enderman";
+			case "sinema", "nether" -> "ghast";
+			case "cam", "dunya" -> "creeper";
 			case "siyah" -> "yarasa";
 			case "gri" -> "kedi";
 			default -> null;

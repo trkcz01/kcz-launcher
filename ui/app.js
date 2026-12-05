@@ -53,13 +53,11 @@ function bildirim(metin, hata = false) {
 const TEMALAR = {
   gri: { ad: 'Gri', alt: 'Ana tema · Kedi', v: '#a1a1aa', v2: '#e4e4e7' },
   siyah: { ad: 'Siyah', alt: 'Tam karanlık · Yarasa', v: '#fafafa', v2: '#737373' },
-  end: { ad: 'End', alt: 'Yıldızlar ve adalar · Enderman', v: '#c084fc', v2: '#fde68a' },
-  nether: { ad: 'Nether', alt: 'Lav ve kül · Ghast', v: '#f97316', v2: '#ef4444' },
-  dunya: { ad: 'Normal Dünya', alt: 'Gökyüzü ve bulutlar · Creeper', v: '#4ade80', v2: '#38bdf8' },
-  // Manzara temaları: arka planda çizilmiş blok dünyası, OYNA ana alanda (body.manzara)
-  cam: { ad: 'Cam', alt: 'Gündüz manzarası · buzlu cam', v: '#fbd786', v2: '#f7797d', manzara: true },
-  sinema: { ad: 'Sinema', alt: 'Gün batımı · dev yazı', v: '#ff7a1a', v2: '#ffc89a', manzara: true },
-  gece: { ad: 'Gece', alt: 'Yıldızlı gece · neon', v: '#a78bfa', v2: '#22d3ee', manzara: true },
+  // Manzara temaları: arka planda çizilmiş blok dünyası, OYNA ana alanda (body.manzara).
+  // Eski End / Nether / Normal Dünya temaları kalktı; karakterleri buraya taşındı (ayarlar.rs eski seçimi çevirir).
+  cam: { ad: 'Cam', alt: 'Gündüz manzarası · Creeper', v: '#fbd786', v2: '#f7797d', manzara: true },
+  sinema: { ad: 'Sinema', alt: 'Gün batımı · Ghast', v: '#ff7a1a', v2: '#ffc89a', manzara: true },
+  gece: { ad: 'Gece', alt: 'Yıldızlı gece · Enderman', v: '#a78bfa', v2: '#22d3ee', manzara: true },
   performans: { ad: 'Performans', alt: 'Animasyonsuz, en hafif', v: '#22c55e', v2: '#a3e635' },
   // Sade: ayrı kart değil, Performans'ın alt seçeneği (Performans seçiliyken altta "Sade görünüm")
   sade: { ad: 'Sade', alt: 'Sadece OYNA, en sade', v: '#fafafa', v2: '#a1a1aa', kartYok: true }
@@ -633,7 +631,7 @@ function sunuculariCiz() {
    ========================================================= */
 function profilAltYazi(p) {
   const n = sunucuModlari['profil:' + p.id] || 0;
-  if (p.paket) return `Mod paketi · ${p.surum} · ${n} mod`;
+  if (p.paket) return `Mod paketi · ${p.surum} · ${n} mod${paketGuncel[p.id] ? ' · güncelleme var' : ''}`;
   return `${p.surum} · ${YUK_AD[p.yukleyici]}${p.yukleyici !== 'vanilla' ? ` · ${n} mod` : ''}`;
 }
 
@@ -1343,12 +1341,66 @@ function profilFormuAc(p) {
   $('pfKodKopyala').hidden = !p;
   $('pfKodAlan').hidden = !!p;
   $('pfKodGir').value = '';
+  // Mod paketi: sürümü ve yükleyicisi paketin kendisinden gelir; yerine paket sürümü ve güncelleme
+  const pk = !!(p && p.paket);
+  $('pfSurum').closest('.satir').hidden = pk;
+  $('pfSnapshot').closest('label').hidden = pk;
+  $('pfPaket').hidden = !pk;
+  if (pk) pfPaketCiz();
   pfIkonlariCiz();
   $('sunucuForm').hidden = true;
   $('profilForm').hidden = false;
   $('pfAd').focus();
 }
 $('pfSnapshot').addEventListener('change', () => pfSurumleriDoldur($('pfSurum').value));
+
+/* Mod paketi güncellemeleri: { profilId: { surum, mc } } (açılışta bir kez + formdan elle) */
+let paketGuncel = {};
+async function paketGuncellemeleriBak() {
+  try { paketGuncel = (await api.modpaketGuncellemeler()) || {}; } catch { paketGuncel = {}; }
+  profilleriCiz();
+}
+function pfPaketCiz() {
+  const p = pfDuzenlenen;
+  if (!p || !p.paket) return;
+  const g = paketGuncel[p.id];
+  const kuruluyor = modpaketKurulan === p.paket.proje;
+  $('pfPaket').classList.toggle('yeni', !!g);
+  yaz('pfPaketYazi', g
+    ? `Yeni sürüm var: ${g.surum} (sende ${p.paket.surum || '?'})`
+    : `Paket sürümü ${p.paket.surum || '?'} · Minecraft ${p.surum} · kendi klasörü var`);
+  const b = $('pfPaketGuncelle');
+  b.disabled = kuruluyor;
+  if (!kuruluyor) b.textContent = g ? 'Güncelle' : 'Güncellemeleri denetle';
+}
+$('pfPaketGuncelle').addEventListener('click', async () => {
+  const p = pfDuzenlenen;
+  if (!p || !p.paket) return;
+  const b = $('pfPaketGuncelle');
+  if (!paketGuncel[p.id]) {
+    b.disabled = true;
+    b.textContent = 'Denetleniyor…';
+    await paketGuncellemeleriBak();
+    pfPaketCiz();
+    if (!paketGuncel[p.id]) bildirim(`${p.ad} güncel ✓`);
+    return;
+  }
+  if (oyunDurumu === 'acik') { bildirim('Oyun açıkken paket güncellenemez. Önce oyunu kapat.', true); return; }
+  if (modpaketKurulan) { bildirim('Başka bir paket kuruluyor, bitmesini bekle.', true); return; }
+  // Aynı Minecraft sürümünde kalır: dünyaları ve ayarları korunur, sadece değişen dosyalar iner
+  modpaketKurulan = p.paket.proje;
+  b.disabled = true;
+  b.textContent = 'Güncelleniyor…';
+  const r = await api.modpaketKur(p.paket.proje, p.surum);
+  modpaketKurulan = null;
+  if (!r.ok) { pfPaketCiz(); bildirim(r.hata, true); return; }
+  delete paketGuncel[p.id];
+  ayarlar = await api.ayarlariGetir();
+  try { sunucuModlari = await api.sunucuModSayilari(); } catch { /* yok */ }
+  $('profilForm').hidden = true;
+  sunuculariCiz();
+  bildirim(`${r.veri.ad} güncellendi ✓ ${r.veri.paketSurumu} · ${r.veri.modSayisi} mod. Dünyaların ve ayarların yerinde.`);
+});
 $('profilForm').addEventListener('click', (e) => e.stopPropagation());
 document.addEventListener('click', () => { $('profilForm').hidden = true; });
 $('pfIptal').addEventListener('click', () => { $('profilForm').hidden = true; });
@@ -1385,12 +1437,13 @@ $('pfSil').addEventListener('click', async () => {
     return;
   }
   if (pfDuzenlenen.paket) {
-    // Mod paketi: modları silinir, değiştirdiği ayar dosyaları eski haline döner
+    // Mod paketi: modları ve klasörü silinir; dünyaları oyun klasöründe paket-dunyalari içinde saklanır
     const r = await api.modpaketSil(pfDuzenlenen.id);
     if (!r.ok) { bildirim(r.hata, true); return; }
     ayarlar = await api.ayarlariGetir();
     $('profilForm').hidden = true;
-    bildirim(`${pfDuzenlenen.ad} silindi. Modları kaldırıldı${r.veri.geriDonen ? `, ${r.veri.geriDonen} ayar dosyan eski haline döndü` : ''}.`);
+    const dunya = r.veri.dunya ? ` ${r.veri.dunya} dünyası silinmedi: oyun klasöründe "paket-dunyalari" içinde.` : '';
+    bildirim(`${pfDuzenlenen.ad} silindi. Modları kaldırıldı${r.veri.geriDonen ? `, ${r.veri.geriDonen} ayar dosyan eski haline döndü` : ''}.${dunya}`);
     if (modKapsam === 'profil:' + pfDuzenlenen.id) modKapsam = null;
     sunuculariCiz();
     return;
@@ -1660,9 +1713,12 @@ const YERLER = { 0: [0, 0, 0, 1.05], '-1': [-235, -4, -300, 0.7], 1: [235, -4, -
 function vitrinOlcegi() {
   const sahne = $('sahne');
   const h = sahne ? sahne.clientHeight : 470;
-  const w = sahne ? sahne.clientWidth : 800;
+  let w = sahne ? sahne.clientWidth : 800;
+  // Dolap açıkken karakter dolabın solundaki daha dar alanda, biraz küçük durur
+  const dolap = !!sahne && sahne.classList.contains('dolap-acik');
+  if (dolap) w -= Math.min(440, w * 0.54) + 14;
   // Boyu esas al: pencere daralınca skin küçülmesin, sadece taşacak kadar dar olursa küçülsün
-  return Math.max(1, Math.min(2.2, Math.min(h / 470, w / 600)));
+  return Math.max(dolap ? 0.8 : 1, Math.min(2.2, Math.min(h / 470, w / 600) * (dolap ? 0.88 : 1)));
 }
 function yerDonusumu(o) {
   const [x, y, z, olc] = YERLER[o];
@@ -1732,6 +1788,7 @@ function vitrinKur() {
     s.kafa = k;
     kafalar.append(k);
   });
+  dolapCiz();
   vitrinGuncelle();
 }
 
@@ -1755,6 +1812,7 @@ function vitrinGuncelle() {
     const boyut = i === skinSecili ? 42 : 34;
     Skin3D.kafaStili(s.kafa, s.doku, boyut);
   });
+  dolapSecimGuncelle();
   const s = skinler[skinSecili];
   if (!s) {
     yaz('skinAd', 'Skin yok');
@@ -1774,7 +1832,7 @@ function vitrinGuncelle() {
   ince.textContent = s.ince ? 'İnce kol' : 'Normal kol';
   ince.classList.toggle('ince', !!s.ince);
   $('skinKaldir').hidden = !(s.tur === 'ekli' || s.anahtar);
-  $('skinKaldir').title = s.tur === 'ekli' ? 'Skini sil' : 'Vitrinden kaldır';
+  $('skinKaldir').title = s.tur === 'ekli' ? 'Skini sil' : 'Dolaptan kaldır';
   const secKafa = s.kafa;
   if (secKafa) secKafa.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -1908,6 +1966,7 @@ $('inceBtn').addEventListener('click', () => {
   const yeni = modelYap(s, skinSecili);
   s.el.model.replaceWith(yeni);
   s.el.model = yeni;
+  dolapCiz();
   vitrinGuncelle();
   bildirim(s.ince ? 'İnce kol (Alex tipi). Giy\'e basınca hesabına bu şekilde takılır.' : 'Normal kol (Steve tipi).');
 });
@@ -1923,7 +1982,10 @@ $('giyBtn').addEventListener('click', async () => {
   b.textContent = 'Giyiliyor…';
   const r = await api.skinGiy(s.kaynak);
   if (r.ok) {
-    bildirim(`${s.ad} artık senin skinin. Oyunda ve sunucularda böyle görüneceksin.`);
+    // İsimle hesap: Mojang'a takılamaz; KCZ Client oyunda giydirir (sadece bu bilgisayarda görünür)
+    bildirim(r.cevrimdisi
+      ? `${s.ad} isimle hesabına giydirildi. Oyunu bir sonraki açışında böyle görünürsün (KCZ Client açıkken; sunucudaki diğer oyuncular sunucunun verdiği skini görür).`
+      : `${s.ad} artık senin skinin. Oyunda ve sunucularda böyle görüneceksin.`);
     setTimeout(() => skinleriYukle(), 1500);
   } else {
     bildirim(r.hata || 'Skin değiştirilemedi.', true);
@@ -1946,20 +2008,96 @@ $('skinKaldir').addEventListener('click', async () => {
     bildirim(`"${s.ad}" silindi.`);
   } else {
     await api.skinGizle(s.anahtar);
-    bildirim(`"${s.ad}" vitrinden kaldırıldı. Geri getirmek için + menüsündeki "Kaldırılanları geri getir"e bas.`);
+    bildirim(`"${s.ad}" dolaptan kaldırıldı. Geri getirmek için Dolap > Skin ekle'deki "Kaldırılanları geri getir"e bas.`);
   }
   await skinleriYukle();
   ayarlar = await api.ayarlariGetir();
 });
-$('skinEkleBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  $('pelerinKutu').hidden = true;
-  $('skinEkle').hidden = !$('skinEkle').hidden;
-  if (!$('skinEkle').hidden) $('skinIsim').focus();
-});
-$('skinEkle').addEventListener('click', (e) => e.stopPropagation());
-$('pelerinKutu').addEventListener('click', (e) => e.stopPropagation());
-document.addEventListener('click', () => { $('skinEkle').hidden = true; $('pelerinKutu').hidden = true; });
+/* ---------- Dolap: skinler, pelerinler ve skin ekleme ----------
+   Açılınca sahne giyinme odası olur: karakter sola kayar, sağda dolap; kartlar askıda asılı kıyafet gibi. */
+const DOLAP_TUR = { benim: 'Şu an giyili', hesap: 'Minecraft hesabında', kutuphane: 'Minecraft Launcher kütüphanen' };
+function dolapAcik() { return !$('dolap').hidden; }
+function dolapAc(sekme) {
+  const d = $('dolap');
+  if (d.hidden) {
+    d.hidden = false;
+    $('sahne').classList.add('dolap-acik');
+    $('dolapBtn').classList.add('aktif');
+    d.classList.remove('aciliyor');
+    void d.offsetWidth;
+    d.classList.add('aciliyor');
+    emoteBitir();
+    vitrinGuncelle();
+  }
+  dolapSekme(sekme || 'skin');
+}
+function dolapKapat() {
+  if (!dolapAcik()) return;
+  $('dolap').hidden = true;
+  $('sahne').classList.remove('dolap-acik');
+  $('dolapBtn').classList.remove('aktif');
+  vitrinGuncelle();
+}
+function dolapSekme(ad) {
+  document.querySelectorAll('#dolap [data-dsekme]').forEach((b) => b.classList.toggle('aktif', b.dataset.dsekme === ad));
+  document.querySelectorAll('#dolap [data-dbolum]').forEach((b) => b.classList.toggle('aktif', b.dataset.dbolum === ad));
+  const b = document.querySelector(`#dolap [data-dsekme="${ad}"]`), isaret = document.querySelector('#dolap .dolap-isaret');
+  if (b && isaret) { isaret.style.left = b.offsetLeft + 'px'; isaret.style.width = b.offsetWidth + 'px'; }
+  if (ad === 'pelerin') {
+    if (girisli) pelerinleriCiz();
+    else {
+      const k = $('pelerinler');
+      k.textContent = '';
+      const g = el('button', 'birincil kucuk', 'Giriş yap');
+      g.addEventListener('click', () => perdeyiAc());
+      k.append(el('small', 'bos-yazi', 'Pelerinler Minecraft hesabında durur. Görmek için giriş yap.'), g);
+    }
+  }
+  if (ad === 'ekle') setTimeout(() => $('skinIsim').focus(), 60);
+  if (ad === 'skin') dolapSecimGuncelle();
+}
+function dolapCiz() {
+  const raf = $('dolapRaf');
+  raf.textContent = '';
+  skinler.forEach((s, i) => {
+    const k = el('div', 'dk' + (s.tur === 'benim' ? ' giyili' : ''));
+    k.tabIndex = 0;
+    k.setAttribute('role', 'button');
+    k.style.setProperty('--sira', Math.min(i, 14));
+    k.title = s.alt ? `${s.ad} · ${s.alt}` : s.ad;
+    const aski = el('span', 'dk-aski');
+    aski.innerHTML = '<svg viewBox="0 0 28 14"><path d="M14 5V3.6a1.8 1.8 0 1 0-1.8-1.8M14 5 2 12.6h24z"/></svg>';
+    const resim = el('span', 'dk-resim');
+    resim.append(Skin3D.onResim(s.doku, s.ince, s.eski));
+    k.append(aski, resim, el('b', '', s.ad), el('small', '', DOLAP_TUR[s.tur] || s.alt || ''));
+    if (s.tur === 'benim') k.append(el('span', 'dk-rozet', 'Giyili'));
+    else {
+      const giy = el('button', 'dk-giy', 'Giy');
+      giy.addEventListener('click', (e) => { e.stopPropagation(); skinSec(i); $('giyBtn').click(); });
+      k.append(giy);
+    }
+    k.addEventListener('click', () => { if (i !== skinSecili) skinSec(i); });
+    k.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skinSec(i); } });
+    s.dolapKart = k;
+    raf.append(k);
+  });
+  const ekle = el('button', 'dk dk-ekle');
+  ekle.style.setProperty('--sira', Math.min(skinler.length, 14));
+  ekle.append(el('span', 'dk-arti', '+'), el('b', '', 'Skin ekle'), el('small', '', 'İsimden ya da dosyadan'));
+  ekle.addEventListener('click', () => dolapSekme('ekle'));
+  raf.append(ekle);
+  yaz('dolapAlt', `${skinler.length} skin askıda`);
+}
+function dolapSecimGuncelle() {
+  skinler.forEach((x, i) => { if (x.dolapKart) x.dolapKart.classList.toggle('secili', i === skinSecili); });
+  const s = skinler[skinSecili];
+  yaz('dolapSeciliAd', s ? s.ad : '');
+  yaz('dolapSeciliTur', s ? (DOLAP_TUR[s.tur] || s.alt || '') : '');
+  if (s && s.dolapKart && dolapAcik()) s.dolapKart.scrollIntoView({ block: 'nearest' });
+}
+$('dolapBtn').addEventListener('click', () => (dolapAcik() ? dolapKapat() : dolapAc('skin')));
+$('dolapKapat').addEventListener('click', dolapKapat);
+document.querySelectorAll('#dolap [data-dsekme]').forEach((b) => b.addEventListener('click', () => dolapSekme(b.dataset.dsekme)));
 
 /* ---------- Pelerinler ---------- */
 async function pelerinleriCiz() {
@@ -1991,24 +2129,15 @@ async function pelerinleriCiz() {
   liste.forEach((p) => oge(p.ad || 'Pelerin', p.doku, p.aktif, p.id));
   if (!liste.length) k.append(el('small', 'bos-yazi', 'Hesabında pelerin yok. Pelerinler Minecraft etkinliklerinden ve Minecraft Store\'dan kazanılıyor.'));
 }
-$('pelerinBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  $('skinEkle').hidden = true;
-  if (!girisli) { perdeyiAc(); return; }
-  const k = $('pelerinKutu');
-  k.hidden = !k.hidden;
-  if (!k.hidden) pelerinleriCiz();
-});
-
 async function skinEkleSonuc(r) {
   if (r.ok) {
-    $('skinEkle').hidden = true;
     $('skinIsim').value = '';
+    if (dolapAcik()) dolapSekme('skin');
     await skinleriYukle('son');
     // Giriş yapılmışsa eklenen skin hemen Minecraft hesabına takılır
     const yeni = skinler[skinSecili];
     if (girisli && yeni && yeni.tur === 'ekli' && !$('giyBtn').disabled) $('giyBtn').click();
-    else bildirim('Skin vitrine eklendi. Hesabına takmak için giriş yapıp "Giy"e bas.');
+    else bildirim('Skin dolaba asıldı. Hesabına takmak için giriş yapıp "Giy"e bas.');
   } else if (r.hata) bildirim(r.hata, true);
 }
 $('skinIsimEkle').addEventListener('click', async () => {
@@ -2025,7 +2154,7 @@ $('skinYenileBtn').addEventListener('click', async () => {
     const r = await api.skinYenile();
     await skinleriYukle('benim');
     api.hesapDurumu().then(hesabiGoster).catch(() => {});
-    $('skinEkle').hidden = true;
+    if (dolapAcik()) dolapSekme('skin');
     bildirim(r.ok ? r.mesaj : r.hata, !r.ok);
   } finally {
     b.disabled = false; b.textContent = 'Hesabımdaki skini çek';
@@ -2033,10 +2162,10 @@ $('skinYenileBtn').addEventListener('click', async () => {
 });
 $('skinGeriGetir').addEventListener('click', async () => {
   await api.skinGizlenenleriGeri();
-  $('skinEkle').hidden = true;
   await skinleriYukle();
+  if (dolapAcik()) dolapSekme('skin');
   ayarlar = await api.ayarlariGetir();
-  bildirim('Kaldırılan skinler vitrine geri geldi.');
+  bildirim('Kaldırılan skinler dolaba geri asıldı.');
 });
 $('skinIsim').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('skinIsimEkle').click(); });
 $('skinDosyaKlasik').addEventListener('click', async () => skinEkleSonuc(await api.skinDosyaEkle(false)));
@@ -2912,7 +3041,7 @@ function modUyarisi() {
     u.append(el('span', '', 'Shader\'lar Iris ile açılır, Iris de Fabric ve Quilt\'te çalışır. Bu profilde Fabric seç.'));
     u.hidden = false;
   } else if (modTur === 'modpaket') {
-    u.append(el('span', '', 'Mod paketi ayrı bir profil olarak kurulur: senin modlarına ve sunucu profillerine karışmaz. Şimdilik KCZ\'nin çalıştığı sürümlerin Fabric paketleri.'));
+    u.append(el('span', '', 'Mod paketi kendi klasörüyle ayrı bir profil olarak kurulur: ayarları, dünyaları ve modları başka profillere karışmaz. KCZ\'nin çalıştığı sürümlerin (26.x, 1.21.1, 1.20.1) Fabric paketleri.'));
     u.hidden = false;
   } else if (modTur === 'mod' && kapsamProfili().yukleyici === 'vanilla') {
     u.append(el('span', '', 'Mod kurmak için bir mod yükleyici seçmelisin. Çoğu mod Fabric ile çalışır.'));
@@ -2972,7 +3101,7 @@ function modKarti(m, sira) {
 
 async function modAra(ekle = false) {
   modUyarisi();
-  if (!ekle) { hazirPaketleriCiz(); shaderDurumuCiz(); }
+  if (!ekle) shaderDurumuCiz();
   const no = ++modIstek;
   const kap = $('modSonuclar');
   if (!ekle) { kap.innerHTML = ''; kap.append(el('div', 'bos', 'Modrinth\'te aranıyor…')); }
@@ -3025,10 +3154,23 @@ function modpaketKarti(m, sira) {
   bilgi.append(el('b', '', m.ad), el('small', '', `${m.yazar} · ${sayiYaz(m.indirme)} indirme${surumler ? ' · ' + surumler : ''}`), el('p', '', m.aciklama));
   const sag = el('div', 'mk-sag');
   const b = el('button', 'mk-yukle');
+  // Paket birden çok sürümde varsa (26.x, 1.21.1, 1.20.1) hangisi kurulacak; ilk seçenek en yenisi
+  let surumSec = null;
+  if ((m.surumler || []).length > 1) {
+    surumSec = el('select', 'secim kucuk-secim mk-surum');
+    surumSec.title = 'Minecraft sürümü';
+    for (const s of m.surumler) {
+      const o = el('option', '', s);
+      o.value = s;
+      surumSec.append(o);
+    }
+  }
   const durum = () => {
+    if (surumSec) surumSec.hidden = !!m.profil || modpaketKurulan === m.id;
     if (modpaketKurulan === m.id) { b.disabled = true; b.textContent = 'Kuruluyor…'; return; }
     const pr = m.profil && (ayarlar.profiller || []).find((x) => x.id === m.profil);
     if (!pr) m.profil = null;
+    if (surumSec) surumSec.hidden = !!pr;
     b.disabled = false;
     b.classList.toggle('yuklu', !!pr);
     b.textContent = !pr ? 'Kur ve oyna' : (profilAktif() && ayarlar.seciliProfil === pr.id ? 'Seçili ✓' : 'Kurulu · Seç');
@@ -3046,7 +3188,7 @@ function modpaketKarti(m, sira) {
     if (modpaketKurulan) { bildirim('Başka bir paket kuruluyor, bitmesini bekle.', true); return; }
     modpaketKurulan = m.id;
     durum();
-    const r = await api.modpaketKur(m.id);
+    const r = await api.modpaketKur(m.id, surumSec ? surumSec.value : '');
     modpaketKurulan = null;
     if (!r.ok) { durum(); bildirim(r.hata, true); return; }
     ayarlar = await api.ayarlariGetir();
@@ -3062,16 +3204,21 @@ function modpaketKarti(m, sira) {
   });
   const sayfa = el('button', 'mk-bag', 'Sayfası ↗');
   sayfa.addEventListener('click', () => api.disAc(`https://modrinth.com/modpack/${m.slug}`));
+  if (surumSec) sag.append(surumSec);
   sag.append(b, sayfa);
   k.append(ikon, bilgi, sag);
   return k;
 }
 
 api.modpaketIlerlemeDinle((v) => {
+  const yazi = v.toplam ? `%${Math.floor((v.bitti * 100) / v.toplam)} · ${v.bitti}/${v.toplam}` : v.metin;
+  // Profil formundan güncelleme
+  const pb = $('pfPaketGuncelle');
+  if (pb.disabled && pfDuzenlenen && pfDuzenlenen.paket && pfDuzenlenen.paket.proje === v.proje) pb.textContent = yazi;
   const k = document.querySelector(`#modSonuclar .mk[data-proje="${CSS.escape(v.proje || '')}"]`);
   const b = k && k.querySelector('.mk-yukle');
   if (!b || !b.disabled) return;
-  b.textContent = v.toplam ? `%${Math.floor((v.bitti * 100) / v.toplam)} · ${v.bitti}/${v.toplam}` : v.metin;
+  b.textContent = yazi;
 });
 document.querySelectorAll('#modTurler .filtre').forEach((b) => b.addEventListener('click', () => {
   modTur = b.dataset.tur;
@@ -3141,43 +3288,6 @@ async function shaderSec(dosya, ad) {
   if (tarama && (tarama.seviye === 'dusuk' || tarama.seviye === 'cokdusuk')) {
     bildirim('Uyarı: bilgisayarın shader için zayıf görünüyor, FPS düşebilir.', true);
   }
-}
-
-/* ---------- Hazır mod paketleri: tek tıkla birkaç mod ---------- */
-const HAZIR_PAKETLER = [
-  { id: 'pvp', ad: '⚔️ PvP', aciklama: 'Açlık ve doygunluk göstergesi, hızlı envanter, mod ayarları.', modlar: ['appleskin', 'mouse-tweaks', 'shulkerboxtooltip', 'modmenu'] },
-  { id: 'survival', ad: '🌲 Survival+', aciklama: 'Tarifler, baktığın bloğun bilgisi, mini harita ve dünya haritası, envanter düzenleme.', modlar: ['jei', 'jade', 'appleskin', 'xaeros-minimap', 'xaeros-world-map', 'mouse-tweaks', 'modmenu'] },
-  { id: 'gorsel', ad: '✨ Görsel', aciklama: 'Elindeki meşale etrafı aydınlatır, birleşik camlar, 3D skin katmanları, düşen yapraklar ve daha canlı animasyonlar.', modlar: ['lambdynamiclights', 'continuity', '3dskinlayers', 'falling-leaves', 'eating-animation', 'not-enough-animations'] }
-];
-function hazirPaketleriCiz() {
-  const k = $('hazirPaketler');
-  k.textContent = '';
-  // Sadece mod sekmesinde ve aramadayken gösterilir
-  if (modTur !== 'mod' || $('modAra').value.trim() || kapsamProfili().yukleyici === 'vanilla') return;
-  HAZIR_PAKETLER.forEach((p) => {
-    const kart = el('div', 'hp ' + p.id);
-    const b = el('button', 'birincil kucuk', 'Paketi kur');
-    kart.append(el('b', '', p.ad), el('p', '', p.aciklama), el('small', '', `${p.modlar.length} mod · ${kapsamProfili().surum}`), b);
-    b.addEventListener('click', async () => {
-      if (oyunDurumu === 'acik') { bildirim('Oyun açıkken mod kurulamaz. Önce oyunu kapat.', true); return; }
-      b.disabled = true;
-      let tamam = 0;
-      const olmayan = [];
-      for (let i = 0; i < p.modlar.length; i++) {
-        b.textContent = `Kuruluyor ${i + 1}/${p.modlar.length}…`;
-        const r = await api.modYukle({ proje: p.modlar[i], tur: 'mod', sunucu: modKapsam });
-        if (r.ok) tamam++; else olmayan.push(p.modlar[i]);
-      }
-      b.disabled = false;
-      b.textContent = olmayan.length ? 'Tekrar dene' : 'Kuruldu ✓';
-      bildirim(olmayan.length
-        ? `${p.ad}: ${tamam} mod kuruldu. ${olmayan.length} mod bu sürüm için henüz yok (${olmayan.join(', ')}).`
-        : `${p.ad} paketi kuruldu ✓ Oyunu açınca hazır.`, !!olmayan.length && !tamam);
-      yukluSayisiniGuncelle();
-      if (modKapsam) { sunucuModlari = await api.sunucuModSayilari(); sunuculariCiz(); }
-    });
-    k.append(kart);
-  });
 }
 
 // Mod / shader / kaynak paketi kur (gerekli yan modlarla birlikte)
@@ -4001,9 +4111,59 @@ function cokmeGoster(c) {
   $('cokmeBildir').disabled = false; $('cokmeBildir').textContent = 'Hatayı bildir';
   $('cokmeOnar').disabled = false; $('cokmeOnar').textContent = 'Onar ve tekrar dene';
   $('cokmeRapor').hidden = !c.rapor;
+  // Suçlu mod bulunduysa: "Şu mod çökertti" + tek tuşla kapatıp aynı şekilde tekrar aç
+  const m = c.mod && c.mod.kapatilabilir ? c.mod : null;
+  $('cokmeMod').hidden = !m;
+  if (m) {
+    yaz('cokmeModAd', m.ad || m.id);
+    $('cokmeModKapat').disabled = false; $('cokmeModKapat').textContent = 'Kapat ve tekrar aç';
+  }
   $('cokmePerde').hidden = false;
   sonHata = '';
 }
+$('cokmeModKapat').addEventListener('click', async () => {
+  const m = sonCokme && sonCokme.mod;
+  if (!m) return;
+  const b = $('cokmeModKapat');
+  b.disabled = true; b.textContent = 'Kapatılıyor…';
+  const r = await api.cokmeModuKapat(m.id);
+  if (!r.ok) { b.disabled = false; b.textContent = 'Kapat ve tekrar aç'; bildirim(r.hata, true); return; }
+  $('cokmePerde').hidden = true;
+  bildirim(`${r.veri.ad} kapatıldı. Geri açmak için: ${r.veri.nerede}.`);
+  kapaliModlariCiz();
+  sonAcilisiTekrarla(false);
+});
+
+/** Ayarlar > Oyun: çökme penceresinden kapatılan launcher modları (KCZ Optimizasyon / eklentiler) */
+async function kapaliModlariCiz() {
+  const kutu = $('kapaliModlar');
+  if (!kutu) return;
+  const l = await api.kapaliModlarListe();
+  const liste = Array.isArray(l) ? l : [];
+  kutu.hidden = !liste.length;
+  const yer = $('kapaliModListe');
+  yer.innerHTML = '';
+  for (const m of liste) {
+    const s = document.createElement('div');
+    s.className = 'kapali-mod';
+    const ad = document.createElement('span');
+    ad.textContent = m.ad || m.id;
+    const ac = document.createElement('button');
+    ac.className = 'ikincil kucuk';
+    ac.textContent = 'Aç';
+    ac.addEventListener('click', async () => {
+      ac.disabled = true;
+      await api.kapaliModAc(m.id);
+      bildirim(`${m.ad || m.id} tekrar açıldı. Oyunun bir sonraki açılışında yüklenir.`);
+      kapaliModlariCiz();
+    });
+    s.append(ad, ac);
+    yer.append(s);
+  }
+}
+kapaliModlariCiz();
+// Kurulu mod paketlerinin güncellemesi var mı? (açılıştan biraz sonra, bir kez)
+setTimeout(() => { if ((ayarlar.profiller || []).some((p) => p.paket)) paketGuncellemeleriBak(); }, 6000);
 $('cokmeBildir').addEventListener('click', async () => {
   const b = $('cokmeBildir');
   b.disabled = true; b.textContent = 'Gönderiliyor…';
@@ -4504,7 +4664,7 @@ document.addEventListener('keydown', (e) => {
 api.tepsiOynaDinle(() => { if (!$('oynaBtn').disabled) $('oynaBtn').click(); });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { $('configPerde').hidden = true; $('skinEkle').hidden = true; $('pelerinKutu').hidden = true; $('sunucuForm').hidden = true; $('profilForm').hidden = true; acilirKapat(); }
+  if (e.key === 'Escape') { $('configPerde').hidden = true; dolapKapat(); $('sunucuForm').hidden = true; $('profilForm').hidden = true; acilirKapat(); }
   if ($('sayfa-ana').classList.contains('aktif') && document.activeElement === document.body) {
     if (e.key === 'ArrowLeft') skinSec(skinSecili - 1);
     if (e.key === 'ArrowRight') skinSec(skinSecili + 1);

@@ -249,12 +249,42 @@ fn olcumu_yaz(o: &mut AcilisOlcumu) {
     let _ = std::fs::write(&yol, serde_json::to_string_pretty(&liste).unwrap_or_default());
 }
 
+/// Mod paketi açılışında oyunun klasörünü paketin kendi klasörüne çevirir (ayarları, dünyaları ayrı).
+/// Açılış yarıda kalırsa (hata) geri alınır; oyun açıldıysa oyun kapanınca geri alınır.
+struct PaketDizini(Option<String>);
+impl PaketDizini {
+    fn kur(a: &Acilis) -> Self {
+        let pid = a
+            .mod_sunucusu
+            .as_deref()
+            .and_then(|s| s.strip_prefix("profil:"))
+            .filter(|pid| a.ayarlar.profiller.iter().any(|p| p.id == *pid && p.paket.is_some()))
+            .map(String::from);
+        paket_dizini_ayarla(pid.as_deref().map(crate::modpaket::oyun_dizini_hazirla));
+        PaketDizini(pid)
+    }
+    /// Oyun açıldı: klasör oyun kapanınca geri alınacak
+    fn birak(mut self) -> Option<String> {
+        self.0.take()
+    }
+}
+impl Drop for PaketDizini {
+    fn drop(&mut self) {
+        if self.0.is_some() {
+            paket_dizini_ayarla(None);
+        }
+    }
+}
+
 pub async fn baslat(a: Acilis) -> Sonuc<()> {
     let kilit = MesgulKilidi::al()?;
     let mut kr = Kronometre::yeni();
     let id = a.ayarlar.mc_surum.clone();
-    let kok = oyun_klasoru();
+    // Sürümler, kütüphaneler, sesler: ortak. Oyunun klasörü (gameDir): mod paketindeyse paketin kendisi.
+    let kok = kurulum_klasoru();
     let kutuphane_kok = kok.join("libraries");
+    let paket_dizini = PaketDizini::kur(&a);
+    let oyun_dizini = oyun_klasoru();
 
     let (vanilla, java) = surum_ve_java(&id).await?;
     kr.adim("Sürüm ve Java");
@@ -295,6 +325,8 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     kr.adim("KCZ ve eklentiler");
     istemci::ayar_yaz(&a.ayarlar);
     istemci::bulaniklik_ayarla(&a.ayarlar);
+    // İsimle hesap: Dolap'ta seçilen (ya da aynı isimli oyuncunun) skini KCZ Client oyunda giydirir
+    crate::skin::oyun_icin_yaz(&a.yetki.ad, a.yetki.erisim.is_empty()).await;
     if a.ayarlar.dunya_yedek {
         yedek::gerekirse(format!("{id}|{etkin}"), id.clone()).await;
     }
@@ -471,7 +503,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     let mut d: HashMap<&str, String> = HashMap::new();
     d.insert("auth_player_name", a.yetki.ad.clone());
     d.insert("version_name", surum_adi.clone());
-    d.insert("game_directory", kok.display().to_string());
+    d.insert("game_directory", oyun_dizini.display().to_string());
     d.insert("assets_root", assets.display().to_string());
     d.insert("game_assets", oyun_assets.display().to_string());
     d.insert("assets_index_name", indeks_id.clone());
@@ -518,7 +550,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         let _ = tokio::task::spawn_blocking(performans::guc_plani_ac).await;
     }
 
-    crate::isit::listeyi_yaz(&sinif_yolu, &java, &kok.join("mods"));
+    crate::isit::listeyi_yaz(&sinif_yolu, &java, &oyun_dizini.join("mods"));
 
     let mut komut = tokio::process::Command::new(&java);
     if a.ayarlar.ekran_karti {
@@ -528,7 +560,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     }
     komut
         .args(&argumanlar)
-        .current_dir(&kok)
+        .current_dir(&oyun_dizini)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
     #[cfg(windows)]
@@ -557,6 +589,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     let stdout = surec.stdout.take();
     let stderr = surec.stderr.take();
     kilit.birak_sonra();
+    let paket_pid = paket_dizini.birak();
     kr.adim("Java başlatma");
     let olcum = std::sync::Arc::new(std::sync::Mutex::new(AcilisOlcumu {
         bas: kr.bas,
@@ -650,6 +683,11 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
             log("Java hızlandırmaları bu bilgisayarda çalışmadı, kapatıldı.");
         }
         crate::oyun_durumu(json!({ "tur": "kapandi", "surum": surum_id, "kod": kod, "javaGeriAlindi": geri_al }));
+        // Mod paketi: KCZ ayarlarını ortak klasöre geri al, oyun klasörü normale dönsün
+        if let Some(pid) = paket_pid {
+            crate::modpaket::oturum_bitti(&pid);
+            paket_oturumu_bitti();
+        }
     });
     Ok(())
 }

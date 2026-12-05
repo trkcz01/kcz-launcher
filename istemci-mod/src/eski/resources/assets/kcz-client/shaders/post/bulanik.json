@@ -1,0 +1,29 @@
+{
+    "targets": [
+        "swap",
+        "onceki"
+    ],
+    "passes": [
+        {
+            "name": "kcz_iz",
+            "intarget": "minecraft:main",
+            "outtarget": "swap",
+            "auxtargets": [
+                {
+                    "name": "OncekiSampler",
+                    "id": "onceki"
+                }
+            ]
+        },
+        {
+            "name": "kcz_kopya",
+            "intarget": "swap",
+            "outtarget": "onceki"
+        },
+        {
+            "name": "kcz_kopya",
+            "intarget": "swap",
+            "outtarget": "minecraft:main"
+        }
+    ]
+}

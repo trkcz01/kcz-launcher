@@ -1,12 +1,13 @@
-// Mod paketleri (Modrinth .mrpack): arama ve "Kur ve oyna".
+// Mod paketleri (Modrinth .mrpack): arama, "Kur ve oyna", güncelleme.
 //
-// Paket bir PROFİL olarak kurulur (oyunu açan koda dokunmadan): modları profilin kendi mod klasörüne
-// iner, oyuncunun genel modlarına ve sunucu profillerine karışmaz. Paketin ayar dosyaları (config,
-// kaynak paketleri, shader'lar) oyun klasörüne konur; üzerine yazılan dosyanın ilk hali paketin yedek
-// klasörüne alınır ve paket silinince geri konur.
+// Paket bir PROFİL olarak kurulur: modları profilin kendi mod klasörüne iner. Paketin KENDİ OYUN
+// KLASÖRÜ vardır (paketler/<id>/oyun = gameDir): config, dünyalar, options.txt, kaynak paketleri
+// başka profillere karışmaz. İlk açılışta oyuncunun ayarları (options.txt: tuşlar, dil, ses) ve sunucu
+// listesi kopyalanır; kaynak paketleri/shader'lar sabit bağla gelir; KCZ ayarları ve ekran görüntüleri
+// oyun kapanınca ortak klasöre geri döner.
 //
-// Sade ilk sürüm: sadece KCZ Client'ın çalıştığı sürümler ve Fabric; güncelleme yok (silip yeniden
-// kurulur). Yarıda kalan kurulum tekrar başlatılınca inmiş dosyalar (sha1 tutuyorsa) yeniden inmez.
+// Sadece KCZ Client'ın çalıştığı sürümler (26.x, 1.21.1, 1.20.1) ve Fabric. Yarıda kalan kurulum
+// tekrar başlatılınca inmiş dosyalar (sha1 tutuyorsa) yeniden inmez; güncelleme de aynı yoldan geçer.
 use crate::ortak::*;
 use crate::{ayarlar, istemci, modlar, oyun};
 use futures_util::StreamExt;
@@ -69,6 +70,11 @@ fn paket_klasoru(pid: &str) -> PathBuf {
     ana_klasor().join("paketler").join(pid)
 }
 
+/// Paketin kendi oyun klasörü (gameDir)
+fn oyun_dizini(pid: &str) -> PathBuf {
+    paket_klasoru(pid).join("oyun")
+}
+
 fn ilerleme(proje: &str, bitti: usize, toplam: usize, yazi: &str) {
     gonder("modpaket-ilerleme", json!({ "proje": proje, "bitti": bitti, "toplam": toplam, "metin": yazi }));
 }
@@ -107,10 +113,9 @@ pub async fn ara(sorgu: &str, sira: &str, sayfa: u64) -> Sonuc<Value> {
                 .iter()
                 .find(|p| p.paket.as_ref().is_some_and(|k| k.proje == id))
                 .map(|p| p.id.clone());
-            let uygun: Vec<String> = h["versions"]
-                .as_array()
-                .map(|v| v.iter().filter_map(|x| x.as_str()).filter(|x| sv.iter().any(|s| s == x)).map(String::from).collect())
-                .unwrap_or_default();
+            // Yeniden eskiye (kartta sürüm seçimi bu sırayla)
+            let paket_surumleri: Vec<&str> = h["versions"].as_array().map(|v| v.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+            let uygun: Vec<String> = sv.iter().filter(|s| paket_surumleri.contains(&s.as_str())).cloned().collect();
             json!({
                 "id": id, "slug": metin(h, "slug"), "ad": metin(h, "title"), "yazar": metin(h, "author"),
                 "aciklama": metin(h, "description"),
@@ -139,57 +144,165 @@ fn guvenli(yol: &str) -> Option<PathBuf> {
     (!sonuc.as_os_str().is_empty()).then_some(sonuc)
 }
 
-/// Paketteki dosya nereye gider: mods/x.jar → profilin mod klasörü; config/, resourcepacks/, shaderpacks/
-/// → oyun klasörü. Gerisi (options.txt, servers.dat, saves...) alınmaz: oyuncunun kendi ayarları ve
-/// dünyaları bozulmasın. Dönen bool: oyun klasörüne mi gidiyor.
-fn hedef_yolu(goreli: &Path, mod_klasoru: &Path) -> Option<(PathBuf, bool)> {
+/// Paketteki dosya nereye gider: mods/x.jar → profilin mod klasörü; geri kalan her şey (config,
+/// options.txt, kaynak paketleri, dünyalar...) → paketin kendi oyun klasörü. Dönen bool: oyun klasörüne mi.
+fn hedef_yolu(goreli: &Path, mod_klasoru: &Path, oyun_dizini: &Path) -> Option<(PathBuf, bool)> {
     let mut parca = goreli.components();
     let ust = parca.next()?.as_os_str().to_str()?.to_string();
-    match ust.as_str() {
-        "mods" => {
-            let kalan: Vec<_> = parca.collect();
-            // Fabric alt klasörlerdeki jar'ları yüklemez
-            if kalan.len() != 1 {
-                return None;
-            }
-            let ad = kalan[0].as_os_str().to_str()?.to_string();
-            ad.to_lowercase().ends_with(".jar").then(|| (mod_klasoru.join(ad), false))
+    if ust.eq_ignore_ascii_case("mods") {
+        let kalan: Vec<_> = parca.collect();
+        // Fabric alt klasörlerdeki jar'ları yüklemez
+        if kalan.len() != 1 {
+            return None;
         }
-        "config" | "resourcepacks" | "shaderpacks" => Some((oyun_klasoru().join(goreli), true)),
-        _ => None,
+        let ad = kalan[0].as_os_str().to_str()?.to_string();
+        return ad.to_lowercase().ends_with(".jar").then(|| (mod_klasoru.join(ad), false));
     }
+    Some((oyun_dizini.join(goreli), true))
 }
 
-/// Oyun klasöründe üzerine yazılacak dosyanın İLK (oyuncunun kendi) halini paketin yedeğine al.
-/// `onceki`: bu paketin önceki kurulumda koyduğu dosyalar (onlar oyuncunun değil, yedeklenmez).
-fn yedekle(hedef: &Path, yedek_kok: &Path, onceki: &[String]) {
-    if !hedef.is_file() {
-        return;
-    }
-    let Ok(goreli) = hedef.strip_prefix(oyun_klasoru()) else { return };
-    if onceki.contains(&goreli.to_string_lossy().to_string()) {
-        return;
-    }
-    let y = yedek_kok.join(goreli);
-    if y.exists() {
-        return;
-    }
-    if let Some(u) = y.parent() {
-        let _ = std::fs::create_dir_all(u);
-    }
-    let _ = std::fs::copy(hedef, &y);
-}
-
-/// Oyun klasöründe paketin koyduğu dosyalar (silince bunlar kaldırılır, yedekteki asılları geri konur)
-fn koyulanlari_yaz(pid: &str, liste: &[String]) {
-    let _ = std::fs::write(paket_klasoru(pid).join("koyulanlar.json"), serde_json::to_string(liste).unwrap_or_default());
-}
-
+/// ESKİ kurulum (0.0.110 ve öncesi): paketin ortak oyun klasörüne koyduğu ayar dosyaları
 fn koyulanlari_oku(pid: &str) -> Vec<String> {
     std::fs::read_to_string(paket_klasoru(pid).join("koyulanlar.json"))
         .ok()
         .and_then(|m| serde_json::from_str(&m).ok())
         .unwrap_or_default()
+}
+
+/// Eski kurulumun ortak klasöre koyduğu dosyaları kaldırır: yedeği varsa oyuncunun asıl hali geri gelir.
+/// Dönen: geri konan dosya sayısı
+fn ortak_klasoru_geri_al(pid: &str) -> usize {
+    let pk = paket_klasoru(pid);
+    let yedek = pk.join("yedek");
+    let ortak = kurulum_klasoru();
+    let mut geri = 0;
+    for k in koyulanlari_oku(pid) {
+        let Some(goreli) = guvenli(&k.replace('\\', "/")) else { continue };
+        let hedef = ortak.join(&goreli);
+        let asil = yedek.join(&goreli);
+        if asil.is_file() {
+            if std::fs::copy(&asil, &hedef).is_ok() {
+                geri += 1;
+            }
+        } else {
+            let _ = std::fs::remove_file(&hedef);
+        }
+    }
+    let _ = std::fs::remove_file(pk.join("koyulanlar.json"));
+    let _ = std::fs::remove_dir_all(&yedek);
+    geri
+}
+
+/// Eski usul kurulmuş paketi kendi klasörüne taşı: koyduğu ayarlar paketin klasörüne kopyalanır,
+/// ortak klasör oyuncunun asıl haline döner.
+fn eski_yerlesimi_tasi(pid: &str, d: &Path) {
+    let liste = koyulanlari_oku(pid);
+    if liste.is_empty() {
+        return;
+    }
+    let ortak = kurulum_klasoru();
+    for k in &liste {
+        let Some(g) = guvenli(&k.replace('\\', "/")) else { continue };
+        let (kaynak, hedef) = (ortak.join(&g), d.join(&g));
+        if kaynak.is_file() && !hedef.exists() {
+            if let Some(u) = hedef.parent() {
+                let _ = std::fs::create_dir_all(u);
+            }
+            let _ = std::fs::copy(&kaynak, &hedef);
+        }
+    }
+    let geri = ortak_klasoru_geri_al(pid);
+    log(format!("Mod paketi {pid} kendi klasörüne taşındı ({} ayar dosyası, {geri} asıl dosya geri kondu).", liste.len()));
+}
+
+/// Klasördeki dosyaları (alt klasörlerle) hedefte yoksa SABİT BAĞLA koy: yer kaplamaz; olmazsa kopyalar
+fn bagla(kaynak: &Path, hedef: &Path, derinlik: u8) {
+    let Ok(d) = std::fs::read_dir(kaynak) else { return };
+    let _ = std::fs::create_dir_all(hedef);
+    for e in d.flatten() {
+        let (k, h) = (e.path(), hedef.join(e.file_name()));
+        let Ok(t) = e.file_type() else { continue };
+        if t.is_dir() && derinlik > 0 {
+            bagla(&k, &h, derinlik - 1);
+        } else if t.is_file() && !h.exists() && std::fs::hard_link(&k, &h).is_err() {
+            let _ = std::fs::copy(&k, &h);
+        }
+    }
+}
+
+fn degisme(y: &Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(y).and_then(|m| m.modified()).ok()
+}
+
+/// KCZ Client'ın ayar dosyaları (config/kcz-*: HUD yerleşimi, pozlar, oturum geçmişi) ve gelen fotoğraflar:
+/// hangi klasörde daha yeniyse o kazanır (her profilde aynı KCZ)
+fn kcz_esitle(kaynak: &Path, hedef: &Path) {
+    let (kc, hc) = (kaynak.join("config"), hedef.join("config"));
+    if let Ok(d) = std::fs::read_dir(&kc) {
+        let _ = std::fs::create_dir_all(&hc);
+        for e in d.flatten() {
+            let ad = e.file_name().to_string_lossy().to_string();
+            if !(ad.starts_with("kcz-") || ad.starts_with(".kcz-")) || !e.file_type().is_ok_and(|t| t.is_file()) {
+                continue;
+            }
+            let h = hc.join(&ad);
+            let yeni = match (degisme(&e.path()), degisme(&h)) {
+                (Some(a), Some(b)) => a > b,
+                (_, None) => true,
+                _ => false,
+            };
+            if yeni {
+                let _ = std::fs::copy(e.path(), &h);
+            }
+        }
+    }
+    bagla(&kc.join("kcz-fotolar"), &hc.join("kcz-fotolar"), 0);
+}
+
+/// Oyun açılmadan önce (oyun.rs): paketin oyun klasörünü hazırla ve yolunu ver
+pub fn oyun_dizini_hazirla(pid: &str) -> PathBuf {
+    let d = oyun_dizini(pid);
+    let ortak = kurulum_klasoru();
+    let _ = std::fs::create_dir_all(&d);
+    eski_yerlesimi_tasi(pid, &d);
+    // İlk açılış: oyuncunun tuşları/dili/sesi ve sunucu listesi (paket kendisininkini getirmediyse)
+    for ad in ["options.txt", "servers.dat"] {
+        let (k, h) = (ortak.join(ad), d.join(ad));
+        if k.is_file() && !h.exists() {
+            let _ = std::fs::copy(&k, &h);
+        }
+    }
+    // Oyuncunun kaynak paketleri ve shader'ları pakette de seçilebilsin
+    for alt in ["resourcepacks", "shaderpacks"] {
+        bagla(&ortak.join(alt), &d.join(alt), 4);
+    }
+    kcz_esitle(&ortak, &d);
+    d
+}
+
+/// Oyun kapandıktan sonra (oyun.rs): KCZ ayarları ve ekran görüntüleri ortak klasöre
+pub fn oturum_bitti(pid: &str) {
+    let d = oyun_dizini(pid);
+    let ortak = kurulum_klasoru();
+    kcz_esitle(&d, &ortak);
+    // Ekran görüntüleri tek yerde dursun (launcher'ın galerisi ve fotoğraf gönderme)
+    let (ek, eh) = (d.join("screenshots"), ortak.join("screenshots"));
+    if let Ok(l) = std::fs::read_dir(&ek) {
+        let _ = std::fs::create_dir_all(&eh);
+        for e in l.flatten() {
+            let ad = e.file_name().to_string_lossy().to_string();
+            if !e.file_type().is_ok_and(|t| t.is_file()) {
+                continue;
+            }
+            let mut h = eh.join(&ad);
+            if h.exists() {
+                h = eh.join(format!("paket-{ad}"));
+            }
+            if !h.exists() && std::fs::rename(e.path(), &h).is_err() && std::fs::copy(e.path(), &h).is_ok() {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
 }
 
 /// cdn.modrinth.com/data/<proje>/versions/<sürüm>/<dosya> → proje
@@ -207,7 +320,44 @@ struct Is {
     boyut: Option<u64>,
 }
 
-pub async fn kur(proje: &str) -> Sonuc<Value> {
+/// Paketin şu Minecraft sürümleri için (sıradaki ilk uyan) en yeni Fabric sürümü; kararlı olan öncelikli
+async fn en_yeni_surum(id: &str, sv: &[String]) -> Sonuc<Option<Value>> {
+    let l = api(&format!(
+        "/project/{}/version?loaders={}&game_versions={}",
+        kodla(id),
+        kodla(r#"["fabric"]"#),
+        kodla(&json!(sv).to_string())
+    ))
+    .await?;
+    let l = l.as_array().cloned().unwrap_or_default();
+    Ok(sv.iter().find_map(|mc| {
+        let uyan: Vec<&Value> = l
+            .iter()
+            .filter(|v| v["game_versions"].as_array().is_some_and(|g| g.iter().any(|x| x.as_str() == Some(mc))))
+            .collect();
+        uyan.iter().find(|v| metin(v, "version_type") == "release").or(uyan.first()).map(|v| (*v).clone())
+    }))
+}
+
+/// Kurulu paketlerin güncellemeleri: { profilId: { surum, mc } } (aynı Minecraft sürümünde kalınır:
+/// dünyalar ve ayarlar o sürüme göre)
+pub async fn guncellemeler() -> Value {
+    let a = ayarlar::getir();
+    let mut sonuc = Map::new();
+    for p in a.profiller.iter().filter(|p| p.paket.is_some()) {
+        let Some(k) = &p.paket else { continue };
+        let Ok(Some(v)) = en_yeni_surum(&k.proje, std::slice::from_ref(&p.surum)).await else { continue };
+        let (yeni_id, yeni_no) = (metin(&v, "id"), metin(&v, "version_number"));
+        let ayni = if k.surum_id.is_empty() { yeni_no == k.surum } else { yeni_id == k.surum_id };
+        if !ayni && !yeni_no.is_empty() {
+            sonuc.insert(p.id.clone(), json!({ "surum": yeni_no, "mc": p.surum }));
+        }
+    }
+    Value::Object(sonuc)
+}
+
+/// Paketi kurar ya da günceller. `mc_istek`: istenen Minecraft sürümü (boşsa KCZ'nin çalıştığı en yenisi)
+pub async fn kur(proje: &str, mc_istek: Option<&str>) -> Sonuc<Value> {
     if oyun::mesgul_mu() {
         return Err("Oyun açıkken paket kurulamaz. Önce oyunu kapat.".into());
     }
@@ -232,28 +382,19 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
             t
         }
     };
-    let sv = surumler();
+    let mut sv = surumler();
+    if let Some(m) = mc_istek.filter(|m| !m.is_empty()) {
+        if !sv.iter().any(|s| s == m) {
+            return Err(format!("KCZ, Minecraft {m} ile çalışmıyor ({}).", sv.join(", ")));
+        }
+        sv = vec![m.to_string()];
+    }
     ilerleme(&id, 0, 0, "Paket bilgisi alınıyor…");
 
-    // Fabric + KCZ'nin çalıştığı en yeni Minecraft sürümü için paketin en yeni kararlı sürümü
-    let l = api(&format!(
-        "/project/{}/version?loaders={}&game_versions={}",
-        kodla(&id),
-        kodla(r#"["fabric"]"#),
-        kodla(&json!(sv).to_string())
-    ))
-    .await?;
-    let l = l.as_array().cloned().unwrap_or_default();
-    let surum = sv
-        .iter()
-        .find_map(|mc| {
-            let uyan: Vec<&Value> = l
-                .iter()
-                .filter(|v| v["game_versions"].as_array().is_some_and(|g| g.iter().any(|x| x.as_str() == Some(mc))))
-                .collect();
-            uyan.iter().find(|v| metin(v, "version_type") == "release").or(uyan.first()).map(|v| (*v).clone())
-        })
-        .ok_or_else(|| format!("{baslik} paketinin KCZ'nin çalıştığı sürümler ({}) için Fabric sürümü yok.", sv.join(", ")))?;
+    // Fabric + KCZ'nin çalıştığı (istenen ya da en yeni) Minecraft sürümü için paketin en yeni kararlı sürümü
+    let surum = en_yeni_surum(&id, &sv)
+        .await?
+        .ok_or_else(|| format!("{baslik} paketinin {} için Fabric sürümü yok.", sv.join(", ")))?;
 
     let dosyalar = surum["files"].as_array().cloned().unwrap_or_default();
     let mrpack = dosyalar
@@ -301,8 +442,9 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
 
     // İnecek dosyalar
     let mod_klasoru = modlar::profil_klasoru("fabric", &mc, Some(&format!("profil:{pid}")));
-    let yedek = pk.join("yedek");
-    let onceki = Arc::new(koyulanlari_oku(&pid));
+    let od = oyun_dizini(&pid);
+    std::fs::create_dir_all(&od).h()?;
+    eski_yerlesimi_tasi(&pid, &od);
     let liste = index["files"].as_array().cloned().unwrap_or_default();
     if liste.len() > EN_COK_DOSYA {
         return Err("Pakette çok fazla dosya var.".into());
@@ -318,7 +460,7 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
             atlanan.push(yol);
             continue;
         };
-        let Some((hedef, oyun)) = hedef_yolu(&goreli, &mod_klasoru) else {
+        let Some((hedef, oyun)) = hedef_yolu(&goreli, &mod_klasoru, &od) else {
             atlanan.push(yol);
             continue;
         };
@@ -339,23 +481,15 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
         .filter(|i| !i.oyun)
         .filter_map(|i| i.hedef.file_name().map(|a| (a.to_string_lossy().to_string(), cdn_proje(&i.url))))
         .collect();
-    let mut koyulanlar: Vec<String> = isler
-        .iter()
-        .filter(|i| i.oyun)
-        .filter_map(|i| i.hedef.strip_prefix(oyun_klasoru()).ok().map(|g| g.to_string_lossy().to_string()))
-        .collect();
+    let mut ayar_sayisi = isler.iter().filter(|i| i.oyun).count();
 
     // İndirme: aynı anda birkaç dosya, sha1 tutan dosya tekrar inmez
     let toplam = isler.len();
     let bitti = Arc::new(AtomicUsize::new(0));
     ilerleme(&id, 0, toplam, &format!("Dosyalar iniyor (0/{toplam})…"));
     let hatalar: Vec<String> = futures_util::stream::iter(isler.into_iter().map(|is| {
-        let (bitti, id, yedek, onceki) = (bitti.clone(), id.clone(), yedek.clone(), onceki.clone());
+        let (bitti, id) = (bitti.clone(), id.clone());
         async move {
-            // Oyuncunun aynı adlı dosyası (aynı içerikte olsa da) silmede geri konabilsin
-            if is.oyun {
-                yedekle(&is.hedef, &yedek, &onceki);
-            }
             let hazir = dosya_sha1(&is.hedef).is_some_and(|s| s == is.sha1);
             let sonuc = if hazir {
                 Ok(())
@@ -382,7 +516,7 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
 
     // Paketin içindeki ayar dosyaları ve modlar (overrides; client-overrides sonra, üstün gelir)
     ilerleme(&id, toplam, toplam, "Ayar dosyaları yerleştiriliyor…");
-    let (g, mk, yd, onc) = (gecici.clone(), mod_klasoru.clone(), yedek.clone(), onceki.clone());
+    let (g, mk, od2) = (gecici.clone(), mod_klasoru.clone(), od.clone());
     let (ek_modlar, ek_oyun) = tokio::task::spawn_blocking(move || -> Sonuc<(Vec<String>, Vec<String>)> {
         let f = std::fs::File::open(&g).h()?;
         let mut z = zip::ZipArchive::new(f).map_err(|_| "Paket dosyası bozuk.".to_string())?;
@@ -395,10 +529,7 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
                 }
                 let ad = d.name().to_string();
                 let Some(goreli) = ad.strip_prefix(on_ek).and_then(guvenli) else { continue };
-                let Some((hedef, oyun)) = hedef_yolu(&goreli, &mk) else { continue };
-                if oyun {
-                    yedekle(&hedef, &yd, &onc);
-                }
+                let Some((hedef, oyun)) = hedef_yolu(&goreli, &mk, &od2) else { continue };
                 if let Some(u) = hedef.parent() {
                     std::fs::create_dir_all(u).h()?;
                 }
@@ -415,12 +546,7 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
     })
     .await
     .h()??;
-    for k in ek_oyun {
-        if !koyulanlar.contains(&k) {
-            koyulanlar.push(k);
-        }
-    }
-    koyulanlari_yaz(&pid, &koyulanlar);
+    ayar_sayisi += ek_oyun.len();
 
     // Mod klasöründe paketin olmayan eski jar'lar (yeniden kurulumdan kalan) kaldırılır
     let olmasi_gereken: Vec<String> = mod_dosyalari
@@ -466,35 +592,38 @@ pub async fn kur(proje: &str) -> Sonuc<Value> {
     let mod_sayisi = kayit.len();
     modlar::kayit_yaz(&mod_klasoru, &kayit);
 
-    // Profil olarak kaydet ve seç
+    // Profil olarak kaydet ve seç (güncellemede oyuncunun verdiği ad, simge ve sıra korunur)
     let a = ayarlar::getir();
+    let eski = a.profiller.iter().find(|p| p.id == pid).cloned();
+    let ikon = metin(&ana, "icon_url");
+    let ikon = if ikon.starts_with("https://cdn.modrinth.com/") { ikon } else { String::new() };
+    let ad: String = eski.as_ref().map(|p| p.ad.clone()).filter(|x| !x.is_empty()).unwrap_or_else(|| baslik.chars().take(32).collect());
+    let paket_surumu = metin(&surum, "version_number");
+    let yeni = json!({
+        "id": pid, "ad": ad, "ikon": eski.as_ref().map(|p| p.ikon.clone()).filter(|x| !x.is_empty()).unwrap_or_else(|| "kup".into()),
+        "surum": mc, "yukleyici": "fabric",
+        "paket": { "proje": id, "slug": metin(&ana, "slug"), "surum": paket_surumu, "ikon": ikon, "surumId": metin(&surum, "id") }
+    });
     let mut profiller: Vec<Value> = a
         .profiller
         .iter()
-        .filter(|p| p.id != pid)
-        .filter_map(|p| serde_json::to_value(p).ok())
+        .map(|p| if p.id == pid { yeni.clone() } else { serde_json::to_value(p).unwrap_or(Value::Null) })
+        .filter(|v| !v.is_null())
         .collect();
-    let ikon = metin(&ana, "icon_url");
-    let ikon = if ikon.starts_with("https://cdn.modrinth.com/") { ikon } else { String::new() };
-    let ad: String = baslik.chars().take(32).collect();
-    let paket_surumu = metin(&surum, "version_number");
-    profiller.push(json!({
-        "id": pid, "ad": ad, "ikon": "kup", "surum": mc, "yukleyici": "fabric",
-        "paket": { "proje": id, "slug": metin(&ana, "slug"), "surum": paket_surumu, "ikon": ikon }
-    }));
+    if eski.is_none() {
+        profiller.push(yeni);
+    }
     ayarlar::kaydet(&json!({ "profiller": profiller, "seciliProfil": pid, "aktifSecim": "profil", "solSekme": "profil" }));
     let _ = std::fs::remove_file(&gecici);
     if !atlanan.is_empty() {
         log(format!("Mod paketi ({baslik}): alınmayan dosyalar: {}", atlanan.join(", ")));
     }
-    log(format!(
-        "Mod paketi kuruldu: {baslik} {paket_surumu} (Minecraft {mc}, {mod_sayisi} mod, {} ayar dosyası)",
-        koyulanlar.len()
-    ));
+    let eylem = if eski.is_some() { "güncellendi" } else { "kuruldu" };
+    log(format!("Mod paketi {eylem}: {baslik} {paket_surumu} (Minecraft {mc}, {mod_sayisi} mod, {ayar_sayisi} ayar dosyası)"));
     ilerleme(&id, toplam, toplam, "Hazır ✓");
     Ok(json!({
         "id": pid, "ad": ad, "surum": mc, "paketSurumu": paket_surumu, "modSayisi": mod_sayisi,
-        "ayarSayisi": koyulanlar.len(), "atlanan": atlanan.len()
+        "ayarSayisi": ayar_sayisi, "atlanan": atlanan.len(), "guncelleme": eski.is_some()
     }))
 }
 
@@ -527,24 +656,24 @@ pub fn sil(pid: &str) -> Sonuc<Value> {
     }
     ayarlar::kaydet(&degisim);
 
-    // Paketin oyun klasörüne koyduğu dosyalar: yedeği varsa asıl hali geri, yoksa (paket getirmişti) silinir
+    // Eski usul kurulumun ortak klasöre koyduğu dosyalar: yedeği varsa asıl hali geri, yoksa silinir
     let pk = paket_klasoru(pid);
-    let yedek = pk.join("yedek");
-    let mut geri = 0;
-    for k in koyulanlari_oku(pid) {
-        let Some(goreli) = guvenli(&k.replace('\\', "/")) else { continue };
-        let hedef = oyun_klasoru().join(&goreli);
-        let asil = yedek.join(&goreli);
-        if asil.is_file() {
-            if std::fs::copy(&asil, &hedef).is_ok() {
-                geri += 1;
+    let geri = ortak_klasoru_geri_al(pid);
+    // Paketin dünyaları silinmez: oyun klasöründe paket-dunyalari/<paket> altına taşınır
+    let mut dunya = 0;
+    let saves = oyun_dizini(pid).join("saves");
+    if let Ok(l) = std::fs::read_dir(&saves) {
+        let ad: String = p.ad.chars().map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '_' }).collect();
+        let hedef = kurulum_klasoru().join("paket-dunyalari").join(format!("{} {}", ad.trim(), chrono::Local::now().format("%Y-%m-%d %H-%M")));
+        for e in l.flatten().filter(|e| e.path().join("level.dat").is_file()) {
+            let _ = std::fs::create_dir_all(&hedef);
+            if std::fs::rename(e.path(), hedef.join(e.file_name())).is_ok() {
+                dunya += 1;
             }
-        } else {
-            let _ = std::fs::remove_file(&hedef);
         }
     }
     let _ = std::fs::remove_dir_all(modlar::profil_klasoru(&p.yukleyici, &p.surum, Some(&format!("profil:{pid}"))));
     let _ = std::fs::remove_dir_all(&pk);
-    log(format!("Mod paketi silindi: {} ({geri} ayar dosyası eski haline döndü)", p.ad));
-    Ok(json!({ "ad": p.ad, "geriDonen": geri }))
+    log(format!("Mod paketi silindi: {} ({geri} ayar dosyası eski haline döndü, {dunya} dünya saklandı)", p.ad));
+    Ok(json!({ "ad": p.ad, "geriDonen": geri, "dunya": dunya }))
 }

@@ -30,12 +30,12 @@ public class PostEfektMixin {
 	@Shadow @Final private RenderTarget mainRenderTarget;
 	@Shadow @Final private CrossFrameResourcePool resourcePool;
 
-	@Unique private static boolean kcz$hataVerdi = false;
+	/** Çalışmayan efektler: bir daha denenmez (her karede hata yazmasın), diğerleri çalışmaya devam eder */
+	@Unique private static final java.util.Set<String> kcz$bozuk = new java.util.HashSet<>();
 
 	// 26.2'de renderLevel(DeltaTracker), 26.3'te renderLevel(): sadece ad ile hedeflenir
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel", shift = At.Shift.AFTER))
 	private void kcz$efektler(CallbackInfo ci) {
-		if (kcz$hataVerdi) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null) return;
 		if (Performans.efektBulanik) kcz$uygula(mc, Performans.EFEKT_BULANIK);
@@ -46,13 +46,18 @@ public class PostEfektMixin {
 
 	@Unique
 	private void kcz$uygula(Minecraft mc, String ad) {
+		if (kcz$bozuk.contains(ad)) return;
 		Identifier id = Identifier.fromNamespaceAndPath(KczClient.ID, ad);
 		try {
 			PostChain zincir = mc.getShaderManager().getPostChain(id, LevelTargetBundle.MAIN_TARGETS);
-			if (zincir != null) zincir.process(mainRenderTarget, resourcePool);
+			if (zincir == null) {
+				kcz$bozuk.add(ad);
+				KczClient.LOG.warn("KCZ ekran efekti yüklenemedi: {}", id);
+				return;
+			}
+			zincir.process(mainRenderTarget, resourcePool);
 		} catch (Throwable t) {
-			// Bir daha denenmesin: her karede hata yazmasın
-			kcz$hataVerdi = true;
+			kcz$bozuk.add(ad);
 			KczClient.LOG.warn("KCZ ekran efekti çalışmadı ({}): {}", id, t.toString());
 		}
 	}

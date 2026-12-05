@@ -521,6 +521,33 @@ pub fn istenmeyenleri_sil(klasor: &Path, izinli: &[&str], istenmeyen: &[&str]) {
     }
 }
 
+/// Son açılışta oyuna konan modlar: (dosya adı, kaynak dosya, nereden geldiği).
+/// Oyun bir mod yüzünden çökünce o modu tek tuşla kapatmak için (cokme.rs).
+pub static SON_ESITLEME: LazyLock<std::sync::Mutex<Vec<(String, PathBuf, crate::uyum::Kaynak)>>> =
+    LazyLock::new(Default::default);
+
+fn kapali_yolu() -> PathBuf {
+    ana_klasor().join("kapali-modlar.json")
+}
+
+/// Çökme yüzünden kapatılan launcher modları (KCZ Optimizasyon / eklentiler): mod kimliği → {ad, zaman}.
+/// Oyuncunun kendi modları bu listeye girmez, onlar ".disabled" yapılır (Modlar > Yüklü'de görünür).
+pub fn kapali_modlar() -> Map<String, Value> {
+    std::fs::read_to_string(kapali_yolu())
+        .ok()
+        .and_then(|m| serde_json::from_str::<Value>(&m).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+pub fn kapali_yaz(m: &Map<String, Value>) {
+    if m.is_empty() {
+        let _ = std::fs::remove_file(kapali_yolu());
+    } else if let Ok(s) = serde_json::to_string_pretty(m) {
+        let _ = std::fs::write(kapali_yolu(), s);
+    }
+}
+
 /// Oyun açılmadan önce: oyunun mods klasörünü seçili profille aynı yap.
 /// `kullanici`: profilin kendi modları; `ek`: KCZ Client, optimizasyon ve eklenti klasörleri (aynı mod iki kez konmaz).
 pub fn esitle(yukleyici: &str, mc: &str, sunucu: Option<&str>, kullanici: bool, ek: &[PathBuf]) -> usize {
@@ -570,6 +597,22 @@ pub fn esitle(yukleyici: &str, mc: &str, sunucu: Option<&str>, kullanici: bool, 
             }
         }
     }
+    // Çökme penceresinden kapatılan launcher modları (oyuncu Ayarlar > Oyun'dan geri açabilir)
+    let kapali = kapali_modlar();
+    if !kapali.is_empty() {
+        let mut i = 0;
+        while i < istenen.len() {
+            let atla = matches!(kaynak_turu[i], crate::uyum::Kaynak::Eklenti | crate::uyum::Kaynak::Performans)
+                && crate::uyum::oku(&istenen[i].1).is_some_and(|b| kapali.contains_key(&b.id));
+            if atla {
+                log(format!("Çökme yüzünden kapalı mod atlandı: {}", istenen[i].0));
+                istenen.remove(i);
+                kaynak_turu.remove(i);
+            } else {
+                i += 1;
+            }
+        }
+    }
     // Birbiriyle çalışmayan modlar: Fabric oyunu hiç açmaz ("Incompatible mods found"). Launcher'ın
     // eklediği taraf bu açılışta konmaz (ör. Shader açıkken Iris'in Sodium'u ile More Culling).
     if matches!(yukleyici, "fabric" | "quilt") && !istenen.is_empty() {
@@ -580,8 +623,14 @@ pub fn esitle(yukleyici: &str, mc: &str, sunucu: Option<&str>, kullanici: bool, 
         for (i, neden) in cikan {
             log(format!("Uyumsuz mod: {neden}"));
             istenen.remove(i);
+            kaynak_turu.remove(i);
         }
     }
+    *SON_ESITLEME.lock().unwrap() = istenen
+        .iter()
+        .zip(kaynak_turu.iter())
+        .map(|((ad, yol), tur)| (ad.clone(), yol.clone(), *tur))
+        .collect();
     // Hızlı açılış: fazla jar'lar silinir, değişmeyenler (boyut ve değişme zamanı aynı) yeniden kopyalanmaz
     if let Ok(d) = std::fs::read_dir(&hedef) {
         for e in d.flatten() {

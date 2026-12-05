@@ -51,7 +51,7 @@ const PROFIL_YENILEME: std::time::Duration = std::time::Duration::from_secs(24 *
 fn yerel_profil(tur: &str, mc: &str) -> Option<(Value, std::time::SystemTime)> {
     let on = format!("{tur}-loader-");
     let son = format!("-{mc}");
-    let versions = oyun_klasoru().join("versions");
+    let versions = kurulum_klasoru().join("versions");
     std::fs::read_dir(&versions)
         .ok()?
         .flatten()
@@ -102,7 +102,7 @@ async fn profil_indir(tur: &str, mc: &str) -> Sonuc<Value> {
         "https://meta.quiltmc.org/v3/versions/loader"
     };
     let on = format!("{tur}-loader-");
-    let versions = oyun_klasoru().join("versions");
+    let versions = kurulum_klasoru().join("versions");
     let sonuc: Sonuc<Value> = async {
         let liste = json_al(&format!("{meta}/{mc}")).await?;
         let liste = liste.as_array().cloned().unwrap_or_default();
@@ -227,7 +227,7 @@ async fn forge(tur: &str, mc: &str) -> Sonuc<Ek> {
     let profil: Value = serde_json::from_str(&jar_icinden(&kurulum, "install_profile.json")?).unwrap_or(Value::Null);
 
     // ForgeWrapper ve gerekli kütüphaneler
-    let kutuphane = oyun_klasoru().join("libraries");
+    let kutuphane = kurulum_klasoru().join("libraries");
     let sarmalayici = kutuphane.join("io/github/zekerzhayard/ForgeWrapper/1.6.0/ForgeWrapper-1.6.0.jar");
     let mut isler = vec![Is {
         url: FORGE_SARMALAYICI.into(),

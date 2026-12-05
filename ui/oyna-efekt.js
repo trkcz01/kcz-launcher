@@ -1,9 +1,9 @@
 /* =========================================================
    KCZ Launcher — OYNA düğmesi efektleri
    Üstüne gelince düğme biraz büyür; temaya göre süs ve parçacıklar:
-     End     portal kıvılcımları, üstüne gelince portal hızlanır, mor halka
-     Nether  boşta korlar; üstüne gelince üst kenardan alevler yükselir
-     Dünya   üst kenarında sallanan otlar; üstüne gelince çiçekler açar, yapraklar uçar
+     Gece    portal kıvılcımları, üstüne gelince portal hızlanır, mor halka (eski End)
+     Sinema  boşta korlar; üstüne gelince üst kenardan alevler yükselir (eski Nether)
+     Cam     üstüne gelince çiçekler açar, yapraklar uçar (eski Dünya)
      Siyah   köşelerde yıldız parıltıları
      Gri     düğmenin üstüne yağmur damlaları sıçrar
      Sade    zarif ışık geçişi ve hafif ışıltı
@@ -11,9 +11,9 @@
    ========================================================= */
 (() => {
   const RENK = {
-    end: ['#c084fc', '#a78bfa', '#5eead4', '#e9d5ff', '#67e8f9'],
-    nether: ['#fde047', '#fb923c', '#f97316', '#fdba74', '#ef4444'],
-    dunya: ['#86efac', '#4ade80', '#bbf7d0', '#facc15', '#f472b6'],
+    gece: ['#c084fc', '#a78bfa', '#5eead4', '#e9d5ff', '#67e8f9'],
+    sinema: ['#fde047', '#fb923c', '#f97316', '#fdba74', '#ef4444'],
+    cam: ['#86efac', '#4ade80', '#bbf7d0', '#facc15', '#f472b6'],
     siyah: ['#ffffff', '#e5e7eb', '#f5f5f4'],
     gri: ['#e2e8f0', '#cbd5e1', '#94a3b8'],
   };
@@ -92,7 +92,7 @@
     sonTema = t;
     kap.replaceChildren();
     kap.dataset.tema = t;
-    if (t === 'nether') {
+    if (t === 'sinema') {
       let a = '<div class="alev-serit">';
       for (let i = 0; i < 7; i++) a += '<span class="alev" style="animation-delay:' + (-i * 0.11) + 's">' + izgara(ALEV[0].s, ALEV[0].p, 3) + izgara(ALEV[1].s, ALEV[1].p, 3) + '</span>';
       kap.innerHTML = a + '</div>';
@@ -111,15 +111,15 @@
     if (t !== sonTema) susKur();
     sayac++;
     const w = btn.offsetWidth, h = btn.offsetHeight;
-    if (t === 'end') {
+    if (t === 'gece') {
       const [x, y, a] = kenarNoktasi();
-      parcacik(x, y, { renkler: RENK.end, boyut: [1.5, 2.5], aci: [a - 0.5, a + 0.5], uzak: [6, 16], yukari: -6, sure: [900, 1400], parla: true });
-    } else if (t === 'nether') {
-      parcacik(rast(8, w - 8), 0, { renkler: RENK.nether, boyut: [1.5, 2.5], aci: [-Math.PI * 0.6, -Math.PI * 0.4], uzak: [14, 30], sure: [900, 1500], parla: true });
+      parcacik(x, y, { renkler: RENK.gece, boyut: [1.5, 2.5], aci: [a - 0.5, a + 0.5], uzak: [6, 16], yukari: -6, sure: [900, 1400], parla: true });
+    } else if (t === 'sinema') {
+      parcacik(rast(8, w - 8), 0, { renkler: RENK.sinema, boyut: [1.5, 2.5], aci: [-Math.PI * 0.6, -Math.PI * 0.4], uzak: [14, 30], sure: [900, 1500], parla: true });
     } else if (t === 'gri') {
       const x = rast(10, w - 10);
       parcacik(x, 0, { sayi: 3, renkler: RENK.gri, boyut: [1, 2], aci: [-Math.PI * 0.85, -Math.PI * 0.15], uzak: [4, 9], sure: [300, 450], yuvarlak: true });
-    } else if (t === 'dunya' && sayac % 3 === 0) {
+    } else if (t === 'cam' && sayac % 3 === 0) {
       parcacik(rast(10, w - 10), -4, { renkler: ['#86efac', '#4ade80', '#fda4af'], boyut: [2, 3], aci: [-Math.PI * 0.7, -Math.PI * 0.3], uzak: [12, 24], sure: [1200, 1800] });
     } else if (t === 'siyah' && sayac % 2 === 0) {
       const [x, y] = kenarNoktasi();
@@ -139,11 +139,11 @@
     // kenar boyunca halka gibi parçacıklar
     for (let i = 0; i < 18; i++) {
       const [x, y, a] = kenarNoktasi();
-      parcacik(x, y, { renkler: renkler(t), boyut: [1.5, 3], aci: [a - 0.6, a + 0.6], uzak: [8, 22], sure: [500, 900], gecikme: 120, parla: t === 'end' || t === 'nether' || t === 'siyah' });
+      parcacik(x, y, { renkler: renkler(t), boyut: [1.5, 3], aci: [a - 0.6, a + 0.6], uzak: [8, 22], sure: [500, 900], gecikme: 120, parla: t === 'gece' || t === 'sinema' || t === 'siyah' });
     }
-    if (t === 'nether') for (let i = 0; i < 8; i++) parcacik(rast(10, w - 10), 0, { renkler: RENK.nether, boyut: [2, 3.5], aci: [-Math.PI * 0.62, -Math.PI * 0.38], uzak: [20, 40], sure: [700, 1100], gecikme: 300, parla: true });
-    if (t === 'dunya') for (let i = 0; i < 6; i++) parcacik(rast(10, w - 10), -2, { renkler: ['#86efac', '#4ade80', '#fda4af', '#fde047'], boyut: [2, 3], aci: [-Math.PI * 0.8, -Math.PI * 0.2], uzak: [16, 30], sure: [900, 1300], gecikme: 200 });
-    if (t === 'end') parcacik(w / 2, h / 2, { sayi: 10, renkler: RENK.end, boyut: [1, 2], uzak: [w * 0.4, w * 0.6], sure: [600, 900], uzun: true, parla: true, bas: 0.8 });
+    if (t === 'sinema') for (let i = 0; i < 8; i++) parcacik(rast(10, w - 10), 0, { renkler: RENK.sinema, boyut: [2, 3.5], aci: [-Math.PI * 0.62, -Math.PI * 0.38], uzak: [20, 40], sure: [700, 1100], gecikme: 300, parla: true });
+    if (t === 'cam') for (let i = 0; i < 6; i++) parcacik(rast(10, w - 10), -2, { renkler: ['#86efac', '#4ade80', '#fda4af', '#fde047'], boyut: [2, 3], aci: [-Math.PI * 0.8, -Math.PI * 0.2], uzak: [16, 30], sure: [900, 1300], gecikme: 200 });
+    if (t === 'gece') parcacik(w / 2, h / 2, { sayi: 10, renkler: RENK.gece, boyut: [1, 2], uzak: [w * 0.4, w * 0.6], sure: [600, 900], uzun: true, parla: true, bas: 0.8 });
   }
   function ayril() {
     blok.classList.remove('ustunde');

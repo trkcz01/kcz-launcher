@@ -36,9 +36,6 @@ pub fn fabric_gerekli(a: &Ayarlar, mc: &str) -> bool {
 fn tema_renkleri(tema: &str) -> (&'static str, &'static str) {
     match tema {
         "siyah" => ("#0a0a0a", "#000000"),
-        "end" => ("#22143f", "#07050f"),
-        "nether" => ("#43100c", "#120404"),
-        "dunya" => ("#123a31", "#0a1620"),
         "performans" => ("#141416", "#0a0a0b"),
         "sade" => ("#121215", "#08080a"),
         "cam" => ("#161b25", "#080b11"),

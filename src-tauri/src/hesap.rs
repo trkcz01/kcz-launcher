@@ -197,6 +197,11 @@ pub fn mevcut() -> Option<(String, String)> {
     OTURUM.lock().unwrap().as_ref().map(|o| (o.ad.clone(), o.uuid.clone()))
 }
 
+/// Açık hesap isimle (çevrimdışı) eklenmiş mi
+pub fn cevrimdisi_mi() -> bool {
+    OTURUM.lock().unwrap().as_ref().is_some_and(|o| o.erisim.is_empty())
+}
+
 /* ---------- Yardımcılar ---------- */
 fn profil_json(o: &Oturum) -> Value {
     json!({ "girisli": true, "ad": o.ad, "uuid": o.uuid, "cevrimdisi": o.erisim.is_empty() })

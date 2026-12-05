@@ -82,6 +82,10 @@
         </label>
       </div>
       <label class="kucuk-not pf-snap"><input type="checkbox" id="pfSnapshot"> Snapshot'ları da göster</label>
+      <div class="pf-paket" id="pfPaket" hidden>
+        <span class="kucuk-not" id="pfPaketYazi"></span>
+        <button class="ikincil kucuk" id="pfPaketGuncelle">Güncellemeleri denetle</button>
+      </div>
       <div class="satir"><button class="birincil kucuk" id="pfKaydet">Kaydet</button><button class="ikincil kucuk" id="pfIptal">Vazgeç</button></div>
       <button class="bag" id="pfKodKopyala" hidden>Paylaşma kodunu kopyala</button>
       <div class="pf-kod" id="pfKodAlan">
@@ -195,43 +199,68 @@
             <div class="kafalar" id="kafalar"></div>
             <button class="ok-btn" id="skinSaga" aria-label="Sonraki skin">&#8250;</button>
             <span class="ayrac"></span>
-            <button class="ince-btn" id="inceBtn" title="Kol tipi: normal (Steve) ya da ince (Alex)">Normal kol</button>
-            <button class="giy-btn" id="giyBtn">Giy</button>
-            <button class="ok-btn" id="pelerinBtn" title="Pelerin" aria-label="Pelerin">
-              <svg viewBox="0 0 24 24"><path d="M7 3h10l2 18-7-3-7 3z"/></svg>
+            <button class="dolap-btn" id="dolapBtn" title="Dolap: skinler, pelerinler, skin ekle">
+              <svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM12 3v15M9.5 10.5v2.5M14.5 10.5v2.5M5 18h14M7 21v1.5M17 21v1.5"/></svg>
+              <span>Dolap</span>
             </button>
+            <button class="giy-btn" id="giyBtn">Giy</button>
+          </div>
+        </div>
+
+        <!-- DOLAP: skinler, pelerinler ve skin ekleme tek yerde. Açılınca karakter sola kayar, sahne giyinme odası olur. -->
+        <aside class="dolap" id="dolap" hidden aria-label="Dolap">
+          <span class="dolap-kapi sol" aria-hidden="true"><i></i></span><span class="dolap-kapi sag" aria-hidden="true"><i></i></span>
+          <header class="dolap-bas">
+            <span class="dolap-ikon"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM12 3v15M9.5 10.5v2.5M14.5 10.5v2.5M5 18h14"/></svg></span>
+            <span class="dolap-baslik"><b>Dolap</b><small id="dolapAlt"></small></span>
+            <button class="mini-ikon" id="dolapKapat" aria-label="Dolabı kapat" title="Kapat (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </header>
+          <div class="dolap-sekmeler" role="tablist">
+            <button class="aktif" data-dsekme="skin" role="tab">Skinler</button>
+            <button data-dsekme="pelerin" role="tab">Pelerinler</button>
+            <button data-dsekme="ekle" role="tab">Skin ekle</button>
+            <span class="dolap-isaret" aria-hidden="true"></span>
+          </div>
+          <div class="dolap-icerik">
+            <div class="dolap-bolum aktif" data-dbolum="skin">
+              <div class="dolap-raf" id="dolapRaf"></div>
+            </div>
+            <div class="dolap-bolum" data-dbolum="pelerin">
+              <div class="pelerinler" id="pelerinler"></div>
+              <small class="dolap-not">Minecraft hesabındaki resmi pelerinler. Taktığın pelerini herkes görür.</small>
+            </div>
+            <div class="dolap-bolum dolap-ekle" id="skinEkle" data-dbolum="ekle">
+              <button class="dolap-secenek" id="skinYenileBtn">
+                <span class="ds-ikon"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></span>
+                <span><b>Hesabımdaki skini çek</b><small>Minecraft hesabında takılı olanı getirir</small></span>
+              </button>
+              <div class="dolap-secenek">
+                <span class="ds-ikon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+                <span class="ds-govde"><b>Oyuncu adından</b>
+                  <span class="satir"><input id="skinIsim" maxlength="16" placeholder="Kullanıcı adı"><button class="birincil kucuk" id="skinIsimEkle">Ekle</button></span>
+                </span>
+              </div>
+              <div class="dolap-secenek">
+                <span class="ds-ikon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 21h14"/></svg></span>
+                <span class="ds-govde"><b>Bilgisayarından</b><small>64x64 PNG skin dosyası</small>
+                  <span class="satir">
+                    <button class="ikincil kucuk" id="skinDosyaKlasik">Normal kol</button>
+                    <button class="ikincil kucuk" id="skinDosyaInce">İnce kol</button>
+                  </span>
+                </span>
+              </div>
+              <small class="dolap-not">Eklediğin skin dolaba asılır ve giriş yaptıysan Minecraft hesabına hemen takılır.</small>
+              <button class="bag" id="skinGeriGetir">Kaldırılanları geri getir</button>
+            </div>
+          </div>
+          <footer class="dolap-alt">
+            <span class="dolap-secili"><b id="dolapSeciliAd"></b><small id="dolapSeciliTur"></small></span>
+            <button class="ince-btn" id="inceBtn" title="Kol tipi: normal (Steve) ya da ince (Alex)">Normal kol</button>
             <button class="ok-btn" id="skinKaldir" title="Skini sil" aria-label="Skini sil" hidden>
               <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
             </button>
-            <button class="ok-btn" id="skinEkleBtn" title="Skin ekle" aria-label="Skin ekle">
-              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="skin-ekle cam pelerin-kutu" id="pelerinKutu" hidden>
-          <b>Pelerin</b>
-          <div class="pelerinler" id="pelerinler"></div>
-          <small>Minecraft hesabındaki resmi pelerinler. Taktığın pelerini herkes görür.</small>
-        </div>
-
-        <div class="skin-ekle cam" id="skinEkle" hidden>
-          <b>Skin ekle</b>
-          <button class="birincil kucuk genis-btn" id="skinYenileBtn">Hesabımdaki skini çek</button>
-          <label class="alan">
-            <span>Oyuncu adından</span>
-            <span class="satir"><input id="skinIsim" maxlength="16" placeholder="Kullanıcı adı"><button class="birincil kucuk" id="skinIsimEkle">Ekle</button></span>
-          </label>
-          <div class="alan">
-            <span>Bilgisayarından (64x64 PNG)</span>
-            <span class="satir">
-              <button class="ikincil kucuk" id="skinDosyaKlasik">Normal kol</button>
-              <button class="ikincil kucuk" id="skinDosyaInce">İnce kol</button>
-            </span>
-          </div>
-          <small>Eklediğin skin vitrine gelir ve giriş yaptıysan Minecraft hesabına hemen takılır.</small>
-          <button class="bag" id="skinGeriGetir">Kaldırılanları geri getir</button>
-        </div>
+          </footer>
+        </aside>
       </section>
 
       <section class="ozet">
@@ -298,7 +327,6 @@
           </select>
         </div>
         <div class="mod-uyari" id="modUyari" hidden></div>
-        <div class="hazir-paketler" id="hazirPaketler"></div>
         <div class="mod-uyari" id="shaderDurum" hidden></div>
         <div class="mod-izgara" id="modSonuclar"></div>
         <button class="ikincil daha" id="modDaha" hidden>Daha fazla göster</button>
@@ -613,6 +641,10 @@
                 <div class="ayar-yazi"><b>Oyun klasörü</b><small>Dünyalar, ekran görüntüleri ve ayarlar.</small></div>
                 <button type="button" class="ikincil kucuk" id="klasorBtn">Klasörü aç</button>
               </div>
+              <div class="ayar-kart kapali-modlar" id="kapaliModlar" data-ara="çökme crash kapalı mod kapatılan" hidden>
+                <div class="ayar-yazi"><b>Çökme yüzünden kapatılan modlar</b><small>Oyun çökünce çökme penceresinden kapattığın KCZ modları. Açarsan bir sonraki oyunda yüklenir.</small></div>
+                <div class="kapali-mod-liste" id="kapaliModListe"></div>
+              </div>
             </div>
 
             <h4 class="alt-baslik">Klip kaydı</h4>
@@ -885,6 +917,10 @@
       <b id="cokmeBaslik"></b>
       <p id="cokmeAciklama"></p>
       <p class="cokme-oneri" id="cokmeOneri"></p>
+    </div>
+    <div class="cokme-mod" id="cokmeMod" hidden>
+      <div class="cokme-mod-yazi"><small>Şu mod çökertti</small><b id="cokmeModAd"></b></div>
+      <button class="birincil" id="cokmeModKapat">Kapat ve tekrar aç</button>
     </div>
     <textarea id="cokmeNot" class="bildir-metin kisa" maxlength="500" placeholder="Ne yapıyordun? (isteğe bağlı)"></textarea>
     <div class="satir"><button class="ikincil" id="cokmeOnar">Onar ve tekrar dene</button><button class="ikincil" id="cokmeModsuz">Modsuz dene</button></div>

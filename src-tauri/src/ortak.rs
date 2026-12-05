@@ -124,11 +124,46 @@ pub fn ana_klasor() -> PathBuf {
     k
 }
 
-/// Minecraft'ın kendi klasörü: versions, libraries, assets, saves, mods, servers.dat
-pub fn oyun_klasoru() -> PathBuf {
+/// Ortak kurulum klasörü: versions, libraries, assets, natives (her profil ve mod paketi aynısını kullanır)
+pub fn kurulum_klasoru() -> PathBuf {
     let k = ana_klasor().join("minecraft");
     let _ = std::fs::create_dir_all(&k);
     k
+}
+
+/// Mod paketi oynanırken oyunun kendi klasörü (paketler/<id>/oyun); oyun kapanınca kalkar.
+static PAKET_DIZINI: LazyLock<std::sync::Mutex<Option<PathBuf>>> = LazyLock::new(Default::default);
+/// Son açılan oyunun klasörü (oyun kapandıktan sonra da kalır: çökme raporu, kayıtlar oradan okunur)
+static SON_PAKET_DIZINI: LazyLock<std::sync::Mutex<Option<PathBuf>>> = LazyLock::new(Default::default);
+
+/// Oyun açılırken: mod paketiyse paketin klasörü, değilse None
+pub fn paket_dizini_ayarla(d: Option<PathBuf>) {
+    *SON_PAKET_DIZINI.lock().unwrap() = d.clone();
+    *PAKET_DIZINI.lock().unwrap() = d;
+}
+
+/// Oyun kapandı: launcher yine ortak klasörü gösterir (son oyunun klasörü çökme incelemesi için kalır)
+pub fn paket_oturumu_bitti() {
+    *PAKET_DIZINI.lock().unwrap() = None;
+}
+
+/// Son açılan oyunun klasörü (crash-reports, logs, hs_err)
+pub fn son_oyun_klasoru() -> PathBuf {
+    let son = SON_PAKET_DIZINI.lock().unwrap().clone();
+    son.filter(|k| k.is_dir()).unwrap_or_else(kurulum_klasoru)
+}
+
+/// Oyunun klasörü (gameDir): saves, mods, config, options.txt, servers.dat, screenshots.
+/// Normalde kurulum klasörüyle aynı; mod paketi açıkken paketin kendi klasörü (ayarları ve dünyaları karışmasın).
+pub fn oyun_klasoru() -> PathBuf {
+    let paket = PAKET_DIZINI.lock().unwrap().clone();
+    match paket {
+        Some(k) => {
+            let _ = std::fs::create_dir_all(&k);
+            k
+        }
+        None => kurulum_klasoru(),
+    }
 }
 
 /* ---------- İnternet ---------- */

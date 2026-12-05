@@ -123,6 +123,11 @@ pub async fn yenile() -> Value {
     let Some((ad, uuid)) = crate::hesap::mevcut() else {
         return json!({ "ok": false, "hata": "Önce Microsoft hesabınla giriş yap." });
     };
+    if crate::hesap::cevrimdisi_mi() {
+        return json!({ "ok": true, "mesaj": format!(
+            "{ad} isimle eklenmiş bir hesap: skini Dolap'tan seçip Giy'e bas. Seçmezsen aynı isimdeki Minecraft oyuncusunun skini kullanılır."
+        ) });
+    }
     KAFALAR.lock().unwrap().remove(&uuid.replace('-', "").to_lowercase());
     if let Some(o) = crate::hesap::yetki().await {
         if let Some((_, s, _)) = hesap_skinleri(&o.erisim).await {
@@ -219,6 +224,20 @@ pub async fn liste() -> Value {
     if yetki.is_none() {
         log("Skinler: hesap oturumu yok (giriş yenilenemedi), hesabın skini alınamadı.");
     }
+    // İsimle hesap: Mojang'da hesabı yok; oyunda giyeceği skin (Dolap seçimi ya da aynı isimli oyuncunun)
+    let yetki = match yetki {
+        Some(o) if o.erisim.is_empty() => {
+            if let Some((v, ince, kaynak)) = cevrimdisi_skini(&o.ad).await {
+                if let Some(u) = kaynak.get("url").and_then(|x| x.as_str()) {
+                    urller.push(u.to_string());
+                }
+                liste.push(json!({ "tur": "benim", "ad": "Senin skinin", "alt": format!("{} · isimle hesap (oyunda sen görürsün)", o.ad),
+                    "doku": format!("data:image/png;base64,{}", b64(&v)), "ince": ince, "kaynak": kaynak }));
+            }
+            None
+        }
+        y => y,
+    };
     if let Some(o) = yetki {
         let hs = hesap_skinleri(&o.erisim).await;
         if hs.is_none() {
@@ -241,7 +260,7 @@ pub async fn liste() -> Value {
         }
     }
     // Oturum yenilenemediyse (ör. Linux'ta anahtar kasası yoksa) skini herkese açık profilden al
-    if urller.is_empty() {
+    if urller.is_empty() && !crate::hesap::cevrimdisi_mi() {
         if let Some((ad, uuid)) = crate::hesap::mevcut() {
             if let Some((url, ince, pelerin)) = acik_profil_skini(&uuid).await {
                 urller.push(url.clone());
@@ -425,32 +444,277 @@ pub fn kaldir(sira: usize) {
     ayarlar::kaydet(&json!({ "skinler": a.skinler }));
 }
 
-/* ---------- Skini hesaba giydir ---------- */
-pub async fn giy(kaynak: &Value) -> Sonuc<()> {
-    let o = crate::hesap::yetki().await.ok_or("Önce Microsoft hesabınla giriş yapmalısın.")?;
-    let ince = kaynak.get("ince").and_then(|x| x.as_bool()).unwrap_or(false);
-    let variant = if ince { "slim" } else { "classic" };
-    let adres = "https://api.minecraftservices.com/minecraft/profile/skins";
-
-    // Gönderilecek dosya (varsa)
-    let mut veri: Option<Vec<u8>> = None;
+/// Vitrindeki bir skinin dosyası: bilgisayardan eklenen ya da Minecraft Launcher kütüphanesindeki.
+/// None: adresle (textures.minecraft.net) duran skin.
+fn kaynak_dosyasi(kaynak: &Value) -> Sonuc<Option<Vec<u8>>> {
     if kaynak.get("hazir").is_some() {
         return Err("Bu hazır skin artık launcher'da yok.".into());
-    } else if let Some(d) = kaynak.get("dosya").and_then(|x| x.as_str()) {
+    }
+    if let Some(d) = kaynak.get("dosya").and_then(|x| x.as_str()) {
         let ad = std::path::Path::new(d)
             .file_name()
             .map(|x| x.to_string_lossy().to_string())
             .unwrap_or_default();
-        veri = Some(std::fs::read(klasor().join(ad)).map_err(|_| "Skin dosyası bulunamadı.".to_string())?);
-    } else if let Some(k) = kaynak.get("kutuphane").and_then(|x| x.as_str()) {
-        veri = Some(
+        return Ok(Some(std::fs::read(klasor().join(ad)).map_err(|_| "Skin dosyası bulunamadı.".to_string())?));
+    }
+    if let Some(k) = kaynak.get("kutuphane").and_then(|x| x.as_str()) {
+        return Ok(Some(
             kutuphane()
                 .into_iter()
                 .find(|x| x.id == k)
                 .map(|x| x.veri)
                 .ok_or("Bu skin artık Minecraft Launcher kütüphanesinde yok.")?,
-        );
+        ));
     }
+    Ok(None)
+}
+
+/// Skinin PNG'si (adresle duransa indirilir; sadece textures.minecraft.net)
+async fn kaynak_png(kaynak: &Value) -> Sonuc<Vec<u8>> {
+    if let Some(v) = kaynak_dosyasi(kaynak)? {
+        return Ok(v);
+    }
+    let url = https(kaynak.get("url").and_then(|x| x.as_str()).unwrap_or(""));
+    if !url.starts_with("https://textures.minecraft.net/") {
+        return Err("Bu skin giyilemiyor.".into());
+    }
+    let r = ISTEMCI.get(&url).send().await.map_err(|_| "İnternete bağlanılamadı.".to_string())?;
+    if !r.status().is_success() {
+        return Err(format!("Skin indirilemedi ({}).", r.status().as_u16()));
+    }
+    Ok(r.bytes().await.h()?.to_vec())
+}
+
+/* ---------- İsimle (çevrimdışı) hesabın skini ----------
+Mojang'a skin takılamaz (hesap yok). Dolap'ta "Giy" seçimi burada saklanır; oyun açılırken KCZ Client'a
+config/kcz-skin.json + kcz-skin.png olarak verilir (YerelSkin.java). Seçim yoksa aynı isimdeki Minecraft
+oyuncusunun skini. Son bulunan skin saklanır: internet yokken de görünür. */
+fn cevrimdisi_klasoru() -> PathBuf {
+    let k = klasor().join("cevrimdisi");
+    let _ = std::fs::create_dir_all(&k);
+    k
+}
+
+fn cevrimdisi_anahtar(ad: &str) -> String {
+    ad.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(16).collect::<String>().to_lowercase()
+}
+
+fn secimler() -> serde_json::Map<String, Value> {
+    std::fs::read_to_string(cevrimdisi_klasoru().join("secimler.json"))
+        .ok()
+        .and_then(|m| serde_json::from_str::<Value>(&m).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+/// Dolap'ta "Giy" (isimle hesap): seçim saklanır, oyun bir sonraki açılışta bu skinle başlar
+fn cevrimdisi_giy(ad: &str, kaynak: &Value) -> Sonuc<()> {
+    let anahtar = cevrimdisi_anahtar(ad);
+    if anahtar.is_empty() {
+        return Err("Hesap adı geçersiz.".into());
+    }
+    let mut temiz = serde_json::Map::new();
+    for k in ["url", "dosya", "kutuphane"] {
+        if let Some(v) = kaynak.get(k).and_then(|x| x.as_str()) {
+            temiz.insert(k.into(), json!(v.chars().take(300).collect::<String>()));
+        }
+    }
+    if temiz.is_empty() {
+        return Err("Bu skin giyilemiyor.".into());
+    }
+    temiz.insert("ince".into(), json!(kaynak.get("ince").and_then(|x| x.as_bool()).unwrap_or(false)));
+    // Dosya/kütüphane skini yerinde mi (adresle duran oyunda indirilir)
+    kaynak_dosyasi(&Value::Object(temiz.clone()))?;
+    let mut s = secimler();
+    s.insert(anahtar, Value::Object(temiz));
+    std::fs::write(cevrimdisi_klasoru().join("secimler.json"), Value::Object(s).to_string()).h()?;
+    Ok(())
+}
+
+/// Aynı isimdeki Minecraft oyuncusunun skini: Ok(None) = böyle oyuncu yok ya da varsayılan skinli
+async fn isim_skini(ad: &str) -> Sonuc<Option<(String, bool)>> {
+    let a = cevrimdisi_anahtar(ad);
+    let Some(o) = json_al_bos(&format!("https://api.mojang.com/users/profiles/minecraft/{a}"), None).await? else {
+        return Ok(None);
+    };
+    let id = metin(&o, "id");
+    let Some(p) = json_al_bos(&format!("https://sessionserver.mojang.com/session/minecraft/profile/{id}"), None).await? else {
+        return Ok(None);
+    };
+    let Some(doku) = p["properties"]
+        .as_array()
+        .and_then(|d| d.iter().find(|x| metin(x, "name") == "textures"))
+        .map(|x| metin(x, "value"))
+    else {
+        return Ok(None);
+    };
+    let t: Value = serde_json::from_slice(&base64::engine::general_purpose::STANDARD.decode(doku).h()?).h()?;
+    let url = https(&metin(&t["textures"]["SKIN"], "url"));
+    if !url.starts_with("https://textures.minecraft.net/") {
+        return Ok(None);
+    }
+    Ok(Some((url, metin(&t["textures"]["SKIN"]["metadata"], "model") == "slim")))
+}
+
+/// İsimle hesabın skini (oyuna hazır 64x64 PNG, ince mi, kaynak). Önce Dolap seçimi, sonra aynı isimli
+/// oyuncu; internete ulaşılamazsa son bulunan. None: varsayılan skin (Steve/Alex).
+async fn cevrimdisi_skini(ad: &str) -> Option<(Vec<u8>, bool, Value)> {
+    let anahtar = cevrimdisi_anahtar(ad);
+    if anahtar.is_empty() {
+        return None;
+    }
+    let (png, bilgi) = (cevrimdisi_klasoru().join(format!("{anahtar}.png")), cevrimdisi_klasoru().join(format!("{anahtar}.json")));
+    let onbellek = || -> Option<(Vec<u8>, bool, Value)> {
+        let v = std::fs::read(&png).ok()?;
+        let b: Value = serde_json::from_str(&std::fs::read_to_string(&bilgi).ok()?).ok()?;
+        Some((v, b["ince"].as_bool().unwrap_or(false), b["kaynak"].clone()))
+    };
+    let sure = std::time::Duration::from_secs(5);
+    let bulunan: Sonuc<Option<(Vec<u8>, bool, Value)>> = if let Some(k) = secimler().get(&anahtar).cloned() {
+        let ince = k["ince"].as_bool().unwrap_or(false);
+        match tokio::time::timeout(sure, kaynak_png(&k)).await {
+            Ok(Ok(v)) => Ok(Some((v, ince, k))),
+            Ok(Err(e)) => Err(e),
+            Err(_) => Err("zaman aşımı".into()),
+        }
+    } else {
+        match tokio::time::timeout(sure, isim_skini(ad)).await {
+            Ok(Ok(Some((url, ince)))) => {
+                let k = json!({ "url": url, "ince": ince });
+                match tokio::time::timeout(sure, kaynak_png(&k)).await {
+                    Ok(Ok(v)) => Ok(Some((v, ince, k))),
+                    Ok(Err(e)) => Err(e),
+                    Err(_) => Err("zaman aşımı".into()),
+                }
+            }
+            Ok(Ok(None)) => Ok(None),
+            Ok(Err(e)) => Err(e),
+            Err(_) => Err("zaman aşımı".into()),
+        }
+    };
+    match bulunan {
+        Ok(Some((v, ince, k))) => {
+            let v = oyuna_hazirla(&v)?;
+            let _ = std::fs::write(&png, &v);
+            let _ = std::fs::write(&bilgi, json!({ "ince": ince, "kaynak": k }).to_string());
+            Some((v, ince, k))
+        }
+        Ok(None) => {
+            let _ = std::fs::remove_file(&png);
+            let _ = std::fs::remove_file(&bilgi);
+            None
+        }
+        Err(e) => {
+            log(format!("İsimle hesap skini alınamadı ({ad}): {e}; son bulunan kullanılıyor."));
+            onbellek()
+        }
+    }
+}
+
+/// Skini oyunun beklediği hale getirir (Minecraft'ın indirdiği skinlere yaptığı gibi): eski 64x32 skin
+/// 64x64'e çevrilir, gövde katmanları opak yapılır. Bozuk/yanlış boyutsa None.
+fn oyuna_hazirla(v: &[u8]) -> Option<Vec<u8>> {
+    let kaynak = image::load_from_memory_with_format(v, image::ImageFormat::Png).ok()?.to_rgba8();
+    let (g, y) = kaynak.dimensions();
+    if g != 64 || (y != 64 && y != 32) {
+        return None;
+    }
+    let eski = y == 32;
+    let mut r = image::RgbaImage::new(64, 64);
+    for yy in 0..y {
+        for xx in 0..64 {
+            r.put_pixel(xx, yy, *kaynak.get_pixel(xx, yy));
+        }
+    }
+    // (x, y, dx, dy, en, boy, aynala): oyunun kendi dönüşümü
+    let kopya = |r: &mut image::RgbaImage, x: i32, y: i32, dx: i32, dy: i32, en: i32, boy: i32, ayna: bool| {
+        for j in 0..boy {
+            for k in 0..en {
+                let l = if ayna { en - 1 - k } else { k };
+                let p = *r.get_pixel((x + k) as u32, (y + j) as u32);
+                r.put_pixel((x + dx + l) as u32, (y + dy + j) as u32, p);
+            }
+        }
+    };
+    if eski {
+        for (x, y, dx, dy, en, boy) in [
+            (4, 16, 16, 32, 4, 4),
+            (8, 16, 16, 32, 4, 4),
+            (0, 20, 24, 32, 4, 12),
+            (4, 20, 16, 32, 4, 12),
+            (8, 20, 8, 32, 4, 12),
+            (12, 20, 16, 32, 4, 12),
+            (44, 16, -8, 32, 4, 4),
+            (48, 16, -8, 32, 4, 4),
+            (40, 20, 0, 32, 4, 12),
+            (44, 20, -8, 32, 4, 12),
+            (48, 20, -16, 32, 4, 12),
+            (52, 20, -8, 32, 4, 12),
+        ] {
+            kopya(&mut r, x, y, dx, dy, en, boy, true);
+        }
+    }
+    let opak = |r: &mut image::RgbaImage, x0: u32, y0: u32, x1: u32, y1: u32| {
+        for xx in x0..x1 {
+            for yy in y0..y1 {
+                r.get_pixel_mut(xx, yy).0[3] = 255;
+            }
+        }
+    };
+    opak(&mut r, 0, 0, 32, 16);
+    if eski {
+        // Eski skinlerde şapka katmanı tamamen doluysa (saydamlık yoksa) gizlenir
+        let dolu = (32..64).all(|xx| (0..32).all(|yy| r.get_pixel(xx, yy).0[3] >= 128));
+        if dolu {
+            for xx in 32..64 {
+                for yy in 0..32 {
+                    r.get_pixel_mut(xx, yy).0[3] = 0;
+                }
+            }
+        }
+    }
+    opak(&mut r, 0, 16, 64, 32);
+    opak(&mut r, 16, 48, 48, 64);
+    let mut cikti = std::io::Cursor::new(Vec::new());
+    r.write_to(&mut cikti, image::ImageFormat::Png).ok()?;
+    Some(cikti.into_inner())
+}
+
+/// Oyun açılmadan önce (oyun.rs): isimle hesapsa KCZ Client'a skin dosyasını ver, değilse kaldır
+pub async fn oyun_icin_yaz(ad: &str, cevrimdisi: bool) {
+    let config = oyun_klasoru().join("config");
+    let (j, p) = (config.join("kcz-skin.json"), config.join("kcz-skin.png"));
+    let bulunan = if cevrimdisi { cevrimdisi_skini(ad).await } else { None };
+    match bulunan {
+        Some((v, ince, _)) => {
+            let _ = std::fs::create_dir_all(&config);
+            let tamam = std::fs::write(&p, &v).is_ok()
+                && std::fs::write(&j, json!({ "ad": ad, "ince": ince }).to_string()).is_ok();
+            if tamam {
+                log(format!("İsimle hesap skini oyuna verildi ({ad}, {}).", if ince { "ince kol" } else { "normal kol" }));
+            }
+        }
+        None => {
+            let _ = std::fs::remove_file(&j);
+            let _ = std::fs::remove_file(&p);
+        }
+    }
+}
+
+/* ---------- Skini hesaba giydir ---------- */
+/// Dönen true: isimle hesap (skin Mojang'a değil, bu bilgisayarda oyuna takıldı)
+pub async fn giy(kaynak: &Value) -> Sonuc<bool> {
+    let o = crate::hesap::yetki().await.ok_or("Önce Microsoft hesabınla giriş yapmalısın.")?;
+    if o.erisim.is_empty() {
+        cevrimdisi_giy(&o.ad, kaynak)?;
+        return Ok(true);
+    }
+    let ince = kaynak.get("ince").and_then(|x| x.as_bool()).unwrap_or(false);
+    let variant = if ince { "slim" } else { "classic" };
+    let adres = "https://api.minecraftservices.com/minecraft/profile/skins";
+
+    // Gönderilecek dosya (varsa)
+    let veri = kaynak_dosyasi(kaynak)?;
 
     let r = if let Some(v) = veri {
         png_kontrol(&v)?;
@@ -473,7 +737,7 @@ pub async fn giy(kaynak: &Value) -> Sonuc<()> {
     match r.status().as_u16() {
         200..=299 => {
             profili_unut();
-            Ok(())
+            Ok(false)
         }
         429 => Err("Çok sık skin değiştirdin, biraz bekleyip tekrar dene.".into()),
         k => Err(format!("Skin değiştirilemedi ({k}).")),

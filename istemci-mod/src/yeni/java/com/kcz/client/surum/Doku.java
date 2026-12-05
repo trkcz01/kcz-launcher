@@ -14,7 +14,7 @@ public final class Doku {
 		this.id = Identifier.fromNamespaceAndPath("kcz-client", yol);
 	}
 
-	Identifier id() {
+	public Identifier id() {
 		return id;
 	}
 

@@ -1,0 +1,17 @@
+{
+    "targets": [
+        "swap"
+    ],
+    "passes": [
+        {
+            "name": "kcz_renk",
+            "intarget": "minecraft:main",
+            "outtarget": "swap"
+        },
+        {
+            "name": "kcz_kopya",
+            "intarget": "swap",
+            "outtarget": "minecraft:main"
+        }
+    ]
+}

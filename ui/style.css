@@ -1200,6 +1200,11 @@ body.boyutlaniyor, body.boyutlaniyor * { user-select: none; }
 .alan.genis select { width: 100%; }
 .pf-snap { display: flex; align-items: center; gap: 6px; margin-top: -4px; }
 .pf-snap input { accent-color: var(--v); }
+.pf-paket { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.pf-paket .kucuk-not { flex: 1; min-width: 0; line-height: 1.35; }
+.pf-paket button { flex: none; }
+.pf-paket.yeni { background: color-mix(in srgb, var(--v) 14%, transparent); }
+.mk-surum { height: 30px; min-width: 0; font-size: 12px; }
 
 /* Logo artık SVG */
 .logo, .acilis-logo, .giris-logo { object-fit: contain; }
@@ -1291,6 +1296,14 @@ body.oyun-acik .ust-duyuru { display: none; }
 .cokme-kutu b { font-size: 15px; color: #fca5a5; }
 .cokme-kutu p { margin: 0; font-size: 13px; line-height: 1.45; word-break: break-word; }
 .cokme-oneri { color: var(--soluk); }
+.cokme-mod { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); text-align: left; }
+.cokme-mod-yazi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cokme-mod-yazi small { font-size: 11.5px; color: var(--soluk); }
+.cokme-mod-yazi b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cokme-mod .birincil { flex: none; height: 36px; padding: 0 14px; font-size: 13px; }
+.kapali-modlar { flex-wrap: wrap; }
+.kapali-mod-liste { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.kapali-mod { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); font-size: 13px; }
 .bildir-metin.kisa { width: 100%; min-height: 64px; }
 
 /* Panel: kayıt görüntüleyici */
@@ -1384,17 +1397,6 @@ body.oyun-acik .ust-duyuru { display: none; }
 .hesap-satir.ekle { color: var(--soluk); }
 
 /* Hazır mod paketleri */
-.hazir-paketler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.hazir-paketler:empty { display: none; }
-.hp { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .1); }
-.hp::after { content: ''; position: absolute; right: -24px; top: -24px; width: 90px; height: 90px; border-radius: 22px; background: rgba(255, 255, 255, .06); transform: rotate(18deg); pointer-events: none; }
-.hp.pvp { background: linear-gradient(150deg, rgba(225, 29, 72, .28), rgba(255, 255, 255, .03) 70%); }
-.hp.survival { background: linear-gradient(150deg, rgba(34, 197, 94, .26), rgba(255, 255, 255, .03) 70%); }
-.hp.gorsel { background: linear-gradient(150deg, rgba(168, 85, 247, .28), rgba(255, 255, 255, .03) 70%); }
-.hp b { font-size: 15px; }
-.hp p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--soluk); flex: 1; }
-.hp small { font-size: 11px; color: var(--cok-soluk); }
-.hp button { align-self: flex-start; margin-top: 4px; }
 
 /* Arkadaşlar */
 .arkadas-ekle { margin-bottom: 4px; }
@@ -1509,7 +1511,6 @@ body.hafif .sohbet { animation: none; }
 .ark-red:hover { background: #e11d48; color: #fff; }
 .benim-id { padding: 6px 8px 6px 10px; }
 .benim-id b { font-size: 15px; }
-#skinYenileBtn { height: 34px; font-size: 12.5px; margin: 2px 0 4px; }
 
 /* ---------- Profil ---------- */
 .hesap-satir.profilim { margin-bottom: 4px; }
@@ -2389,3 +2390,132 @@ body[data-tema="gece"] .dunya-sus.atesbocegi { background: #ffe39a; box-shadow: 
 #sayfa-ayarlar .tema[data-tema="cam"] .tema-onizleme u { background: linear-gradient(90deg, #f7797d, #fbd786, #c6ffdd); }
 #sayfa-ayarlar .tema[data-tema="sinema"] .tema-onizleme u { background: #ff7a1a; }
 #sayfa-ayarlar .tema[data-tema="gece"] .tema-onizleme u { background: linear-gradient(90deg, #06b6d4, #7c3aed, #db2777); box-shadow: 0 0 10px rgba(124, 58, 237, .8); }
+
+/* =========================================================
+   DOLAP: skinler, pelerinler, skin ekle (app.js "Dolap")
+   Açılınca sahne giyinme odası olur: karakter sola kayar, sağda kapakları açılan dolap;
+   skinler askı çubuğuna asılı kıyafet kartları.
+   ========================================================= */
+.dolap-btn { height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 13px 0 10px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 11px; background: rgba(255, 255, 255, .06); color: var(--yazi); font-size: 12.5px; font-weight: 700; white-space: nowrap; transition: background .2s, border-color .2s, transform .2s; }
+.dolap-btn svg { width: 16px; height: 16px; }
+.dolap-btn:hover { background: rgba(255, 255, 255, .14); transform: translateY(-1px); }
+.dolap-btn.aktif { border-color: color-mix(in srgb, var(--v) 70%, transparent); background: color-mix(in srgb, var(--v) 24%, transparent); }
+
+.sahne { --dolap-w: min(440px, 54%); }
+.dolap {
+  position: absolute; top: 14px; right: 14px; bottom: 14px; z-index: 35;
+  width: var(--dolap-w); display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14);
+  background: linear-gradient(180deg, rgba(var(--taban), .84), rgba(var(--taban), .93));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .12);
+  backdrop-filter: blur(22px) saturate(1.2);
+  perspective: 1400px;
+}
+.dolap[hidden] { display: none; }
+.dolap.aciliyor { animation: dolap-gel .45s var(--egri); }
+@keyframes dolap-gel { from { opacity: 0; transform: translateX(26px) scale(.985); } }
+
+/* Açılışta iki kapak ortadan açılır */
+.dolap-kapi { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 6; pointer-events: none; opacity: 0;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--v) 26%, rgb(var(--taban))), rgb(var(--taban)) 75%);
+  border: 1px solid rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 6px rgba(255, 255, 255, .03), inset 0 0 0 7px rgba(0, 0, 0, .25); }
+.dolap-kapi.sol { left: 0; transform-origin: 0 50%; border-radius: 22px 0 0 22px; }
+.dolap-kapi.sag { right: 0; transform-origin: 100% 50%; border-radius: 0 22px 22px 0; }
+.dolap-kapi i { position: absolute; top: 44%; width: 4px; height: 46px; border-radius: 3px; background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .5)); box-shadow: 0 0 14px color-mix(in srgb, var(--v) 70%, transparent); }
+.dolap-kapi.sol i { right: 12px; }
+.dolap-kapi.sag i { left: 12px; }
+.dolap.aciliyor .dolap-kapi.sol { animation: kapi-sol .9s .1s cubic-bezier(.55, 0, .2, 1) both; }
+.dolap.aciliyor .dolap-kapi.sag { animation: kapi-sag .9s .1s cubic-bezier(.55, 0, .2, 1) both; }
+@keyframes kapi-sol { 0% { opacity: 1; transform: rotateY(0); } 65% { opacity: 1; } 100% { opacity: 0; transform: rotateY(-108deg); } }
+@keyframes kapi-sag { 0% { opacity: 1; transform: rotateY(0); } 65% { opacity: 1; } 100% { opacity: 0; transform: rotateY(108deg); } }
+
+.dolap-bas { display: flex; align-items: center; gap: 12px; padding: 16px 14px 12px 16px; }
+.dolap-ikon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(140deg, var(--v), var(--v2)); color: var(--vy); box-shadow: 0 8px 22px color-mix(in srgb, var(--v) 40%, transparent); }
+.dolap-ikon svg { width: 20px; height: 20px; }
+.dolap-baslik { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dolap-baslik b { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.dolap-baslik small { font-size: 11.5px; color: var(--soluk); }
+
+.dolap-sekmeler { position: relative; display: flex; gap: 4px; margin: 0 16px; padding: 4px; border-radius: 13px; background: rgba(0, 0, 0, .24); border: 1px solid rgba(255, 255, 255, .08); }
+.dolap-sekmeler button { position: relative; z-index: 1; flex: 1; height: 30px; border: 0; border-radius: 10px; background: none; color: var(--soluk); font-size: 12.5px; font-weight: 650; transition: color .2s; }
+.dolap-sekmeler button:hover, .dolap-sekmeler button.aktif { color: var(--yazi); }
+.dolap-isaret { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 0; border-radius: 10px; background: rgba(255, 255, 255, .13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 4px 14px rgba(0, 0, 0, .25); transition: left .35s var(--egri), width .35s var(--egri); }
+
+.dolap-icerik { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 22px 16px 14px; }
+.dolap-bolum { display: none; }
+.dolap-bolum.aktif { display: block; animation: gel .3s var(--egri); }
+
+/* Askı çubuğu: her kartın üstündeki çizgi yan yanakilerle birleşip sıra boyunca bir çubuk olur */
+.dolap-raf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 24px 10px; padding-top: 6px; }
+.dk {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 14px 8px 10px; border-radius: 16px; cursor: pointer; text-align: center; color: var(--yazi); font: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025));
+  border: 1px solid rgba(255, 255, 255, .1);
+  transform-origin: 50% -14px;
+  transition: transform .3s var(--egri), border-color .2s, background .2s, box-shadow .3s;
+  animation: dk-as .55s var(--egri) backwards; animation-delay: calc(var(--sira, 0) * 45ms + .3s);
+}
+@keyframes dk-as { from { opacity: 0; transform: translateY(-16px) rotate(-5deg); } 60% { opacity: 1; transform: translateY(2px) rotate(1.5deg); } to { transform: none; } }
+.dk::before { content: ''; position: absolute; left: -6px; right: -6px; top: -14px; height: 3px; border-radius: 3px; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .16)); box-shadow: 0 2px 5px rgba(0, 0, 0, .45); pointer-events: none; }
+.dk:hover { transform: translateY(-3px) rotate(-.8deg); border-color: rgba(255, 255, 255, .22); background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04)); box-shadow: 0 14px 28px rgba(0, 0, 0, .35); }
+.dk:focus-visible { outline: 2px solid var(--v); outline-offset: 2px; }
+.dk.secili { border-color: color-mix(in srgb, var(--v) 80%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--v) 26%, transparent), rgba(255, 255, 255, .03)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--v) 22%, transparent), 0 16px 34px rgba(0, 0, 0, .4); }
+.dk-aski { position: absolute; top: -15px; left: 50%; width: 26px; height: 14px; transform: translateX(-50%); color: rgba(255, 255, 255, .6); pointer-events: none; }
+.dk-aski svg { display: block; width: 26px; height: 14px; stroke-width: 1.6; }
+.dk-resim { position: relative; width: 100%; height: 100px; margin-bottom: 4px; display: flex; align-items: flex-end; justify-content: center; }
+.dk-resim::before { content: ''; position: absolute; left: 50%; bottom: -6px; width: 84px; height: 84px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--v) 40%, transparent), transparent 68%); opacity: .5; transition: opacity .3s; }
+.dk:hover .dk-resim::before, .dk.secili .dk-resim::before { opacity: 1; }
+.dk-resim canvas { display: block; position: relative; left: auto; top: auto; width: 48px; height: 96px; image-rendering: pixelated; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); transition: transform .35s var(--egri); }
+.dk:hover .dk-resim canvas { transform: translateY(-3px) scale(1.06); }
+.dk b { max-width: 100%; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk small { max-width: 100%; font-size: 10.5px; color: var(--cok-soluk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-rozet { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 800; color: #052e16; background: #4ade80; box-shadow: 0 4px 12px rgba(74, 222, 128, .35); }
+.dk-giy { position: absolute; top: 8px; right: 8px; height: 22px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--v); color: var(--vy); font-size: 11px; font-weight: 800; opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .2s, filter .2s; }
+.dk-giy:hover { filter: brightness(1.12); }
+.dk:hover .dk-giy, .dk.secili .dk-giy, .dk:focus-visible .dk-giy { opacity: 1; transform: none; }
+.dk-ekle { justify-content: center; border-style: dashed; border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .02); color: var(--soluk); }
+.dk-ekle b { color: var(--yazi); }
+.dk-arti { width: 46px; height: 46px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 14px; font-size: 26px; font-weight: 300; line-height: 1; background: rgba(255, 255, 255, .08); transition: transform .3s var(--egri), background .2s; }
+.dk-ekle:hover .dk-arti { transform: rotate(90deg); background: color-mix(in srgb, var(--v) 32%, transparent); }
+
+.dolap .pelerinler { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; max-height: none; overflow: visible; }
+.dolap .pelerin { gap: 8px; padding: 14px 6px 10px; border-radius: 14px; font-size: 11.5px; transition: transform .25s var(--egri), background .2s, border-color .2s; }
+.dolap .pelerin:hover { transform: translateY(-2px); }
+.dolap .pelerin-resim { width: 40px; height: 64px; background-size: 256px 128px; background-position: -4px -4px; }
+.dolap .pelerinler .bos-yazi { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; color: var(--soluk); }
+.dolap .pelerinler > .birincil { grid-column: 1 / -1; justify-self: start; }
+
+.dolap-bolum.dolap-ekle.aktif { display: flex; flex-direction: column; gap: 10px; }
+.dolap-secenek { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); color: var(--yazi); font: inherit; text-align: left; transition: background .2s, border-color .2s; }
+button.dolap-secenek { height: auto; min-height: 0; line-height: normal; }
+button.dolap-secenek:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .2); }
+button.dolap-secenek:disabled { opacity: .6; }
+.ds-ikon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--v) 24%, transparent); color: var(--yazi); }
+.ds-ikon svg { width: 17px; height: 17px; }
+.dolap-secenek b { display: block; font-size: 13px; }
+.dolap-secenek small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--soluk); }
+.ds-govde { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.dolap-not { display: block; margin-top: 12px; font-size: 11.5px; line-height: 1.45; color: var(--soluk); }
+.dolap-ekle .dolap-not { margin-top: 2px; }
+.dolap-ekle .bag { align-self: flex-start; padding: 0; }
+
+.dolap-alt { display: flex; align-items: center; gap: 8px; padding: 10px 14px 12px 16px; border-top: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .16); }
+.dolap-secili { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dolap-secili b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dolap-secili small { font-size: 11px; color: var(--soluk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Giyinme odası: karakter dolabın solundaki alana kayar; başlık, OYNA ve süsler çekilir */
+.sahne .vitrin, .sahne .skin-alt { transition: left .6s var(--egri), right .6s var(--egri); }
+.sahne .skin-yer { transition: transform .8s var(--egri), opacity .4s; }
+body .sahne.dolap-acik .vitrin { left: 0; right: calc(var(--dolap-w) + 14px); }
+body .sahne.dolap-acik .skin-yer:not(.on) { opacity: 0; pointer-events: none; }
+body .sahne.dolap-acik .skin-yer { bottom: 104px; }
+body .sahne.dolap-acik .kafalar { display: none; }
+body .sahne.dolap-acik .skin-alt { left: 0 !important; right: calc(var(--dolap-w) + 14px) !important; top: auto !important; bottom: 14px !important; opacity: 1 !important; }
+body .sahne.dolap-acik .skin-alt .skin-kontrol { order: 0 !important; }
+body .sahne.dolap-acik :is(.sahne-bilgi, .dev-yazi, .emote-cubuk, .ust-duyuru, .oyna-blok, #surumAcilir) { opacity: 0 !important; pointer-events: none !important; transition: opacity .3s; }
+
+body.hafif .dolap { backdrop-filter: none; background: rgb(var(--taban)); }
+body.hafif .dolap-kapi { display: none; }
+body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { animation: none; }

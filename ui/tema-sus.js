@@ -2,9 +2,10 @@
    KCZ Launcher — tema dünyaları
    Temalar sadece renk değiştirmesin: her temanın kendi sahnesi, maskotun durduğu
    küçük bir köşesi ve dokuları var. (Maskotlar: maskot.js)
-     End     End adası, kristalli obsidyen sütunlar, uçan Ejderha; maskot şeridi End taşı + End çubuğu
-     Nether  lav denizi, kayalıklar, lav şelalesi, parıltıtaşı; şerit netherrack + ateş + kızıl mantar
-     Dünya   tepeler, meşe ağaçları, çiçekler; şerit çimen bloğu + çiçekler + otlar
+     Gece    ateş böcekleri; maskot (Enderman) şeridi End taşı + End çubuğu
+     Sinema  şerit netherrack + ateş + kızıl mantar (Ghast)
+     Cam     şerit çimen bloğu + çiçekler + otlar (Creeper)
+     (Eski End / Nether / Dünya temaları kalktı; karakterleri ve şeritleri bu üç manzara temasına taşındı.)
      Siyah   gece: kare ay, yıldızlar, uzak dağlar; tavanda sarkıtlar
      Gri     hafif yağmur; şerit taş tuğla + fener
    Hepsi hafif modda kapalı (body.hafif). Çizimler piksel ızgaradan SVG.
@@ -155,10 +156,11 @@
   /* ---------- Sol üstteki şerit (maskotun durduğu yer) ----------
      Şerit maskot.js'in yerleşimini kullanır: sol/sag/zemin. Yükseklik ŞERİT px. */
   const SERIT = 8;
+  // Gece: End taşı (Enderman), Sinema: netherrack (Ghast), Cam: çimen (Creeper), Gri: taş tuğla (Kedi)
   const SERIT_TEMA = {
-    end: { p: { u: '#e8e4a9', y: '#cfca8e', a: '#a8a36f', b: '#8f8a5c' } },
-    nether: { p: { u: '#b91c1c', y: '#7f1d1d', a: '#5b1414', b: '#3f0d0d' } },
-    dunya: { p: { u: '#5fbf4a', y: '#3e8e35', a: '#8b5a2b', b: '#6b4423' } },
+    gece: { p: { u: '#e8e4a9', y: '#cfca8e', a: '#a8a36f', b: '#8f8a5c' } },
+    sinema: { p: { u: '#b91c1c', y: '#7f1d1d', a: '#5b1414', b: '#3f0d0d' } },
+    cam: { p: { u: '#5fbf4a', y: '#3e8e35', a: '#8b5a2b', b: '#6b4423' } },
     gri: { p: { u: '#8a8a92', y: '#6b6b73', a: '#5a5a62', b: '#46464d' } },
   };
   function seritSatirlari(w, tema) {
@@ -166,8 +168,8 @@
     const r = rastgele(7 + w);
     const satir = ['', '', '', ''];
     for (let x = 0; x < w; x++) {
-      satir[0] += tema === 'dunya' && r() < 0.18 ? 'y' : 'u';
-      satir[1] += tema === 'gri' && x % 6 === 0 ? 'b' : tema === 'dunya' && r() < 0.35 ? 'y' : r() < 0.15 ? 'a' : 'y';
+      satir[0] += tema === 'cam' && r() < 0.18 ? 'y' : 'u';
+      satir[1] += tema === 'gri' && x % 6 === 0 ? 'b' : tema === 'cam' && r() < 0.35 ? 'y' : r() < 0.15 ? 'a' : 'y';
       satir[2] += tema === 'gri' && (x + 3) % 6 === 0 ? 'b' : r() < 0.2 ? 'b' : 'a';
       satir[3] += tema === 'gri' ? (x + 3) % 6 === 0 ? 'b' : 'a' : r() < 0.25 ? 'b' : 'a';
     }
@@ -213,14 +215,14 @@
     const ust = (svg, oran, yuk, sinif = '') => {
       susler += `<span class="sus ${sinif}" style="left:${at(oran)}px;top:${y.zemin - SERIT - yuk}px">${svg}</span>`;
     };
-    if (tema === 'end') {
+    if (tema === 'gece') {
       ust(ciz('endCubugu', 2), 0.36, 16, 'end-cubugu');
       ust(ciz('chorus', 2), 0.6, 12, 'chorus');
-    } else if (tema === 'nether') {
+    } else if (tema === 'sinema') {
       ust(`<span class="ates">${ciz('ates1', 2)}${ciz('ates2', 2)}</span>`, 0.34, 10, 'ates-kap');
       ust(ciz('mantar', 2), 0.62, 8);
       ust(`<span class="ates">${ciz('ates2', 2)}${ciz('ates1', 2)}</span>`, 0.72, 10, 'ates-kap kucuk');
-    } else if (tema === 'dunya') {
+    } else if (tema === 'cam') {
       ust(ciz('gelincik', 2), 0.33, 10, 'cicek');
       ust(ciz('ot', 2), 0.45, 8, 'ot');
       ust(ciz('karahindiba', 2), 0.58, 8, 'cicek');
@@ -252,51 +254,8 @@
       const w = araziSatir[0].length;
       ekle(html, sinif, 'left:' + (c / w * 100) + '%;bottom:' + (altPx + araziSatir.yuk[c] * pxBoy) + 'px;' + ekStil);
     };
-    if (tema === 'end') {
-      ekle('', 'aurora');
-      const ada = arazi(140, 16, 11, { en: 0.25, boy: 0.75 });
-      ekle(izgara(ada, { u: '#e8e4a9', y: '#cfca8e', a: '#a8a36f', b: '#8f8a5c' }, 6, 'preserveAspectRatio="none"'), 'arazi end-ada');
-      [18, 47, 96, 121].forEach((c, i) => ustune(ada, c, -10, 6, ciz('chorusBitki', 4), 'chorus-sahne', 'transform:scale(' + (i % 2 ? 0.8 : 1) + ');transform-origin:bottom'));
-      [33, 108].forEach((c) => ustune(ada, c, -10, 6, ciz('endCubuguSahne', 4), 'end-cubugu-sahne'));
-      const sutun = (boy) => {
-        const t = [];
-        for (let j = 0; j < boy; j++) t.push(j % 7 === 3 ? 'oOoO' : j % 5 === 1 ? 'OooO' : 'oooO');
-        return izgara(t, { o: '#160f22', O: '#2a1f3d' }, 5);
-      };
-      ekle('<span class="kristal-kap">' + ciz('kristal', 5) + '</span>' + sutun(26), 'sutun', 'left:9%;');
-      ekle('<span class="kristal-kap">' + ciz('kristal', 5) + '</span>' + sutun(18), 'sutun', 'right:11%;');
-      ekle('<span class="kanat a">' + ciz('ejderA', 3) + '</span><span class="kanat b">' + ciz('ejderB', 3) + '</span>', 'ejder');
-    } else if (tema === 'nether') {
-      ekle(kale(), 'kale');
-      ekle('', 'lav');
-      for (let i = 0; i < 7; i++) ekle('', 'kabarcik', 'left:' + (8 + r() * 84) + '%;--gecikme:' + (-r() * 3) + 's;--sure:' + (1.8 + r() * 1.6) + 's');
-      for (let i = 0; i < 14; i++) ekle('', 'kor', 'left:' + (r() * 100) + '%;--gecikme:' + (-r() * 9) + 's;--sure:' + (6 + r() * 5) + 's;--dx:' + (r() * 60 - 30) + 'px');
-      ekle(izgara(arazi(34, 40, 5, { en: 0.55, boy: 1, ust: 'u', ikinci: 'a', benekOran: 0.12, egim: 0.75 }), { u: '#7f1d1d', a: '#4c1010', b: '#2e0909' }, 6), 'kayalik sol');
-      ekle(izgara(arazi(30, 34, 9, { en: 0.55, boy: 1, ust: 'u', ikinci: 'a', benekOran: 0.12, egim: 0.75 }), { u: '#7f1d1d', a: '#4c1010', b: '#2e0909' }, 6), 'kayalik sag');
-      ekle('', 'lav-selale');
-      const parilti = (tohum) => {
-        const rr = rastgele(tohum), t = [];
-        for (let j = 0; j < 6; j++) {
-          let u = '';
-          for (let i = 0; i < 9; i++) u += Math.abs(i - 4) + j * 0.9 < 5.2 && rr() < 0.88 ? (rr() < 0.3 ? 'Y' : rr() < 0.5 ? 'o' : 'y') : '.';
-          t.push(u);
-        }
-        return izgara(t, { y: '#fde68a', Y: '#fffbeb', o: '#d97706' }, 5);
-      };
-      ekle(parilti(2), 'parilti', 'left:18%;');
-      ekle(parilti(8), 'parilti', 'right:26%;transform:scale(.75);transform-origin:top');
-    } else if (tema === 'dunya') {
-      ekle('', 'gok');
-      ekle(izgara(arazi(120, 22, 21, { en: 0.4, boy: 0.95, ust: 'u', ikinci: 'u', benekOran: 0 }), { u: '#1f5b4a', a: '#1f5b4a', b: '#1f5b4a' }, 7, 'preserveAspectRatio="none"'), 'arazi tepe-arka');
-      const on = arazi(150, 14, 4, { en: 0.3, boy: 0.8 });
-      ekle(izgara(on, { u: '#5fbf4a', y: '#3e8e35', a: '#8b5a2b', b: '#6b4423' }, 6, 'preserveAspectRatio="none"'), 'arazi tepe-on');
-      [12, 26, 41, 58, 71, 88, 104, 119, 133].forEach((c, i) => ustune(on, c, -4, 6, ciz(i % 3 === 1 ? 'karahindiba' : i % 3 === 2 ? 'ot' : 'gelincik', 3), 'cicek-tepe', 'animation-delay:' + (-i * 0.4) + 's'));
-      ekle(ciz('agac', 6), 'agac', 'left:7%;');
-      ekle(ciz('agacKucuk', 6), 'agac', 'left:20%;transform:scale(.8);transform-origin:bottom');
-      ekle(ciz('agac', 6), 'agac', 'right:8%;transform:scale(.9);transform-origin:bottom');
-      ekle(ciz('ari', 3), 'ari');
-      ekle('<span class="kus" style="--g:0s">' + ciz('kusA', 3) + ciz('kusB', 3) + '</span><span class="kus" style="--g:-.2s;margin:8px 0 0 18px">' + ciz('kusA', 3) + ciz('kusB', 3) + '</span><span class="kus" style="--g:-.35s;margin:-4px 0 0 34px">' + ciz('kusA', 3) + ciz('kusB', 3) + '</span>', 'kuslar');
-    } else if (tema === 'siyah') {
+    // Eski End / Nether / Dünya sahneleri temalarla birlikte kalktı
+    if (tema === 'siyah') {
       ekle('<span class="ay-isik"></span>' + ciz('ay', 5), 'ay');
       ekle(izgara(arazi(130, 18, 31, { en: 0.25, boy: 0.9, ust: 'u', ikinci: 'a', benekOran: 0 }), { u: '#1c1c1f', a: '#121214' }, 7, 'preserveAspectRatio="none"'), 'arazi dag');
       for (let i = 0; i < 14; i++) ekle('', 'yildiz-gece', 'left:' + (r() * 96 + 2) + '%;top:' + (r() * 55 + 3) + '%;--gecikme:' + (-r() * 4) + 's;--sure:' + (2.5 + r() * 3) + 's');

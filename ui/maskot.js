@@ -3,9 +3,9 @@
    Her temanın sol üstte, logo satırında duran küçük piksel bir yaratığı var. Boşta kendi
    halinde kıpırdar; üstüne gelince (ya da tıklayınca) kendine özgü bir şey yapıp satırın
    öbür ucuna geçer:
-     End      Enderman  mor parçacıklarla ışınlanır
-     Nether   Ghast     kızıp ateş topu atar, sonra öbür tarafa süzülür
-     Dünya    Creeper   tıslar, şişip "puf" olur, öbür tarafta yeniden düşer
+     Gece     Enderman  mor parçacıklarla ışınlanır
+     Sinema   Ghast     kızıp ateş topu atar, sonra öbür tarafa süzülür
+     Cam      Creeper   tıslar, şişip "puf" olur, öbür tarafta yeniden düşer
      Siyah    Yarasa    tavanda uyur; uyanıp kanat çırparak öbür tarafa uçar
      Gri      Kedi      çömelip öbür tarafa zıplar
    Performans temasında, hafif modda ve Ayarlar'da kapatılınca maskot yok.
@@ -93,23 +93,6 @@
     kalp: { w: 5, h: 4, olcek: 1.6, palet: { p: '#f472b6', P: '#fbcfe8' }, parcalar: { k: ['.p.p.', 'pPppp', '.ppp.', '..p..'] } },
     zz: { w: 4, h: 4, olcek: 1.5, palet: { z: '#e4e4e7' }, parcalar: { z: ['zzzz', '..z.', '.z..', 'zzzz'] } },
     gozyasi: { w: 1, h: 2, olcek: 1.6, palet: { d: '#bae6fd', D: '#7dd3fc' }, parcalar: { d: ['d', 'D'] } },
-    adaBuyuk: {
-      w: 26, h: 22, olcek: 3,
-      palet: { E: '#e8e4a9', e: '#cfca8e', d: '#b3ad74', D: '#7f7a4f', o: '#1b1426', O: '#2e2342', c: '#a855f7', C: '#d8b4fe', x: '#f5d0fe', X: '#ffffff' },
-      parcalar: {
-        sutun: { x: 18, y: 6, s: ['oOo', 'ooO', 'oOo', 'ooo', 'Ooo', 'oOo'] },
-        ada: { x: 0, y: 12, s: [
-          '...EEEEEEEEEEEEEEEEEEE....', '.EEEEeEEEEEEEEEEEeEEEEEE..', 'EEEEEEEEEEEeEEEEEEEEEEEEE.', '.dEEdEEEEEEEEEEdEEEEEEdEd.',
-          '..ddddEdddddddddddddEddd..', '...dDdddddddDddddddDdd....', '.....DDdDDDDDDDDDdDD......', '......DDDDDDDDDDDD........',
-          '........DDDDDDDD..........', '..........DDDD............'] },
-        kristal: { x: 17, y: 0, s: ['.cCc.', 'cCxCc', 'CxXxC', 'cCxCc', '.cCc.'] },
-      },
-    },
-    adaKucuk: {
-      w: 14, h: 7, olcek: 3,
-      palet: { E: '#e8e4a9', e: '#cfca8e', d: '#b3ad74', D: '#7f7a4f' },
-      parcalar: { ada: ['..EEEEEEEEEE..', 'EEEEeEEEEEEEE.', '.dEEEEEEEEdEd.', '..dddDdddddd..', '...DDDDDDDD...', '.....DDDD.....', '......DD......'] },
-    },
     ates: {
       w: 5, h: 5, olcek: 1.8,
       palet: { y: '#fde047', Y: '#fffbe0', o: '#f97316', r: '#c2410c' },
@@ -117,7 +100,8 @@
     },
   };
 
-  const TEMA_MASKOT = { end: 'enderman', nether: 'ghast', dunya: 'creeper', siyah: 'yarasa', gri: 'kedi' };
+  // Eski End / Nether / Dünya temalarının karakterleri manzara temalarına taşındı
+  const TEMA_MASKOT = { gece: 'enderman', sinema: 'ghast', cam: 'creeper', siyah: 'yarasa', gri: 'kedi' };
   const MASKOT_AD = { enderman: 'Enderman', ghast: 'Ghast', creeper: 'Creeper', yarasa: 'Yarasa', kedi: 'Kedi' };
 
   /** Izgarayı SVG'ye çevirir. Aynı renkteki yan yana pikseller tek dikdörtgen olur.
@@ -505,37 +489,6 @@
     if (Math.random() < 0.6) for (let i = 0; i < 2; i++) { suzulen(alan, 'kalp', k2.x + b.w / 2 + rast(-6, 2), k2.y - 2, rast(-6, 6), -18, 1300); await bekle(220); }
   }
 
-  /* ---------- Sahne süsleri (ana sayfadaki büyük alan) ---------- */
-  function bulutSvg() {
-    return '<svg viewBox="0 0 16 5" style="width:96px;height:30px;stroke:none;fill:#fff" shape-rendering="crispEdges">'
-      + '<rect x="3" y="0" width="6" height="1"/><rect x="1" y="1" width="12" height="2"/><rect x="0" y="3" width="16" height="2"/></svg>';
-  }
-  function sahneSus(tema) {
-    const d = document.querySelector('.sahne-dekor');
-    if (!d) return;
-    d.querySelectorAll('.tema-sus').forEach((x) => x.remove());
-    const ekle = (html, sinif, stil) => {
-      const e = document.createElement('div');
-      e.className = 'tema-sus ' + sinif;
-      e.innerHTML = html;
-      if (stil) e.style.cssText = stil;
-      d.append(e);
-    };
-    if (tema === 'end') {
-      ekle(svgYap('adaBuyuk'), 'ada', 'left:6%;top:24%;--gecikme:0s');
-      ekle(svgYap('adaKucuk'), 'ada', 'right:10%;top:20%;--gecikme:-3s;opacity:.3');
-      ekle(svgYap('adaKucuk', 2), 'ada', 'right:25%;top:47%;--gecikme:-5s;opacity:.2');
-      for (let i = 0; i < 7; i++) ekle('', 'yildiz', `left:${rast(4, 96)}%;top:${rast(4, 60)}%;--gecikme:${-rast(0, 4)}s;--sure:${rast(2.5, 5)}s`);
-    } else if (tema === 'dunya') {
-      ekle(bulutSvg(), 'bulut', 'top:9%;--sure:95s;--gecikme:-20s');
-      ekle(bulutSvg(), 'bulut', 'top:20%;--sure:120s;--gecikme:-75s;transform:scale(.7)');
-      ekle(bulutSvg(), 'bulut', 'top:5%;--sure:140s;--gecikme:-110s;transform:scale(.55)');
-      ekle('', 'gunes');
-    } else if (tema === 'nether') {
-      for (let i = 0; i < 9; i++) ekle('', 'kul', `left:${rast(3, 97)}%;--gecikme:${-rast(0, 12)}s;--sure:${rast(9, 15)}s`);
-    }
-  }
-
   window.kczMaskot = {
     yerler: () => yerler(),
     /** Boştaki davranışlardan birini hemen yap (deneme/önizleme için) */
@@ -544,7 +497,6 @@
     uygula(tema, acik, hafif) {
       const yeni = acik && !hafif ? TEMA_MASKOT[tema] || null : null;
       if (yeni !== tur || !alan) kur(yeni);
-      sahneSus(hafif ? null : tema);
       if (window.kczTemaSus) window.kczTemaSus.uygula(tema, hafif);
       requestAnimationFrame(yerlestir);
     },

@@ -39,7 +39,7 @@ pub async fn manifest() -> Value {
 }
 
 pub fn surum_klasoru(id: &str) -> PathBuf {
-    oyun_klasoru().join("versions").join(id)
+    kurulum_klasoru().join("versions").join(id)
 }
 
 pub fn gecerli(id: &str) -> bool {
@@ -89,7 +89,7 @@ pub fn sil(id: &str) -> Sonuc<()> {
     }
     let _ = std::fs::remove_dir_all(surum_klasoru(id));
     // Bu sürüme ait Fabric/Quilt profilleri de gitsin (kütüphaneler ve dünyalar kalır)
-    if let Ok(d) = std::fs::read_dir(oyun_klasoru().join("versions")) {
+    if let Ok(d) = std::fs::read_dir(kurulum_klasoru().join("versions")) {
         for e in d.flatten() {
             let ad = e.file_name().to_string_lossy().to_string();
             if (ad.starts_with("fabric-loader-") || ad.starts_with("quilt-loader-")) && ad.ends_with(&format!("-{id}")) {
@@ -149,7 +149,7 @@ pub struct Is {
 
 /// Kütüphane listesindeki (Mojang biçimi ya da Fabric'in maven biçimi) dosyaları iş listesine ekler
 pub fn kutuphane_isleri(json: &Value, isler: &mut Vec<Is>) {
-    let kutuphane = oyun_klasoru().join("libraries");
+    let kutuphane = kurulum_klasoru().join("libraries");
     for l in json["libraries"].as_array().cloned().unwrap_or_default() {
         if !kural_uygun(l.get("rules"), &ozellik_yok) {
             continue;
@@ -270,7 +270,7 @@ pub async fn yukle(id: &str) -> Sonuc<Value> {
         return Err(format!("{id} sürümü bulunamadı. İnternet bağlantını kontrol et."));
     };
 
-    let kok = oyun_klasoru();
+    let kok = kurulum_klasoru();
     let mut isler = vec![];
     // Oyunun kendisi
     if let Some(c) = json["downloads"].get("client") {

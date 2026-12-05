@@ -418,15 +418,12 @@ public class KczEkrani extends KczEkranTabani {
 
 	private static String temaAdi(String t) {
 		return switch (t == null ? "" : t) {
-			case "end" -> Dil.t("End teması");
-			case "nether" -> Dil.t("Nether teması");
-			case "dunya" -> Dil.t("Dünya teması");
 			case "siyah" -> Dil.t("Siyah tema");
 			case "performans" -> Dil.t("Performans teması");
 			case "sade" -> Dil.t("Sade tema");
-			case "cam" -> Dil.t("Cam teması");
-			case "sinema" -> Dil.t("Sinema teması");
-			case "gece" -> Dil.t("Gece teması");
+			case "cam", "dunya" -> Dil.t("Cam teması");
+			case "sinema", "nether" -> Dil.t("Sinema teması");
+			case "gece", "end" -> Dil.t("Gece teması");
 			default -> Dil.t("Gri tema");
 		};
 	}
@@ -436,12 +433,13 @@ public class KczEkrani extends KczEkranTabani {
 		return (float) (v - Math.floor(v));
 	}
 
-	/** Maskotun durduğu küçük blok şeridi (launcher'daki gibi): End taşı, netherrack, çimen, taş. Yüksekliğini döndürür. */
+	/** Maskotun durduğu küçük blok şeridi (launcher'daki gibi): Gece End taşı, Sinema netherrack, Cam çimen, Gri taş. Yüksekliğini döndürür. */
 	private int seritCiz(Ciz g, String tema, int x0, int x1, int zeminY) {
-		int[] p = switch (tema == null ? "" : tema) {
-			case "end" -> new int[] { 0xE8E4A9, 0xCFCA8E, 0xA8A36F, 0x8F8A5C };
-			case "nether" -> new int[] { 0xB91C1C, 0x7F1D1D, 0x5B1414, 0x3F0D0D };
-			case "dunya" -> new int[] { 0x5FBF4A, 0x3E8E35, 0x8B5A2B, 0x6B4423 };
+		tema = yeniTema(tema);
+		int[] p = switch (tema) {
+			case "gece" -> new int[] { 0xE8E4A9, 0xCFCA8E, 0xA8A36F, 0x8F8A5C };
+			case "sinema" -> new int[] { 0xB91C1C, 0x7F1D1D, 0x5B1414, 0x3F0D0D };
+			case "cam" -> new int[] { 0x5FBF4A, 0x3E8E35, 0x8B5A2B, 0x6B4423 };
 			case "gri" -> new int[] { 0x8A8A92, 0x6B6B73, 0x5A5A62, 0x46464D };
 			default -> null;
 		};
@@ -451,7 +449,7 @@ public class KczEkrani extends KczEkranTabani {
 			float kenar = Math.min(1, Math.min(x - x0, x1 - 1 - x) / 8f);
 			for (int r = 0; r < h; r++) {
 				float z = sabitRastgele(x * 4 + r, 5);
-				int renk = r == 0 ? (tema.equals("dunya") && z < 0.18f ? p[1] : p[0])
+				int renk = r == 0 ? (tema.equals("cam") && z < 0.18f ? p[1] : p[0])
 						: r == 1 ? (z < 0.15f ? p[2] : p[1]) : (z < 0.22f ? p[3] : p[2]);
 				if (tema.equals("gri") && r > 0 && (x + (r == 1 ? 0 : 3)) % 6 == 0) renk = p[3];
 				g.fill(x, zeminY - h + r, x + 1, zeminY - h + r + 1, alfa(renk, kenar));
@@ -461,11 +459,21 @@ public class KczEkrani extends KczEkranTabani {
 		return h;
 	}
 
-	/** Temaya göre panelin zemininde hafif süs: End yıldızları, Nether korları, Dünya bulutları */
+	/** Eski launcher sürümünden kalan tema adını yenisine çevirir (End → Gece, Nether → Sinema, Dünya → Cam) */
+	private static String yeniTema(String t) {
+		return switch (t == null ? "" : t) {
+			case "end" -> "gece";
+			case "nether" -> "sinema";
+			case "dunya" -> "cam";
+			default -> t == null ? "" : t;
+		};
+	}
+
+	/** Temaya göre panelin zemininde hafif süs: Gece yıldızları, Sinema korları, Cam bulutları */
 	private void temaSusu(Ciz g, String tema, long simdi) {
 		if (tema == null) return;
-		switch (tema) {
-			case "end" -> {
+		switch (yeniTema(tema)) {
+			case "gece" -> {
 				for (int i = 0; i < 22; i++) {
 					int x = px + 4 + (int) (sabitRastgele(i, 1) * (pw - 8));
 					int y = py + 3 + (int) (sabitRastgele(i, 2) * (ph - 6));
@@ -473,7 +481,7 @@ public class KczEkrani extends KczEkranTabani {
 					g.fill(x, y, x + 1, y + 1, alfa(i % 3 == 0 ? 0xD8B4FE : 0xF5E9FF, 0.12f + 0.55f * p));
 				}
 			}
-			case "nether" -> {
+			case "sinema" -> {
 				for (int i = 0; i < 12; i++) {
 					long sure = 7000 + i * 530L;
 					float k = ((simdi + i * 1730L) % sure) / (float) sure;
@@ -483,7 +491,7 @@ public class KczEkrani extends KczEkranTabani {
 					g.fill(x, y, x + 1, y + 1, alfa(i % 2 == 0 ? 0xFB923C : 0xFDBA74, 0.6f * a));
 				}
 			}
-			case "dunya" -> {
+			case "cam" -> {
 				g.enableScissor(px + 1, py + 1, px + pw - 1, py + BASLIK_H);
 				for (int i = 0; i < 3; i++) {
 					long sure = 60000 + i * 23000L;

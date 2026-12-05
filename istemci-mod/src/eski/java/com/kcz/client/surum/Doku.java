@@ -14,7 +14,7 @@ public final class Doku {
 		this.id = ResourceLocation.tryBuild("kcz-client", yol);
 	}
 
-	ResourceLocation id() {
+	public ResourceLocation id() {
 		return id;
 	}
 
