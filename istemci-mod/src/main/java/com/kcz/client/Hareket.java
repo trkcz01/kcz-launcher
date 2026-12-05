@@ -1,5 +1,6 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -25,7 +26,7 @@ public final class Hareket {
 		}
 		if (!a.surekliKos) return;
 		LocalPlayer p = mc.player;
-		if (p == null || mc.gui.screen() != null) return;
+		if (p == null || Uyum.ekran() != null) return;
 		boolean ileri = mc.options.keyUp.isDown();
 		if (ileri && !p.isSprinting() && !p.isShiftKeyDown() && !p.isUsingItem()
 				&& (p.getAbilities().mayfly || p.getFoodData().getFoodLevel() > 6)

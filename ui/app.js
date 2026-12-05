@@ -3432,6 +3432,11 @@ function oyunAcilincaDoldur() {
   $('oyunAcilincaSec').value = v;
   yaz('oyunAcilincaAciklama', OYUN_ACILINCA_YAZI[v]);
 }
+// Oyunun içinden (KCZ Menü > Performans) değiştirilince seçim burada da güncellensin
+api.ayarlarYenileDinle(async () => {
+  ayarlar = await api.ayarlariGetir();
+  oyunAcilincaDoldur();
+});
 $('oyunAcilincaSec').addEventListener('change', async (e) => {
   const v = e.target.value;
   ayarlar = await api.ayarlariKaydet({ launcherUyusun: v === 'kapat', oyunAcilincaGizle: v === 'kucult' });

@@ -1,11 +1,13 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Uyum;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -14,7 +16,7 @@ import net.minecraft.network.chat.Component;
  * KCZ Menü > Düşük sistem / Güçlü sistem > ⋮ : ayrıntılar.
  * Her özellik tek tek açılıp kapanır; altta son 2 dakikanın FPS grafiği var.
  */
-public class SistemEkrani extends Screen {
+public class SistemEkrani extends KczEkranTabani {
 	private final Screen onceki;
 	private final boolean dusuk;
 
@@ -122,12 +124,12 @@ public class SistemEkrani extends Screen {
 	@Override
 	public void onClose() {
 		Ayar.kaydet();
-		this.minecraft.gui.setScreen(this.onceki);
+		Uyum.ekranAc(this.onceki);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-		super.extractRenderState(g, mx, my, delta);
+	protected void ciz(Ciz g, int mx, int my, float delta) {
+		super.ciz(g, mx, my, delta);
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
 		int zemin2 = Ayar.renk(a.tema.zemin2, 0xFF, 0xFF0D0D10);
@@ -175,7 +177,7 @@ public class SistemEkrani extends Screen {
 	}
 
 	/** Son 2 dakikanın FPS'i: çubuklar. Takılma olan saniyeler (100 ms'den uzun kare) kırmızı. */
-	private void grafik(GuiGraphicsExtractor g, int vurgu, int kart, int yazi, int soluk) {
+	private void grafik(Ciz g, int vurgu, int kart, int yazi, int soluk) {
 		int gx = solX, gy = grafikY(), gw = pw - PAD * 2;
 		int n = Hud.gecmisSayisi;
 		int enCok = 30;

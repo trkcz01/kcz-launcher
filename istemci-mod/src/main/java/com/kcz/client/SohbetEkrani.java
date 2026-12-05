@@ -1,13 +1,16 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Tus;
+import com.kcz.client.surum.Fare;
+import com.kcz.client.surum.Uyum;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -15,7 +18,7 @@ import net.minecraft.util.FormattedCharSequence;
  * Oyun içinde arkadaşla özel sohbet. Mesajlar launcher üzerinden gider; arkadaş başka
  * sunucuda ya da oyunda olmasa da ulaşır (launcher'da da görür).
  */
-public class SohbetEkrani extends Screen {
+public class SohbetEkrani extends KczEkranTabani {
 	private final Screen onceki;
 	private Arkadaslar.Arkadas kim;
 	private EditBox kutu;
@@ -49,7 +52,7 @@ public class SohbetEkrani extends Screen {
 		// Son ekran görüntüsünü bu arkadaşa gönder
 		foto = addRenderableWidget(Button.builder(Component.literal("▣"), b -> {
 			if (Foto.sonDosya() == null) Arkadaslar.bildir(this.minecraft, Dil.t("Önce fotoğraf çek"), Dil.t("Oyunda F2'ye bas, sonra buradan gönder."));
-			else this.minecraft.gui.setScreen(new FotoPaylasEkrani(this, Foto.sonDosya(), Foto.sonKonum()));
+			else Uyum.ekranAc(new FotoPaylasEkrani(this, Foto.sonDosya(), Foto.sonKonum()));
 		}).bounds(px + 9, py + ph - 29, 20, 20).build());
 		foto.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Dil.t("Son ekran görüntüsünü gönder (konumuyla)"))));
 		geri = addRenderableWidget(Button.builder(Component.literal("‹"), b -> onClose())
@@ -73,27 +76,27 @@ public class SohbetEkrani extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent e) {
+	protected boolean tusBas(Tus e) {
 		if (e.isConfirmation() && kutu.isFocused()) {
 			gonder();
 			return true;
 		}
-		return super.keyPressed(e);
+		return super.tusBas(e);
 	}
 
 	@Override
-	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean cift) {
+	protected boolean tikla(Fare e, boolean cift) {
 		for (long[] a : fotoAlanlari) {
 			if (e.x() >= a[0] && e.x() < a[0] + a[2] && e.y() >= a[1] && e.y() < a[1] + a[3]) {
-				this.minecraft.gui.setScreen(new FotoEkrani(this, a[4], kim.ad()));
+				Uyum.ekranAc(new FotoEkrani(this, a[4], kim.ad()));
 				return true;
 			}
 		}
-		return super.mouseClicked(e, cift);
+		return super.tikla(e, cift);
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double yatay, double dikey) {
+	protected boolean tekerlek(double x, double y, double yatay, double dikey) {
 		kaydir = Math.max(0, kaydir + (int) (dikey * 20));
 		return true;
 	}
@@ -111,7 +114,7 @@ public class SohbetEkrani extends Screen {
 	@Override
 	public void onClose() {
 		Arkadaslar.acikSohbet = null;
-		this.minecraft.gui.setScreen(onceki);
+		Uyum.ekranAc(onceki);
 	}
 
 	@Override
@@ -125,7 +128,7 @@ public class SohbetEkrani extends Screen {
 		return false;
 	}
 
-	private static void kutuCiz(GuiGraphicsExtractor g, int x, int y, int w, int h, int renk) {
+	private static void kutuCiz(Ciz g, int x, int y, int w, int h, int renk) {
 		if (w < 3 || h < 3) {
 			g.fill(x, y, x + w, y + h, renk);
 			return;
@@ -136,7 +139,7 @@ public class SohbetEkrani extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float d) {
+	protected void arkaplan(Ciz g, int mx, int my, float d) {
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
@@ -182,7 +185,7 @@ public class SohbetEkrani extends Screen {
 			boolean gidiyor = (boolean) balonlar.get(i)[2];
 			long fid = (long) balonlar.get(i)[3];
 			int zeminRenk = ben ? (gidiyor ? (vurgu & 0x00FFFFFF) | 0x88000000 : vurgu) : Ayar.ac(zemin, 0.10f);
-			Foto.Doku dk = fid > 0 ? Foto.doku(Foto.png(fid)) : null;
+			Foto.Resim dk = fid > 0 ? Foto.doku(Foto.png(fid)) : null;
 			if (dk != null) {
 				// Fotoğraf balonu: küçük resim, altında not; tıklayınca büyür
 				Foto.Bilgi fb = Foto.bilgi(fid);
@@ -214,10 +217,10 @@ public class SohbetEkrani extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
+	protected void ciz(Ciz g, int mx, int my, float d) {
 		katil.visible = kim.oyunda() && kim.sunucu() != null && !kim.sunucu().isEmpty()
 				&& !kim.sunucu().equalsIgnoreCase(Arkadaslar.sunucu(this.minecraft));
 		gonder.active = !kutu.getValue().isBlank() && Arkadaslar.bagli();
-		super.extractRenderState(g, mx, my, d);
+		super.ciz(g, mx, my, d);
 	}
 }

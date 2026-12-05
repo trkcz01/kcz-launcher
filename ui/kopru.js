@@ -129,6 +129,7 @@
     modpaketKur: (proje) => cagir('modpaket_kur', { proje: String(proje || '') }),
     modpaketSil: (id) => cagir('modpaket_sil', { id: String(id || '') }),
     modpaketIlerlemeDinle: (f) => dinle('modpaket-ilerleme', f),
+    ayarlarYenileDinle: (f) => dinle('ayarlar-yenile', f),
     configListe: () => cagir('config_liste'),
     configOku: (yol) => cagir('config_oku', { yol: String(yol || '') }),
     configYaz: (yol, metin) => cagir('config_yaz', { yol: String(yol || ''), metin: String(metin || '') }),

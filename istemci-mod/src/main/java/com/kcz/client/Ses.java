@@ -13,9 +13,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.player.AbstractClientPlayer;
 
 /**
@@ -120,7 +119,7 @@ public final class Ses {
 	}
 
 	/** Sol altta küçük ses göstergesi: konuşuyor musun, kimler konuşuyor */
-	public static void ciz(GuiGraphicsExtractor g, DeltaTracker d) {
+	public static void ciz(Ciz g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!Ayar.get().yakinSes || mc.player == null) return;
 		var font = mc.font;

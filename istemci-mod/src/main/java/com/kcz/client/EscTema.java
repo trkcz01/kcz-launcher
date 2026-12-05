@@ -1,27 +1,28 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import com.kcz.client.surum.KczWidgetTabani;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
 /**
- * Launcher'da Cam, Sinema ya da Gece teması seçiliyse Esc menüsü: solda sade bir panel.
+ * KCZ Esc menüsü: solda sade bir panel (her temada; renkler launcher temasından). Esc kamerası açıksa
+ * karakter sağda görünür. Başlıklar Exo 2, düğmeler Montserrat (assets/kcz-client/font/esc_*.json).
  * Oyunun kendi düğmeleri yerinde kalır (tıklama, klavye, ipuçları onlarla çalışır), sadece panele dizilir
  * ve görünmez yapılır; görünüşü en üstteki Cizici çizer (KczEkrani ile aynı yöntem).
  */
@@ -30,11 +31,21 @@ final class EscTema {
 	}
 
 	static boolean aktif() {
-		String t = Ayar.get().tema.ad;
-		return "cam".equals(t) || "sinema".equals(t) || "gece".equals(t);
+		return Ayar.get().escTasarim;
 	}
 
-	private enum Tur { DON, KCZ, ARKADAS, AYAR, BASARIM, ISTATISTIK, DUNYA, EKSTRA, CIP, HESAP, KES }
+	/** Yazı tipleri (Exo 2 başlık, Montserrat yazı / ince): assets/kcz-client/font/<ad>.json */
+	private static final String BASLIK = "esc_baslik";
+	private static final String YAZI = "esc_yazi";
+	private static final String INCE = "esc_ince";
+
+	/** Yazı tipi açıksa yazıyı o yazı tipiyle, değilse oyunun yazısıyla */
+	static Component yz(String s, String f) {
+		Component c = Component.literal(s == null ? "" : s);
+		return Ayar.get().yaziTipi ? Uyum.yaziTipi(c.copy(), f) : c;
+	}
+
+	private enum Tur { DON, KCZ, ARKADAS, LAUNCHER, AYAR, BASARIM, ISTATISTIK, DUNYA, EKSTRA, CIP, HESAP, KES }
 
 	private static final class Satir {
 		final AbstractWidget w;
@@ -58,8 +69,20 @@ final class EscTema {
 		return switch (t) {
 			case "sinema" -> new Stil(0, 0, 0xFFFFF7ED, 0xFFD9BBA6, 0x1FFF7A1A, 0xFFFF7A1A, 0xFFFF7A1A, 0xFFFF9A4D, 0xFF1A0D05, 0xFF241430, 0xD80A0614);
 			case "gece" -> new Stil(0xD80C0C30, 0x55C4B5FD, 0xFFEEF2FF, 0xFFA5B4FC, 0x3A7C3AED, 0xFF06B6D4, 0xFF7C3AED, 0xFFDB2777, 0xFFFFFFFF, 0xFF17174A, 0xA004061A);
-			default -> new Stil(0xC4141A24, 0x40FFFFFF, 0xFFF8FAFC, 0xFFA9B6C8, 0x22FFFFFF, 0xFFF7797D, 0xFFFBD786, 0xFFC6FFDD, 0xFF0B0A10, 0xFF1E2532, 0x96060810);
+			case "cam" -> new Stil(0xC4141A24, 0x40FFFFFF, 0xFFF8FAFC, 0xFFA9B6C8, 0x22FFFFFF, 0xFFF7797D, 0xFFFBD786, 0xFFC6FFDD, 0xFF0B0A10, 0xFF1E2532, 0x96060810);
+			default -> temadan();
 		};
+	}
+
+	/** Diğer temalar (gri, siyah, end, nether, dünya, performans, sade): launcher'ın tema renklerinden */
+	private static Stil temadan() {
+		Ayar.Tema m = Ayar.get().tema;
+		int zemin = Ayar.renk(m.zemin, 0xFF, 0xFF232328);
+		int zemin2 = Ayar.renk(m.zemin2, 0xFF, 0xFF0D0D10);
+		int vurgu = Ayar.renk(m.vurgu, 0xFF, 0xFFA1A1AA);
+		int panel = alfa(karistir(zemin, zemin2, 0.55f), 0.88f);
+		return new Stil(panel, 0x30FFFFFF, 0xFFF8FAFC, 0xFFA9B6C8, 0x22FFFFFF, vurgu, Ayar.ac(vurgu, 0.18f), Ayar.ac(vurgu, 0.36f),
+				Ayar.ustYazi(vurgu), alfa(Ayar.ac(zemin, 0.07f), 0.95f), 0x96060810);
 	}
 
 	// 7x7 simgeler ('o' dolu)
@@ -74,6 +97,8 @@ final class EscTema {
 	private static final String[] I_BAYRAK = { "oooooo.", "oooooo.", "oooooo.", "o......", "o......", "o......", "o......" };
 	private static final String[] I_HESAP = { "..ooo..", "..ooo..", "..ooo..", ".......", ".ooooo.", "ooooooo", "ooooooo" };
 	private static final String[] I_KES = { "oooo...", "o..o...", "o..o.o.", "o..oooo", "o..o.o.", "o..o...", "oooo..." };
+	/** Pencere: launcher'ı aç */
+	private static final String[] I_LAUNCHER = { "ooooooo", "ooooooo", "o.....o", "o.....o", "o.....o", "o.....o", "ooooooo" };
 
 	private static String anahtar(Component c) {
 		return c != null && c.getContents() instanceof TranslatableContents t ? t.getKey() : null;
@@ -81,8 +106,9 @@ final class EscTema {
 
 	/** PauseScreen.init'ten sonra: düğmeleri panele diz, kendi düğmelerimizi ekle, en üste çiziciyi koy */
 	static boolean kur(Minecraft mc, PauseScreen ekran, int gen, int yuk) {
-		List<AbstractWidget> ws = Screens.getWidgets(ekran);
-		String kes1 = anahtar(CommonComponents.disconnectButtonLabel(true)), kes2 = anahtar(CommonComponents.disconnectButtonLabel(false));
+		List<AbstractWidget> ws = Uyum.ekranParcalari(ekran);
+		String[] cikis = Uyum.cikisAnahtarlari();
+		String kes1 = cikis[0], kes2 = cikis[1];
 		Satir don = null, kes = null, basarim = null, istat = null, ayar = null;
 		List<Satir> dunya = new ArrayList<>(), ekstra = new ArrayList<>(), cipler = new ArrayList<>();
 		List<AbstractWidget> gizle = new ArrayList<>();
@@ -112,7 +138,7 @@ final class EscTema {
 				dunya.add(new Satir(w, Tur.DUNYA, Dil.t("LAN'a aç"), I_DUNYA));
 			} else if (k != null && (k.equals(kes1) || k.equals(kes2))) {
 				kes = new Satir(w, Tur.KES, yazi, I_KES);
-			} else if (w instanceof SpriteIconButton) {
+			} else if (Uyum.simgeDugmesi(w)) {
 				// Oyuncu bildir, Minecraft arkadaşları vb.: küçük simge düğmesi (ipucu yazısı oyunun kendisi)
 				cipler.add(new Satir(w, Tur.CIP, "", "menu.playerReporting".equals(k) ? I_BAYRAK : I_ARKADAS));
 			} else {
@@ -124,20 +150,28 @@ final class EscTema {
 		for (AbstractWidget w : gizle) w.visible = false;
 
 		// Bizim düğmeler (yazısız; görünüşü çizici verir)
-		Satir kcz = new Satir(Button.builder(Component.empty(), b -> mc.gui.setScreen(KczEkrani.sekmeyle(ekran, false))).build(),
+		Satir kcz = new Satir(Button.builder(Component.empty(), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, false))).build(),
 				Tur.KCZ, Dil.t("KCZ Menü"), I_KCZ);
-		Satir ark = new Satir(Button.builder(Component.empty(), b -> mc.gui.setScreen(KczEkrani.sekmeyle(ekran, true))).build(),
+		Satir ark = new Satir(Button.builder(Component.empty(), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, true))).build(),
 				Tur.ARKADAS, Dil.t("Arkadaşlar"), I_ARKADAS);
-		Satir hesap = new Satir(Button.builder(Component.empty(), b -> mc.gui.setScreen(new HesapEkrani(ekran))).build(),
+		Satir hesap = new Satir(Button.builder(Component.empty(), b -> Uyum.ekranAc(new HesapEkrani(ekran))).build(),
 				Tur.HESAP, mc.getUser().getName(), I_HESAP);
+		// Launcher'ı aç (uyuyorsa uyanır): oyundayken galeriye, arkadaşlara bakmak için
+		Satir launcher = new Satir(Button.builder(Component.empty(), b -> {
+			com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+			o.addProperty("tur", "launcher_ac");
+			if (Arkadaslar.istekBirak(mc, o)) Arkadaslar.bildir(mc, "KCZ", Dil.t("Launcher açılıyor…"));
+		}).build(), Tur.LAUNCHER, Dil.t("Launcher'ı aç"), I_LAUNCHER);
 		ws.add(kcz.w);
 		ws.add(ark.w);
+		ws.add(launcher.w);
 		ws.add(hesap.w);
 
-		// Sıra: Oyuna dön | KCZ Menü, Arkadaşlar, Ayarlar, Başarımlar+İstatistik, dünya, ekstra | hesap + simgeler | çıkış
+		// Sıra: Oyuna dön | KCZ Menü, Arkadaşlar, Launcher, Ayarlar, Başarımlar+İstatistik, dünya, ekstra | hesap + simgeler | çıkış
 		List<Satir> liste = new ArrayList<>();
 		liste.add(kcz);
 		liste.add(ark);
+		liste.add(launcher);
 		if (ayar != null) liste.add(ayar);
 		liste.addAll(dunya);
 		liste.addAll(ekstra);
@@ -145,20 +179,20 @@ final class EscTema {
 
 		String t = Ayar.get().tema.ad;
 		boolean sinema = "sinema".equals(t);
-		int pad = 10, bas = sinema ? 42 : 34, buyuk = 22, ara = 2, satirH = 18;
+		int pad = 11, bas = sinema ? 50 : 40, buyuk = 24, ara = 3, satirH = 19;
 		int satirSayisi = liste.size() + (ciftSatir ? 1 : 0);
-		java.util.function.IntUnaryOperator toplam = h -> pad + bas + buyuk + 6 + satirSayisi * (h + ara) + 6 + h + ara + h + pad;
+		java.util.function.IntUnaryOperator toplam = h -> pad + bas + buyuk + 7 + satirSayisi * (h + ara) + 7 + h + ara + h + pad;
 		while (toplam.applyAsInt(satirH) > yuk - 10 && satirH > 14) satirH--;
 		int ph = toplam.applyAsInt(satirH);
-		int pw = Math.max(160, Math.min(214, (int) (gen * 0.34f)));
+		int pw = Math.max(166, Math.min(222, (int) (gen * 0.34f)));
 		pw = Math.min(pw, gen - 20);
-		int px = sinema ? 22 : 14;
+		int px = sinema ? 22 : 16;
 		int py = Math.max(4, (yuk - ph) / 2);
 		if (sinema) py = Math.max(20, py); // üstte sinema şeridi
 
 		int x = px + pad, w = pw - pad * 2, y = py + pad + bas;
 		yerlestir(don.w, x, y, w, buyuk);
-		y += buyuk + 6;
+		y += buyuk + 7;
 		for (Satir s : liste) {
 			yerlestir(s.w, x, y, w, satirH);
 			y += satirH + ara;
@@ -173,7 +207,7 @@ final class EscTema {
 			}
 			y += satirH + ara;
 		}
-		y += 6 - ara;
+		y += 7 - ara;
 		// Alt sıra: hesap (kalan genişlik) + simge düğmeleri
 		int cipW = satirH + 2;
 		int hesapW = Math.max(60, w - cipler.size() * (cipW + ara));
@@ -209,12 +243,11 @@ final class EscTema {
 	private static void yerlestir(AbstractWidget w, int x, int y, int gen, int yuk) {
 		w.setX(x);
 		w.setY(y);
-		w.setWidth(gen);
-		w.setHeight(yuk);
+		Uyum.boyutVer(w, gen, yuk);
 	}
 
 	/** En üstte duran, tıklanmayan çizim katmanı */
-	private static final class Cizici extends AbstractWidget {
+	private static final class Cizici extends KczWidgetTabani {
 		private final int px, py, pw, ph;
 		private final String tema;
 		private final Stil s;
@@ -222,7 +255,7 @@ final class EscTema {
 		private final long acilis = System.currentTimeMillis();
 
 		Cizici(int gen, int yuk, int px, int py, int pw, int ph, String tema, List<Satir> satirlar) {
-			super(0, 0, gen, yuk, Component.empty());
+			super(0, 0, gen, yuk);
 			this.px = px;
 			this.py = py;
 			this.pw = pw;
@@ -239,22 +272,18 @@ final class EscTema {
 		}
 
 		@Override
-		protected void updateWidgetNarration(NarrationElementOutput o) {
-		}
-
-		@Override
-		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+		protected void ciz(Ciz g, int mx, int my, float dt) {
 			Minecraft mc = Minecraft.getInstance();
 			Font font = mc.font;
 			long simdi = System.currentTimeMillis();
-			float gir = Math.min(1f, (simdi - acilis) / 220f);
+			float gir = Math.min(1f, (simdi - acilis) / 240f);
 			gir = 1 - (1 - gir) * (1 - gir) * (1 - gir);
-			int kay = (int) ((1 - gir) * -14);
+			int kay = (int) ((1 - gir) * -16);
 			int gen = this.getWidth(), yuk = this.getHeight();
 			boolean sinema = "sinema".equals(tema), gece = "gece".equals(tema);
 
-			// Sol kenardan sağa doğru kararma (panelin arkası okunaklı olsun)
-			int kararmaW = Math.min(gen, px + pw + 120);
+			// Sol kenardan sağa doğru kararma (panelin arkası okunaklı olsun, sağdaki karakter net kalsın)
+			int kararmaW = Math.min(gen, px + pw + 130);
 			for (int i = 0; i < kararmaW; i += 2) {
 				float t = i / (float) kararmaW;
 				float a = t < 0.45f ? 1f : 1f - (t - 0.45f) / 0.55f;
@@ -270,11 +299,12 @@ final class EscTema {
 			g.pose().pushMatrix();
 			g.pose().translate(kay, 0);
 
-			// Panel
+			// Panel: yumuşak gölge + zemin + ince kenar + üstte ışık çizgisi
 			if (!sinema) {
+				for (int i = 1; i <= 4; i++) kutu(g, px - i + 2, py - i + 4, pw + 2 * i - 4, ph + 2 * i - 4, alfa(0xFF000000, 0.07f));
 				kutu(g, px, py, pw, ph, s.panel);
 				cerceve(g, px, py, pw, ph, s.kenar);
-				g.fill(px + 2, py + 1, px + pw - 2, py + 2, 0x18FFFFFF);
+				g.fill(px + 3, py + 1, px + pw - 3, py + 2, 0x1CFFFFFF);
 			}
 			if (gece) {
 				// Neon kenar çizgisi: camgöbeği → mor → pembe
@@ -286,20 +316,25 @@ final class EscTema {
 			}
 
 			// Başlık
-			int bx = px + 10, by = py + 10;
+			int bx = px + 11, by = py + 11;
 			String sunucu = sunucuAdi(mc);
 			if (sinema) {
-				yazi(g, font, Dil.t("OYUN DURDURULDU"), bx, by, s.v1, 0.75f);
-				String buyukYazi = Dil.t("DURAKLATILDI");
-				float olcek = Math.min(2f, (pw - 20) / (float) Math.max(1, font.width(buyukYazi)));
-				yazi(g, font, buyukYazi, bx, by + 9, s.yazi, olcek);
-				yazi(g, font, kirp(font, sunucu, (int) ((pw - 20) / 0.75f)), bx, by + 11 + (int) (9 * olcek), s.soluk, 0.75f);
+				yazi(g, font, yz(Dil.t("OYUN DURDURULDU"), INCE), bx, by, s.v1, 1f);
+				Component buyuk = yz(Dil.t("DURAKLATILDI"), BASLIK);
+				float olcek = Math.min(1.5f, (pw - 22) / (float) Math.max(1, font.width(buyuk)));
+				// Başlık yazı tipinin harfleri satırın 4 piksel üstünden başlar
+				yazi(g, font, buyuk, bx, by + 12 + 4 * olcek, s.yazi, olcek);
+				yazi(g, font, yz(kirp(font, sunucu, pw - 22, INCE), INCE), bx, by + 14 + 16 * olcek, s.soluk, 1f);
 			} else {
 				// Logo: renk geçişli kare + K
-				yatay(g, bx, by, 14, 14, s.v1, s.v2, s.v3, true);
-				g.text(font, "K", bx + 4, by + 3, s.vurguYazi, false);
-				g.text(font, Dil.t("Oyun durduruldu"), bx + 20, by, s.yazi, false);
-				yazi(g, font, kirp(font, sunucu, (int) ((pw - 40) / 0.75f)), bx + 20, by + 10, s.soluk, 0.75f);
+				yatay(g, bx, by, 16, 16, s.v1, s.v2, s.v3, true);
+				Component k = yz("K", BASLIK);
+				float ko = Ayar.get().yaziTipi ? 0.75f : 1f;
+				yazi(g, font, k, bx + (16 - font.width(k) * ko) / 2f, by + (Ayar.get().yaziTipi ? 6.5f : 4f), s.vurguYazi, ko);
+				Component baslik = yz(Dil.t("Oyun durduruldu"), BASLIK);
+				float bo = Math.min(1f, (pw - 22 - 22) / (float) Math.max(1, font.width(baslik)));
+				yazi(g, font, baslik, bx + 22, by + (Ayar.get().yaziTipi ? 4 * bo : 0), s.yazi, bo);
+				yazi(g, font, yz(kirp(font, sunucu, pw - 44, INCE), INCE), bx + 22, by + 16, s.soluk, 1f);
 			}
 
 			// Satırlar
@@ -317,10 +352,11 @@ final class EscTema {
 						if (sinema) kutu(g, x, y, ww, h, ust ? Ayar.ac(s.v1, 0.15f) : s.v1);
 						else yatay(g, x, y, ww, h, ust ? Ayar.ac(s.v1, 0.18f) : s.v1, ust ? Ayar.ac(s.v2, 0.18f) : s.v2, ust ? Ayar.ac(s.v3, 0.18f) : s.v3, true);
 						g.fill(x + 1, y, x + ww - 1, y + 1, 0x40FFFFFF);
-						int yw = font.width(r.yazi) + 12;
+						Component c = yz(r.yazi, YAZI);
+						int yw = font.width(c) + 12;
 						int sx = x + (ww - yw) / 2;
 						ikon(g, I_OYNA, sx, y + (h - 7) / 2, s.vurguYazi);
-						g.text(font, r.yazi, sx + 12, ty, s.vurguYazi, false);
+						g.text(font, c, sx + 12, ty, s.vurguYazi, false);
 					}
 					case CIP -> {
 						kutu(g, x, y, ww, h, ust ? Ayar.ac(s.cip, 0.12f) : s.cip);
@@ -330,13 +366,13 @@ final class EscTema {
 					case KES -> {
 						if (ust) kutu(g, x, y, ww, h, 0x40EF4444);
 						ikon(g, I_KES, x + 7, y + (h - 7) / 2, ust ? 0xFFFECACA : 0xFFF87171);
-						g.text(font, kirp(font, r.yazi, ww - 26), x + 20, ty, ust ? 0xFFFEE2E2 : 0xFFFCA5A5, false);
+						g.text(font, yz(kirp(font, r.yazi, ww - 26, YAZI), YAZI), x + 20, ty, ust ? 0xFFFEE2E2 : 0xFFFCA5A5, false);
 					}
 					case HESAP -> {
 						kutu(g, x, y, ww, h, ust ? Ayar.ac(s.cip, 0.12f) : s.cip);
 						if (ust) cerceve(g, x, y, ww, h, alfa(s.v2, 0.6f));
 						ikon(g, I_HESAP, x + 6, y + (h - 7) / 2, s.soluk);
-						g.text(font, kirp(font, r.yazi, ww - 24), x + 18, ty, yaziRenk, false);
+						g.text(font, yz(kirp(font, r.yazi, ww - 24, YAZI), YAZI), x + 18, ty, yaziRenk, false);
 					}
 					default -> {
 						int kx = 0;
@@ -353,7 +389,7 @@ final class EscTema {
 						ikon(g, r.ikon, x + 7 + kx, y + (h - 7) / 2, w.active ? ikonRenk : alfa(s.soluk, 0.45f));
 						int sag = 0;
 						if (r.tur == Tur.ARKADAS) sag = rozet(g, font, x + ww - 4, y, h);
-						g.text(font, kirp(font, r.yazi, ww - 26 - sag), x + 20 + kx, ty, ust ? 0xFFFFFFFF : yaziRenk, false);
+						g.text(font, yz(kirp(font, r.yazi, ww - 26 - sag, YAZI), YAZI), x + 20 + kx, ty, ust ? 0xFFFFFFFF : yaziRenk, false);
 					}
 				}
 			}
@@ -361,8 +397,8 @@ final class EscTema {
 
 			// Sağ alt: FPS · ping · saat
 			int ping = Hud.ping(mc);
-			String durum = mc.getFps() + " FPS" + (ping >= 0 ? " · " + ping + " ms" : "") + " · "
-					+ java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+			Component durum = yz(mc.getFps() + " FPS" + (ping >= 0 ? " · " + ping + " ms" : "") + " · "
+					+ java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), INCE);
 			int dw = font.width(durum);
 			int dy = sinema ? yuk - Math.max(12, yuk / 16) / 2 - 4 : yuk - 14;
 			if (!sinema) kutu(g, gen - dw - 16, dy - 4, dw + 10, 15, alfa(s.cip, 0.75f));
@@ -370,7 +406,7 @@ final class EscTema {
 		}
 
 		/** Arkadaşlar satırının sağındaki sayı: okunmamış mesaj, davet ya da çevrimiçi arkadaş */
-		private int rozet(GuiGraphicsExtractor g, Font font, int sagX, int y, int h) {
+		private int rozet(Ciz g, Font font, int sagX, int y, int h) {
 			int mesaj = Arkadaslar.okunmamisToplam(), davet = Arkadaslar.davetler().size();
 			long acik = Arkadaslar.liste().stream().filter(a -> a.cevrimici() || a.oyunda()).count();
 			String r;
@@ -386,9 +422,10 @@ final class EscTema {
 			} else {
 				return 0;
 			}
-			int rw = font.width(r) + 8;
+			Component c = yz(r, INCE);
+			int rw = font.width(c) + 8;
 			kutu(g, sagX - rw, y + (h - 11) / 2, rw, 11, zemin);
-			g.text(font, r, sagX - rw + 4, y + (h - 11) / 2 + 2, yazi, false);
+			g.text(font, c, sagX - rw + 4, y + (h - 11) / 2 + 2, yazi, false);
 			return rw + 4;
 		}
 	}
@@ -400,13 +437,16 @@ final class EscTema {
 		return d.name != null && !d.name.isBlank() ? d.name : d.ip;
 	}
 
-	private static String kirp(Font font, String s, int gen) {
+	/** Yazı verilen genişliğe sığmazsa sonu "…" ile kısaltılır (seçili yazı tipine göre ölçülür) */
+	private static String kirp(Font font, String s, int gen, String f) {
 		if (s == null) return "";
-		if (font.width(s) <= gen) return s;
-		return font.plainSubstrByWidth(s, Math.max(0, gen - font.width("…"))) + "…";
+		if (font.width(yz(s, f)) <= gen) return s;
+		String k = s;
+		while (!k.isEmpty() && font.width(yz(k + "…", f)) > gen) k = k.substring(0, k.length() - 1);
+		return k + "…";
 	}
 
-	private static void yazi(GuiGraphicsExtractor g, Font font, String m, float x, float y, int renk, float olcek) {
+	private static void yazi(Ciz g, Font font, Component m, float x, float y, int renk, float olcek) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(olcek, olcek);
@@ -415,14 +455,14 @@ final class EscTema {
 	}
 
 	/** Köşeleri 1 piksel kesik dolu kutu (üst üste binmeden: saydam renkte de düzgün) */
-	private static void kutu(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+	private static void kutu(Ciz g, int x, int y, int w, int h, int c) {
 		if ((c >>> 24) == 0 || w < 3 || h < 3) return;
 		g.fill(x + 1, y, x + w - 1, y + h, c);
 		g.fill(x, y + 1, x + 1, y + h - 1, c);
 		g.fill(x + w - 1, y + 1, x + w, y + h - 1, c);
 	}
 
-	private static void cerceve(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
+	private static void cerceve(Ciz g, int x, int y, int w, int h, int c) {
 		if ((c >>> 24) == 0) return;
 		g.fill(x + 1, y, x + w - 1, y + 1, c);
 		g.fill(x + 1, y + h - 1, x + w - 1, y + h, c);
@@ -431,7 +471,7 @@ final class EscTema {
 	}
 
 	/** Soldan sağa üç renkli geçiş (1 piksellik sütunlarla) */
-	private static void yatay(GuiGraphicsExtractor g, int x, int y, int w, int h, int c1, int c2, int c3, boolean kose) {
+	private static void yatay(Ciz g, int x, int y, int w, int h, int c1, int c2, int c3, boolean kose) {
 		for (int i = 0; i < w; i++) {
 			float t = w <= 1 ? 0 : i / (float) (w - 1);
 			int c = t < 0.5f ? karistir(c1, c2, t * 2) : karistir(c2, c3, (t - 0.5f) * 2);
@@ -440,7 +480,7 @@ final class EscTema {
 		}
 	}
 
-	private static void ikon(GuiGraphicsExtractor g, String[] s, int x, int y, int renk) {
+	private static void ikon(Ciz g, String[] s, int x, int y, int renk) {
 		for (int j = 0; j < s.length; j++) {
 			for (int i = 0; i < s[j].length(); i++) {
 				if (s[j].charAt(i) == 'o') g.fill(x + i, y + j, x + i + 1, y + j + 1, renk);

@@ -1,0 +1,23 @@
+{
+	"required": false,
+	"package": "com.kcz.client.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": [
+		"AnimasyonMixin",
+		"EscArkaplanMixin",
+		"EscKameraMixin",
+		"FpsSiniriMixin",
+		"GokyuzuMixin",
+		"HudGizleMixin",
+		"IsimEtiketiMixin",
+		"KareOlcumMixin",
+		"ParcacikMixin",
+		"TabelaMixin",
+		"VarlikMesafeMixin",
+		"YagisMixin",
+		"ZoomGameRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

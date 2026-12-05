@@ -1,10 +1,10 @@
 package com.kcz.client;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
+import com.kcz.client.surum.Uyum;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -13,24 +13,29 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Ekrandaki KCZ göstergeleri. Dört parça var ve her biri "HUD'u düzenle" ekranında sürüklenip
- * istenen yere konabilir:
- *  - bilgi : FPS, ping, koordinat ve yön (tuş göstergesi kapalıysa CPS de burada)
- *  - tuslar: W A S D, fare tuşları (CPS fare tuşlarının içinde küçük yazılır) ve zıplama
- *  - zirh  : zırh parçaları ve kalan dayanıklılık
- *  - iksir : iksir etkileri ve kalan süre
+ * Ekrandaki KCZ göstergeleri. Her gösterge ayrı bir kutu: "HUD'u düzenle" ekranında tek tek sürüklenir,
+ * tekerlekle büyütülür, arka planı kapatılır ya da gizlenir (Ayar.hudYer). Yeri kaydedilmemiş göstergeler
+ * eski düzende dizilir: bilgi (FPS, ping, CPS, koordinat, yön) sol üstte, tuşlar onun altında, zırh solda
+ * ortada, iksirler sağ üstte, eşya göstergeleri altta.
  */
 public final class Hud {
 	private Hud() {
 	}
 
-	public static final String[] PARCALAR = { "bilgi", "tuslar", "zirh", "iksir", "esya" };
-	public static final String[] PARCA_ADI = { Dil.t("Bilgi"), Dil.t("Tuşlar"), Dil.t("Zırh"), Dil.t("İksirler"), Dil.t("Eşya") };
+	public static final String[] PARCALAR = { "fps", "ping", "cps", "xyz", "yon", "tuslar", "zirh", "iksir", "eldeki", "ok", "totem", "hiz", "saat" };
+	public static final String[] PARCA_ADI = { "FPS", Dil.t("Ping"), "CPS", Dil.t("Koordinat"), Dil.t("Yön"), Dil.t("Tuşlar"), Dil.t("Zırh"),
+			Dil.t("İksirler"), Dil.t("Eldeki eşya"), Dil.t("Ok sayısı"), Dil.t("Totem sayısı"), Dil.t("Hız"), Dil.t("Gerçek saat") };
+	/** Varsayılan düzende hangi yığında: 0 bilgi, 1 tuşlar, 2 zırh, 3 iksir, 4 eşya */
+	private static final int[] GRUP = { 0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4 };
+	/** Eski (12-05 öncesi) grup kutularının adları: kaydedilmiş yerleri varsa yığın oradan başlar */
+	private static final String[] ESKI_GRUP = { "bilgi", "tuslar", "zirh", "iksir", "esya" };
 
-	/** Düzenleme ekranı açıkken: her parça boş olsa bile örnekle çizilir ve çerçevelenir */
+	/** Düzenleme ekranı açıkken: her gösterge boş olsa bile örnekle çizilir ve çerçevelenir */
 	public static boolean duzenleme = false;
-	/** Son çizimde her parçanın yeri: {x, y, w, h}; çizilmediyse w = 0 */
+	/** Son çizimde her göstergenin ekrandaki yeri (ölçekli): {x, y, w, h}; çizilmediyse w = 0 */
 	public static final int[][] sinir = new int[PARCALAR.length][4];
+	private static final int[][] olcu = new int[PARCALAR.length][2];
+	private static final int[] BOS = { 0, 0 };
 
 	// FPS'i kendimiz sayıyoruz: her çizim bir kare
 	private static int kare = 0;
@@ -60,8 +65,56 @@ public final class Hud {
 
 	// Renkler (her karede temadan alınır)
 	private static int zemin, vurgu, yazi, soluk;
+	/** Çizilen göstergenin arka planı var mı (yoksa yazılar gölgeli) */
+	private static boolean arka = true;
 
-	public static void ciz(GuiGraphicsExtractor g, DeltaTracker delta) {
+	/* ---------- Göstergeler açık mı (KCZ Menü'deki anahtarlar) ---------- */
+	public static boolean acik(Ayar a, int i) {
+		return switch (i) {
+			case 0 -> a.fps;
+			case 1 -> a.ping;
+			case 2 -> a.cps && !a.tuslar; // tuş göstergesi açıksa CPS fare tuşlarının içinde
+			case 3 -> a.koordinat;
+			case 4 -> a.yonAcik();
+			case 5 -> a.tuslar;
+			case 6 -> a.zirh;
+			case 7 -> a.iksir;
+			case 8 -> a.eldeki;
+			case 9 -> a.okSayisi;
+			case 10 -> a.totem;
+			case 11 -> a.hiz;
+			default -> a.saat;
+		};
+	}
+
+	public static void ac(Ayar a, int i, boolean v) {
+		switch (i) {
+			case 0 -> a.fps = v;
+			case 1 -> a.ping = v;
+			case 2 -> a.cps = v;
+			case 3 -> {
+				// Yön eskiden koordinatla birlikteydi: koordinatı değiştirmek yönü değiştirmesin
+				if (a.yon == null) a.yon = a.koordinat;
+				a.koordinat = v;
+			}
+			case 4 -> a.yon = v;
+			case 5 -> a.tuslar = v;
+			case 6 -> a.zirh = v;
+			case 7 -> a.iksir = v;
+			case 8 -> a.eldeki = v;
+			case 9 -> a.okSayisi = v;
+			case 10 -> a.totem = v;
+			case 11 -> a.hiz = v;
+			default -> a.saat = v;
+		}
+	}
+
+	/** "Gizli göstergeler" listesinde görünsün mü (kapalı olanlar) */
+	public static boolean gizli(Ayar a, int i) {
+		return i == 2 ? !a.cps : !acik(a, i);
+	}
+
+	public static void ciz(Ciz g) {
 		// Pencereye dönünce FPS sınırı bir sonraki tiki beklemeden, aynı karede kalksın
 		Performans.kareBasi(Minecraft.getInstance());
 		long simdi = System.nanoTime();
@@ -96,118 +149,190 @@ public final class Hud {
 
 		int ew = g.guiWidth(), eh = g.guiHeight();
 		if (a.cps) tiklamaSay(simdi);
+		if (a.okSayisi || a.totem || a.hiz) say(mc);
 
-		// Varsayılan yerler: bilgi sol üstte, tuşlar onun altında, zırh solda ortada, iksirler sağ üstte
+		// 1) Ölç (ölçeksiz)
+		boolean herhangi = false;
+		for (int i = 0; i < PARCALAR.length; i++) {
+			int[] o = acik(a, i) ? parca(g, font, mc, a, i, 0, 0, true) : BOS;
+			olcu[i][0] = o[0];
+			olcu[i][1] = o[1];
+			herhangi |= o[1] > 0;
+		}
+		if (!herhangi) return;
+
+		// 2) Varsayılan yığınların başlangıcı (yeri kaydedilmemiş göstergeler için)
 		boolean sag = "sag-ust".equals(a.konum);
-		int[] b = bilgi(g, font, mc, a, -1, -1, true);
-		int bx = sag ? ew - b[0] - 4 : 4;
-		int[] by = yer(a, 0, bx, 4, b[0], b[1], ew, eh);
-		if (b[1] > 0) bilgi(g, font, mc, a, by[0], by[1], false);
+		int[] gx = new int[5], gy = new int[5];
+		boolean[] eskiVar = new boolean[5];
+		for (int k = 0; k < 5; k++) {
+			float[] e = a.hudKonum.get(ESKI_GRUP[k]);
+			if (e != null && e.length == 2) {
+				eskiVar[k] = true;
+				gx[k] = Math.round(e[0] * ew);
+				gy[k] = Math.round(e[1] * eh);
+			}
+		}
+		if (!eskiVar[0]) gy[0] = 4;
+		// Eşya yığını alttan yukarı: toplam yüksekliği önce bul
+		if (!eskiVar[4]) {
+			int toplam = 0;
+			for (int i = 0; i < PARCALAR.length; i++) {
+				if (GRUP[i] == 4 && olcu[i][1] > 0 && !a.hudYer.containsKey(PARCALAR[i])) toplam += olcu[i][1] + 2;
+			}
+			gx[4] = ew / 2 + 96;
+			gy[4] = eh - Math.max(0, toplam - 2) - 4;
+		}
 
-		if (a.tuslar || duzenleme) {
-			int[] t = tuslar(g, font, mc, a, -1, -1, true);
-			int[] ty = yer(a, 1, sag ? ew - t[0] - 4 : 4, (b[1] > 0 ? by[1] + b[1] + 4 : 4), t[0], t[1], ew, eh);
-			tuslar(g, font, mc, a, ty[0], ty[1], false);
-		}
-		if (a.zirh || duzenleme) {
-			int[] z = zirh(g, font, mc, -1, -1, true);
-			if (z[1] > 0) {
-				int[] zy = yer(a, 2, 4, eh / 2 - z[1] / 2, z[0], z[1], ew, eh);
-				zirh(g, font, mc, zy[0], zy[1], false);
+		// 3) Yerleştir ve çiz
+		for (int i = 0; i < PARCALAR.length; i++) {
+			int w = olcu[i][0], h = olcu[i][1];
+			if (h <= 0 || w <= 0) continue;
+			Ayar.HudYer y = a.hudYer.get(PARCALAR[i]);
+			float o = y != null ? y.olcek : 1f;
+			int bw = Math.round(w * o), bh = Math.round(h * o);
+			int x, yy;
+			if (y != null) {
+				x = switch (y.yatay) {
+					case 1 -> Math.round(ew / 2f + y.x - bw / 2f);
+					case 2 -> Math.round(ew - y.x - bw);
+					default -> Math.round(y.x);
+				};
+				yy = switch (y.dikey) {
+					case 1 -> Math.round(eh / 2f + y.y - bh / 2f);
+					case 2 -> Math.round(eh - y.y - bh);
+					default -> Math.round(y.y);
+				};
+			} else {
+				int k = GRUP[i];
+				switch (k) {
+					case 0 -> {
+						x = eskiVar[0] ? gx[0] : sag ? ew - w - 4 : 4;
+						yy = gy[0];
+						gy[0] += h + 2;
+						// Tuşlar bilginin altından başlar
+						if (!eskiVar[1]) gy[1] = gy[0] + 2;
+					}
+					case 1 -> {
+						x = eskiVar[1] ? gx[1] : sag ? ew - w - 4 : 4;
+						yy = eskiVar[1] || gy[1] > 0 ? gy[1] : 4;
+						gy[1] = yy + h + 4;
+					}
+					case 2 -> {
+						x = eskiVar[2] ? gx[2] : 4;
+						yy = eskiVar[2] ? gy[2] : eh / 2 - h / 2;
+					}
+					case 3 -> {
+						x = eskiVar[3] ? gx[3] : ew - w - 4;
+						yy = eskiVar[3] ? gy[3] : sag ? eh / 3 : 4;
+					}
+					default -> {
+						x = gx[4];
+						yy = gy[4];
+						gy[4] += h + 2;
+					}
+				}
 			}
+			x = Math.max(0, Math.min(ew - bw, x));
+			yy = Math.max(0, Math.min(eh - bh, yy));
+			int[] s = sinir[i];
+			s[0] = x;
+			s[1] = yy;
+			s[2] = bw;
+			s[3] = bh;
+			arka = y == null || y.arkaplan;
+			g.pose().pushMatrix();
+			g.pose().translate(x, yy);
+			if (o != 1f) g.pose().scale(o, o);
+			parca(g, font, mc, a, i, 0, 0, false);
+			g.pose().popMatrix();
 		}
-		if (a.eldeki || a.okSayisi || a.totem || a.hiz || a.saat) {
-			int[] e = esya(g, font, mc, a, -1, -1, true);
-			if (e[1] > 0) {
-				int[] ey = yer(a, 4, ew / 2 + 96, eh - e[1] - 4, e[0], e[1], ew, eh);
-				esya(g, font, mc, a, ey[0], ey[1], false);
-			}
-		}
-		if (a.iksir || duzenleme) {
-			int[] k = iksir(g, font, mc, -1, -1, true);
-			if (k[1] > 0) {
-				int[] ky = yer(a, 3, ew - k[0] - 4, sag ? eh / 3 : 4, k[0], k[1], ew, eh);
-				iksir(g, font, mc, ky[0], ky[1], false);
-			}
-		}
+		arka = true;
 	}
 
-	/** Parçanın yeri: kaydedilmişse oradan, yoksa varsayılan; ekranın dışına taşmaz. Sınırı kaydeder. */
-	private static int[] yer(Ayar a, int sira, int vx, int vy, int w, int h, int ew, int eh) {
-		float[] k = a.hudKonum.get(PARCALAR[sira]);
-		int x = vx, y = vy;
-		if (k != null && k.length == 2) {
-			x = Math.round(k[0] * ew);
-			y = Math.round(k[1] * eh);
-		}
-		x = Math.max(0, Math.min(ew - w, x));
-		y = Math.max(0, Math.min(eh - h, y));
-		int[] s = sinir[sira];
-		s[0] = x;
-		s[1] = y;
-		s[2] = w;
-		s[3] = h;
-		return new int[] { x, y };
+	/* ---------- Düzenleme ekranı için ---------- */
+	/** Göstergenin yeni yerini kaydet: ortası ekranın hangi üçte birindeyse o kenara/ortaya sabitlenir */
+	public static void yerKaydet(int i, int x, int y, int bw, int bh, int ew, int eh) {
+		Ayar.HudYer h = Ayar.get().hudYer.computeIfAbsent(PARCALAR[i], k -> new Ayar.HudYer());
+		float cx = x + bw / 2f, cy = y + bh / 2f;
+		h.yatay = cx < ew / 3f ? 0 : cx > ew * 2 / 3f ? 2 : 1;
+		h.dikey = cy < eh / 3f ? 0 : cy > eh * 2 / 3f ? 2 : 1;
+		h.x = h.yatay == 0 ? x : h.yatay == 1 ? cx - ew / 2f : ew - (x + bw);
+		h.y = h.dikey == 0 ? y : h.dikey == 1 ? cy - eh / 2f : eh - (y + bh);
 	}
 
-	/* ---------- Bilgi: FPS, ping, CPS, koordinat, yön ---------- */
-	private static final int SATIR = 15;
+	/** Göstergenin kayıtlı yeri (yoksa şu anki yerinden oluşturulur) */
+	public static Ayar.HudYer yerAl(int i, int ew, int eh) {
+		Ayar.HudYer h = Ayar.get().hudYer.get(PARCALAR[i]);
+		if (h != null) return h;
+		int[] s = sinir[i];
+		yerKaydet(i, s[0], s[1], s[2], s[3], ew, eh);
+		return Ayar.get().hudYer.get(PARCALAR[i]);
+	}
 
-	private static int[] bilgi(GuiGraphicsExtractor g, Font font, Minecraft mc, Ayar a, int x, int y, boolean olc) {
-		int w = 0, h = 0;
-		if (a.fps) {
-			w = Math.max(w, kutu(g, font, "FPS", fpsYazisi, x, y + h, yazi, olc));
-			h += SATIR;
-		}
-		if (a.ping) {
-			int p = ping(mc);
-			if (p >= 0 || duzenleme) {
+	/** Tekerlek: %10 büyüt/küçült (%50 - %200); kenara sabit taraf yerinde kalır */
+	public static void olcekDegistir(int i, float fark, int ew, int eh) {
+		Ayar.HudYer h = yerAl(i, ew, eh);
+		h.olcek = Math.max(0.5f, Math.min(2f, Math.round((h.olcek + fark) * 10f) / 10f));
+	}
+
+	/* ---------- Göstergeler ---------- */
+	/** Bir göstergeyi (x, y)'ye çizer ya da sadece ölçer; {genişlik, yükseklik} döner */
+	private static int[] parca(Ciz g, Font font, Minecraft mc, Ayar a, int i, int x, int y, boolean olc) {
+		return switch (i) {
+			case 0 -> kutu(g, font, "FPS", fpsYazisi, x, y, yazi, olc);
+			case 1 -> {
+				int p = ping(mc);
+				if (p < 0 && !duzenleme) yield BOS;
 				if (p != sonPing) {
 					sonPing = p;
 					pingYazisi = p < 0 ? "–" : p + Dil.t(" ms");
 				}
-				w = Math.max(w, kutu(g, font, Dil.t("Ping"), pingYazisi, x, y + h, yazi, olc));
-				h += SATIR;
+				yield kutu(g, font, Dil.t("Ping"), pingYazisi, x, y, yazi, olc);
 			}
-		}
-		if (a.cps && !a.tuslar) {
-			w = Math.max(w, kutu(g, font, "CPS", cpsYazisi(), x, y + h, yazi, olc));
-			h += SATIR;
-		}
-		if (a.koordinat) {
-			int bx = (int) Math.floor(mc.player.getX());
-			int by = (int) Math.floor(mc.player.getY());
-			int bz = (int) Math.floor(mc.player.getZ());
-			if (bx != sonX || by != sonY || bz != sonZ) {
-				sonX = bx;
-				sonY = by;
-				sonZ = bz;
-				xyzYazisi = bx + " " + by + " " + bz;
+			case 2 -> kutu(g, font, "CPS", cpsYazisi(), x, y, yazi, olc);
+			case 3 -> {
+				int bx = (int) Math.floor(mc.player.getX());
+				int by = (int) Math.floor(mc.player.getY());
+				int bz = (int) Math.floor(mc.player.getZ());
+				if (bx != sonX || by != sonY || bz != sonZ) {
+					sonX = bx;
+					sonY = by;
+					sonZ = bz;
+					xyzYazisi = bx + " " + by + " " + bz;
+				}
+				yield kutu(g, font, "XYZ", xyzYazisi, x, y, yazi, olc);
 			}
-			w = Math.max(w, kutu(g, font, "XYZ", xyzYazisi, x, y + h, yazi, olc));
-			h += SATIR;
-			w = Math.max(w, kutu(g, font, Dil.t("Yön"), yon(mc.player.getYRot()), x, y + h, yazi, olc));
-			h += SATIR;
-		}
-		return new int[] { w, Math.max(0, h - 2) };
+			case 4 -> kutu(g, font, Dil.t("Yön"), yon(mc.player.getYRot()), x, y, yazi, olc);
+			case 5 -> tuslar(g, font, mc, a, x, y, olc);
+			case 6 -> zirh(g, font, mc, x, y, olc);
+			case 7 -> iksir(g, font, mc, x, y, olc);
+			case 8 -> eldeki(g, font, mc, x, y, olc);
+			case 9 -> kutu(g, font, Dil.t("Ok"), String.valueOf(okAdet), x, y, okAdet == 0 ? 0xFFF87171 : yazi, olc);
+			case 10 -> kutu(g, font, Dil.t("Totem"), String.valueOf(totemAdet), x, y, totemAdet == 0 ? 0xFFF87171 : yazi, olc);
+			case 11 -> kutu(g, font, Dil.t("Hız"), hizEtiketi, x, y, yazi, olc);
+			default -> kutu(g, font, Dil.t("Saat"), saat(), x, y, yazi, olc);
+		};
 	}
 
-	/** Etiketli küçük kutu; genişliğini döner. olc = sadece ölç, çizme. */
-	private static int kutu(GuiGraphicsExtractor g, Font font, String ad, String deger, int x, int y, int renk, boolean olc) {
+	/** Etiketli küçük kutu. olc = sadece ölç, çizme. */
+	private static int[] kutu(Ciz g, Font font, String ad, String deger, int x, int y, int renk, boolean olc) {
 		int w = font.width(ad) + font.width(deger) + 14;
 		if (!olc) {
-			g.fill(x, y, x + w, y + 13, zemin);
-			g.fill(x, y, x + 2, y + 13, vurgu);
-			g.text(font, ad, x + 6, y + 3, soluk, false);
-			g.text(font, deger, x + 10 + font.width(ad), y + 3, renk, false);
+			if (arka) {
+				g.fill(x, y, x + w, y + 13, zemin);
+				g.fill(x, y, x + 2, y + 13, vurgu);
+			}
+			g.text(font, ad, x + 6, y + 3, soluk, !arka);
+			g.text(font, deger, x + 10 + font.width(ad), y + 3, renk, !arka);
 		}
-		return w;
+		return new int[] { w, 13 };
 	}
 
 	/* ---------- Tuşlar (CPS fare tuşlarının içinde) ---------- */
 	private static final int TUS = 15, ARA = 2;
 
-	private static int[] tuslar(GuiGraphicsExtractor g, Font font, Minecraft mc, Ayar a, int x, int y, boolean olc) {
+	private static int[] tuslar(Ciz g, Font font, Minecraft mc, Ayar a, int x, int y, boolean olc) {
 		int genis = TUS * 3 + ARA * 2;
 		int fareH = a.cps ? 20 : TUS;
 		int h = TUS + ARA + TUS + ARA + fareH + ARA + 9;
@@ -227,28 +352,31 @@ public final class Hud {
 		return new int[] { genis, h };
 	}
 
-	private static void tus(GuiGraphicsExtractor g, Font font, String ad, KeyMapping k, int x, int y, int w, int h, String alt) {
+	private static void tus(Ciz g, Font font, String ad, KeyMapping k, int x, int y, int w, int h, String alt) {
 		boolean basili = k.isDown() && !duzenleme;
-		g.fill(x, y, x + w, y + h, basili ? vurgu : zemin);
+		if (basili) g.fill(x, y, x + w, y + h, vurgu);
+		else if (arka) g.fill(x, y, x + w, y + h, zemin);
+		else g.outline(x, y, w, h, 0x90FFFFFF);
 		int renk = basili ? Ayar.ustYazi(vurgu) : yazi;
+		boolean golge = !arka && !basili;
 		if (alt == null) {
-			g.text(font, ad, x + (w - font.width(ad)) / 2, y + (h - 8) / 2, renk, false);
+			g.text(font, ad, x + (w - font.width(ad)) / 2, y + (h - 8) / 2, renk, golge);
 			return;
 		}
 		// Üstte tuş adı, altında küçük CPS
-		g.text(font, ad, x + (w - font.width(ad)) / 2, y + 2, renk, false);
+		g.text(font, ad, x + (w - font.width(ad)) / 2, y + 2, renk, golge);
 		float o = 0.6f;
 		g.pose().pushMatrix();
 		g.pose().translate(x + (w - font.width(alt) * o) / 2f, y + 12f);
 		g.pose().scale(o, o);
-		g.text(font, alt, 0, 0, basili ? renk : soluk, false);
+		g.text(font, alt, 0, 0, basili ? renk : soluk, golge);
 		g.pose().popMatrix();
 	}
 
 	/* ---------- Zırh ---------- */
 	private static final EquipmentSlot[] ZIRH = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
 
-	private static int[] zirh(GuiGraphicsExtractor g, Font font, Minecraft mc, int x, int y, boolean olc) {
+	private static int[] zirh(Ciz g, Font font, Minecraft mc, int x, int y, boolean olc) {
 		int w = 0, h = 0;
 		for (EquipmentSlot yuva : ZIRH) {
 			ItemStack e = mc.player.getItemBySlot(yuva);
@@ -264,38 +392,36 @@ public final class Hud {
 				yuzde = "∞";
 			}
 			int sw = 16 + 4 + font.width(yuzde) + 6;
-			if (!olc) {
-				g.fill(x, y + h, x + sw, y + h + 18, zemin);
-				g.item(e, x + 1, y + h + 1);
-				g.text(font, yuzde, x + 20, y + h + 5, renk, false);
-			}
+			if (!olc) esyaSatiri(g, font, e, yuzde, renk, x, y + h, sw);
 			w = Math.max(w, sw);
 			h += 20;
 		}
-		if (h == 0 && duzenleme) {
-			w = kutu(g, font, Dil.t("Zırh"), "100%", x, y, yazi, olc);
-			h = 15;
-		}
+		if (h == 0 && duzenleme) return kutu(g, font, Dil.t("Zırh"), "100%", x, y, yazi, olc);
 		return new int[] { w, Math.max(0, h - 2) };
 	}
 
+	private static void esyaSatiri(Ciz g, Font font, ItemStack e, String yazi2, int renk, int x, int y, int sw) {
+		if (arka) g.fill(x, y, x + sw, y + 18, zemin);
+		g.item(e, x + 1, y + 1);
+		g.text(font, yazi2, x + 20, y + 5, renk, !arka);
+	}
+
 	/* ---------- İksirler ---------- */
-	private static int[] iksir(GuiGraphicsExtractor g, Font font, Minecraft mc, int x, int y, boolean olc) {
+	private static int[] iksir(Ciz g, Font font, Minecraft mc, int x, int y, boolean olc) {
 		int w = 0, h = 0;
 		for (MobEffectInstance etki : mc.player.getActiveEffects()) {
-			String ad = etki.getEffect().value().getDisplayName().getString();
+			String ad = Uyum.etkiAdi(etki);
 			if (etki.getAmplifier() > 0) ad += " " + (etki.getAmplifier() + 1);
 			String sure = etki.isInfiniteDuration() ? "∞" : sure(etki.getDuration());
 			int renk = !etki.isInfiniteDuration() && etki.getDuration() < 200 ? 0xFFFACC15 : yazi;
-			w = Math.max(w, kutu(g, font, ad, sure, x, y + h, renk, olc));
+			w = Math.max(w, kutu(g, font, ad, sure, x, y + h, renk, olc)[0]);
 			h += SATIR;
 		}
-		if (h == 0 && duzenleme) {
-			w = kutu(g, font, Dil.t("İksir"), "1:30", x, y, yazi, olc);
-			h = SATIR;
-		}
+		if (h == 0 && duzenleme) return kutu(g, font, Dil.t("İksir"), "1:30", x, y, yazi, olc);
 		return new int[] { w, Math.max(0, h - 2) };
 	}
+
+	private static final int SATIR = 15;
 
 	/* ---------- Eşya: eldeki eşya, ok, totem, hız, saat ---------- */
 	private static int okAdet = 0, totemAdet = 0;
@@ -347,43 +473,19 @@ public final class Hud {
 		}
 	}
 
-	private static int[] esya(GuiGraphicsExtractor g, Font font, Minecraft mc, Ayar a, int x, int y, boolean olc) {
-		if (olc) say(mc);
-		int w = 0, h = 0;
-		if (a.eldeki) {
-			ItemStack e = mc.player.getMainHandItem();
-			if (!e.isEmpty() && e.isDamageableItem() && e.getMaxDamage() > 0) {
-				int kalan = e.getMaxDamage() - e.getDamageValue();
-				int p = Math.round(kalan * 100f / e.getMaxDamage());
-				String yazi2 = kalan + " (" + p + "%)";
-				int renk = p > 50 ? yazi : p > 20 ? 0xFFFACC15 : 0xFFF87171;
-				int sw = 16 + 4 + font.width(yazi2) + 6;
-				if (!olc) {
-					g.fill(x, y + h, x + sw, y + h + 18, zemin);
-					g.item(e, x + 1, y + h + 1);
-					g.text(font, yazi2, x + 20, y + h + 5, renk, false);
-				}
-				w = Math.max(w, sw);
-				h += 20;
-			}
+	private static int[] eldeki(Ciz g, Font font, Minecraft mc, int x, int y, boolean olc) {
+		ItemStack e = mc.player.getMainHandItem();
+		if (!e.isEmpty() && e.isDamageableItem() && e.getMaxDamage() > 0) {
+			int kalan = e.getMaxDamage() - e.getDamageValue();
+			int p = Math.round(kalan * 100f / e.getMaxDamage());
+			String yazi2 = kalan + " (" + p + "%)";
+			int renk = p > 50 ? yazi : p > 20 ? 0xFFFACC15 : 0xFFF87171;
+			int sw = 16 + 4 + font.width(yazi2) + 6;
+			if (!olc) esyaSatiri(g, font, e, yazi2, renk, x, y, sw);
+			return new int[] { sw, 18 };
 		}
-		if (a.okSayisi) {
-			w = Math.max(w, kutu(g, font, Dil.t("Ok"), String.valueOf(okAdet), x, y + h, okAdet == 0 ? 0xFFF87171 : yazi, olc));
-			h += SATIR;
-		}
-		if (a.totem) {
-			w = Math.max(w, kutu(g, font, Dil.t("Totem"), String.valueOf(totemAdet), x, y + h, totemAdet == 0 ? 0xFFF87171 : yazi, olc));
-			h += SATIR;
-		}
-		if (a.hiz) {
-			w = Math.max(w, kutu(g, font, Dil.t("Hız"), hizEtiketi, x, y + h, yazi, olc));
-			h += SATIR;
-		}
-		if (a.saat) {
-			w = Math.max(w, kutu(g, font, Dil.t("Saat"), saat(), x, y + h, yazi, olc));
-			h += SATIR;
-		}
-		return new int[] { w, Math.max(0, h - 2) };
+		if (duzenleme) return kutu(g, font, Dil.t("Eldeki"), "100%", x, y, yazi, olc);
+		return BOS;
 	}
 
 	/* ---------- Yardımcılar ---------- */

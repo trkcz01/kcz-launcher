@@ -45,7 +45,8 @@ public class PostEfektMixin {
 	}
 
 	@Unique
-	private void kcz$uygula(Minecraft mc, Identifier id) {
+	private void kcz$uygula(Minecraft mc, String ad) {
+		Identifier id = Identifier.fromNamespaceAndPath(KczClient.ID, ad);
 		try {
 			PostChain zincir = mc.getShaderManager().getPostChain(id, LevelTargetBundle.MAIN_TARGETS);
 			if (zincir != null) zincir.process(mainRenderTarget, resourcePool);

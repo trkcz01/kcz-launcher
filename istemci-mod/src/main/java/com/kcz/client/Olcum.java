@@ -1,5 +1,6 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -66,7 +67,7 @@ public final class Olcum {
 		if (!aktif || once == 0L || simdi < beklemeBitisNs) return;
 		Minecraft mc = Minecraft.getInstance();
 		// Menü, duraklatma, arka plan: FPS bilerek kısılır, ölçme
-		if (mc.gui.screen() != null || !mc.isWindowActive() || mc.isPaused()) return;
+		if (Uyum.ekran() != null || !mc.isWindowActive() || mc.isPaused()) return;
 		long dt = simdi - once;
 		if (dt <= 0L || dt > 5_000_000_000L) return;
 		double ms = dt / 1_000_000.0;

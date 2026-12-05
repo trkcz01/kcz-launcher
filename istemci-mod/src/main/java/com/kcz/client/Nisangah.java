@@ -1,11 +1,8 @@
 package com.kcz.client;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.world.level.GameType;
-
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 
 /** Özel nişangah: şekil, renk, boyut; yaratığa bakınca rengi değişebilir. Kapalıyken oyunun kendi nişangahı. */
 public final class Nisangah {
@@ -16,16 +13,6 @@ public final class Nisangah {
 	public static final String[] SEKIL_ADI = { Dil.t("Artı"), Dil.t("Nokta"), Dil.t("Artı + nokta"), Dil.t("Köşeler"), Dil.t("Halka") };
 	public static final String[] RENKLER = { "beyaz", "tema", "yesil", "kirmizi", "sari", "mavi" };
 	public static final String[] RENK_ADI = { Dil.t("Beyaz"), Dil.t("Tema"), Dil.t("Yeşil"), Dil.t("Kırmızı"), Dil.t("Sarı"), Dil.t("Mavi") };
-
-	public static HudElement sar(HudElement oyununki) {
-		return (g, d) -> {
-			if (true) { // özel nişangah kaldırıldı, oyunun kendi nişangahı
-				oyununki.extractRenderState(g, d);
-				return;
-			}
-			ciz(g, d);
-		};
-	}
 
 	private static int renk(Ayar a) {
 		return switch (a.nisangahRenk) {
@@ -38,7 +25,8 @@ public final class Nisangah {
 		};
 	}
 
-	private static void ciz(GuiGraphicsExtractor g, DeltaTracker d) {
+	/** Özel nişangah (şimdilik kullanılmıyor: oyunun kendi nişangahı çizilir) */
+	static void ciz(Ciz g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return;
 		if (mc.gameMode != null && mc.gameMode.getPlayerMode() == GameType.SPECTATOR && mc.crosshairPickEntity == null) return;
@@ -83,7 +71,7 @@ public final class Nisangah {
 	}
 
 	/** İnce gölgeli dikdörtgen (her arka planda görünsün) */
-	private static void kutu(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int golge) {
+	private static void kutu(Ciz g, int x, int y, int w, int h, int r, int golge) {
 		g.fill(x - 1, y - 1, x + w + 1, y + h + 1, golge);
 		g.fill(x, y, x + w, y + h, r);
 	}

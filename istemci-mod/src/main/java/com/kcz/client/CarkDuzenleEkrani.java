@@ -1,19 +1,21 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Fare;
+import com.kcz.client.surum.Uyum;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Komut çarkını düzenle: solda 8 dilim, sağda seçilen dilimin adı, komutu ve simgesi. */
-public class CarkDuzenleEkrani extends Screen {
+public class CarkDuzenleEkrani extends KczEkranTabani {
 	/** Seçilebilen simgeler */
 	private static final String[] SIMGELER = { "minecraft:compass", "minecraft:red_bed", "minecraft:emerald", "minecraft:gold_ingot",
 			"minecraft:chest", "minecraft:barrel", "minecraft:diamond_pickaxe", "minecraft:diamond_sword", "minecraft:diamond",
@@ -141,7 +143,7 @@ public class CarkDuzenleEkrani extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent e, boolean cift) {
+	protected boolean tikla(Fare e, boolean cift) {
 		// 26.3'te sol tık 1 (26.2'de 0): sayı değil sabit kullan
 		if (e.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			int i = izgaradaki(e.x(), e.y());
@@ -150,7 +152,7 @@ public class CarkDuzenleEkrani extends Screen {
 				return true;
 			}
 		}
-		return super.mouseClicked(e, cift);
+		return super.tikla(e, cift);
 	}
 
 	private int izgaradaki(double x, double y) {
@@ -164,7 +166,7 @@ public class CarkDuzenleEkrani extends Screen {
 	@Override
 	public void onClose() {
 		Ayar.kaydet();
-		this.minecraft.gui.setScreen(onceki);
+		Uyum.ekranAc(onceki);
 	}
 
 	@Override
@@ -173,7 +175,7 @@ public class CarkDuzenleEkrani extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float d) {
+	protected void arkaplan(Ciz g, int mx, int my, float d) {
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
@@ -187,8 +189,8 @@ public class CarkDuzenleEkrani extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
-		super.extractRenderState(g, mx, my, d);
+	protected void ciz(Ciz g, int mx, int my, float d) {
+		super.ciz(g, mx, my, d);
 		Ayar a = Ayar.get();
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
 		List<Ayar.CarkDilim> l = a.cark;
@@ -214,7 +216,7 @@ public class CarkDuzenleEkrani extends Screen {
 		}
 	}
 
-	private void kucuk(GuiGraphicsExtractor g, String m, int x, int y, int renk) {
+	private void kucuk(Ciz g, String m, int x, int y, int renk) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(0.75f, 0.75f);

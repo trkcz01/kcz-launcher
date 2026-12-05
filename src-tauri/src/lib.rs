@@ -950,6 +950,44 @@ fn pencereyi_goster(app: &AppHandle) {
     }
 }
 
+/// Oyunun içinden (Esc menüsü > Launcher): launcher penceresini göster, uyuyorsa uyandır
+pub fn launcher_goster() {
+    if let Some(app) = UYGULAMA.get() {
+        pencereyi_goster(app);
+    }
+}
+
+/// Oyunun içinden (KCZ Menü > Performans) "Oyun açılınca launcher" seçimi: kaydet ve hemen uygula.
+/// acik: görünür kalır (uyuyorsa arka planda geri açılır) · kucult: görev çubuğuna · kapat: uyur
+pub fn oyun_acilinca_ayarla(deger: &str) {
+    let (uyu, gizle) = match deger {
+        "kapat" => (true, false),
+        "kucult" => (false, true),
+        "acik" => (false, false),
+        _ => return,
+    };
+    ayarlar::kaydet(&json!({ "launcherUyusun": uyu, "oyunAcilincaGizle": gizle }));
+    gonder("ayarlar-yenile", json!({}));
+    log(format!("Oyun açılınca launcher: {deger} (oyunun içinden)"));
+    if !oyun::mesgul_mu() {
+        return;
+    }
+    let a = ayarlar::getir();
+    if uyu && !(a.istemci.yakin_ses && cfg!(not(target_os = "linux"))) {
+        *SON_DURUM.lock().unwrap() = Some(json!({ "tur": "acik", "surum": "", "sessiz": true }));
+        uyut();
+    } else if uyu || gizle {
+        // Sesli sohbet launcher'ın içinde çalışıyorsa kapatılmaz, sadece küçülür
+        if let Some(w) = ana_pencere() {
+            let _ = w.minimize();
+        }
+    } else if UYUYOR.load(std::sync::atomic::Ordering::SeqCst) {
+        // Açık kalsın: uyuyorsa oyunu bölmeden arka planda geri aç (tepsiden ya da "Launcher'ı aç" ile görünür)
+        *SON_DURUM.lock().unwrap() = Some(json!({ "tur": "acik", "surum": "", "sessiz": true }));
+        sessizce_uyandir();
+    }
+}
+
 /// Ana pencerenin olayları (boyut, odak, kapatma). Uyanınca yeniden kurulur.
 fn pencere_olaylari(w: &tauri::WebviewWindow) {
     let w2 = w.clone();

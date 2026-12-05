@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "com.kcz.client.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": [
+		"CameraMixin",
+		"ChatScreenErisim",
+		"EditBoxErisim",
+		"MinecraftHesapErisim",
+		"MouseHandlerMixin",
+		"TabSimgeMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

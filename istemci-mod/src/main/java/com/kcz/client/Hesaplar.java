@@ -1,5 +1,7 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.HesapKatmani;
+import com.kcz.client.surum.Uyum;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,25 +15,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.authlib.exceptions.AuthenticationException;
-import com.mojang.authlib.minecraft.UserApiService;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.User;
-import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.multiplayer.ProfileKeyPairManager;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.multiplayer.chat.report.ReportEnvironment;
-import net.minecraft.client.multiplayer.chat.report.ReportingContext;
-import net.minecraft.client.multiplayer.resolver.ServerAddress;
-import net.minecraft.client.telemetry.ClientTelemetryManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
-import com.kcz.client.hesap.SurumServisi;
-import com.kcz.client.mixin.MinecraftHesapErisim;
 
 /**
  * Oyun içinde hesap değiştirme ve ekleme.
@@ -369,15 +359,12 @@ public final class Hesaplar {
 	}
 
 	/** Hazırlık arka planda (ağ), uygulama ana thread'de. */
+	/** Hazırlık arka planda (ağ), uygulama ana thread'de. Sürüme bağlı kısım: HesapKatmani. */
 	private static void degistir(Minecraft mc, String ad, UUID uuid, String erisim, boolean cevrimdisi) {
 		degistiriliyor = true;
 		durumYaz(ad + Dil.t(" hesabına geçiliyor…"), false);
-		User yeni = new User(ad, uuid, erisim, Optional.empty(), Optional.empty());
-		MinecraftHesapErisim e = (MinecraftHesapErisim) mc;
-		CompletableFuture.supplyAsync(() -> {
-			SurumServisi s = new SurumServisi(e, yeni, cevrimdisi);
-			return new Object[] { s, s.kullaniciApi() };
-		}, Util.nonCriticalIoPool()).whenComplete((sonuc, hata) -> mc.execute(() -> {
+		CompletableFuture.supplyAsync(() -> HesapKatmani.hazirla(mc, ad, uuid, erisim, cevrimdisi), HesapKatmani.havuz())
+				.whenComplete((hazir, hata) -> mc.execute(() -> {
 			degistiriliyor = false;
 			if (hata != null) {
 				KczClient.LOG.warn("Hesap değiştirilemedi", hata);
@@ -388,50 +375,24 @@ public final class Hesaplar {
 			boolean dunyada = mc.level != null;
 			try {
 				if (dunyada) {
-					mc.disconnectFromWorld(Component.literal(Dil.t("Hesap değiştiriliyor…")));
+					HesapKatmani.dunyadanCik(mc, Component.literal(Dil.t("Hesap değiştiriliyor…")));
 				}
-				uygula(mc, e, yeni, (SurumServisi) sonuc[0], (UserApiService) sonuc[1]);
+				HesapKatmani.uygula(mc, hazir);
 			} catch (Throwable t) {
 				KczClient.LOG.error("Hesap değiştirilirken hata", t);
 				durumYaz(Dil.t("Hesap değiştirilemedi: ") + t, true);
 				if (dunyada) {
-					mc.gui.setScreen(new TitleScreen());
+					Uyum.ekranAc(new TitleScreen());
 				}
 				return;
 			}
 			durumYaz(ad + Dil.t(" hesabına geçildi."), false);
 			Arkadaslar.bildir(mc, Dil.t("Hesap değiştirildi"), ad);
 			if (sunucu != null) {
-				ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(sunucu.ip), sunucu, false, null);
+				HesapKatmani.baglan(mc, sunucu);
 			} else if (dunyada) {
-				mc.gui.setScreen(new TitleScreen());
+				Uyum.ekranAc(new TitleScreen());
 			}
 		}));
-	}
-
-	/** Minecraft'ın hesaba bağlı nesnelerini, oyunun açılışta kurduğu şekilde yeniden kurar. */
-	private static void uygula(Minecraft mc, MinecraftHesapErisim e, User yeni, SurumServisi s, UserApiService api) {
-		e.kcz$kullaniciYaz(yeni);
-		e.kcz$kullaniciApiYaz(api);
-		e.kcz$ozelliklerYaz(CompletableFuture.supplyAsync(() -> {
-			try {
-				return api.fetchProperties();
-			} catch (AuthenticationException ex) {
-				KczClient.LOG.error("Hesap özellikleri alınamadı", ex);
-				return UserApiService.OFFLINE_PROPERTIES;
-			}
-		}, Util.nonCriticalIoPool()));
-		UUID id = yeni.getProfileId();
-		e.kcz$profilYaz(CompletableFuture.supplyAsync(() -> mc.services().sessionService().fetchProfile(id, true), Util.nonCriticalIoPool()));
-		s.sosyalKur(mc, e, api);
-		try {
-			mc.getTelemetryManager().close();
-		} catch (Exception ignored) {
-		}
-		e.kcz$telemetriYaz(new ClientTelemetryManager(mc, api, yeni));
-		// Sohbet imza anahtarları yeni hesabın olmalı, yoksa sunucu sohbette atar
-		e.kcz$anahtarlarYaz(ProfileKeyPairManager.create(api, yeni, mc.gameDirectory.toPath()));
-		e.kcz$raporlamaYaz(ReportingContext.create(ReportEnvironment.local(), api));
-		KczClient.LOG.info("Oyundaki hesap değiştirildi: {}", yeni.getName());
 	}
 }

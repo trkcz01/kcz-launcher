@@ -1,8 +1,10 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Uyum;
 import com.google.gson.JsonObject;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -11,7 +13,7 @@ import net.minecraft.network.chat.Component;
  * Bir KÇZ oyuncusuna eğilip sağ tıklayınca açılan küçük menü.
  * Arkadaşsa: mesaj gönder. Değilse: arkadaş ekle (launcher, oyuncunun KÇZ profilindeki ID'yle istek gönderir).
  */
-public class KczOyuncuEkrani extends Screen {
+public class KczOyuncuEkrani extends KczEkranTabani {
 	private static final int PW = 230;
 	private static final int PH = 108;
 
@@ -44,7 +46,7 @@ public class KczOyuncuEkrani extends Screen {
 		Arkadaslar.Arkadas a = arkadas();
 		if (a != null) {
 			addRenderableWidget(Button.builder(Component.literal(Dil.t("Mesaj gönder")),
-					b -> this.minecraft.gui.setScreen(new SohbetEkrani(this, a))).bounds(x, y, w, 20).build());
+					b -> Uyum.ekranAc(new SohbetEkrani(this, a))).bounds(x, y, w, 20).build());
 		} else {
 			Button ekle = addRenderableWidget(Button.builder(
 					Component.literal(istekGitti ? Dil.t("İstek gönderildi ✔") : Dil.t("Arkadaş ekle")), b -> {
@@ -68,7 +70,7 @@ public class KczOyuncuEkrani extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float d) {
+	protected void arkaplan(Ciz g, int mx, int my, float d) {
 		Ayar ay = Ayar.get();
 		int zemin = Ayar.renk(ay.tema.zemin, 0xFF, 0xFF232328);
 		int vurgu = Ayar.renk(ay.tema.vurgu, 0xFF, 0xFFA1A1AA);
@@ -79,8 +81,8 @@ public class KczOyuncuEkrani extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
-		super.extractRenderState(g, mx, my, d);
+	protected void ciz(Ciz g, int mx, int my, float d) {
+		super.ciz(g, mx, my, d);
 		int x = px + 12;
 		g.text(this.font, Component.empty().append(KczOyunculari.SIMGE).append(" ").append(kisi.ad()), x, py + 12, 0xFFF1F5F9, false);
 		Arkadaslar.Arkadas a = arkadas();

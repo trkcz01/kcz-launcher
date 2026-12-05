@@ -1,15 +1,17 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Tus;
+import com.kcz.client.surum.Fare;
+import com.kcz.client.surum.Uyum;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -18,29 +20,31 @@ import net.minecraft.network.chat.Component;
  * Her satırın altında oyunun kendi düğmesi var: tıklama ve klavye (Tab/Enter) onunla çalışır,
  * görünüşü ise bizim çizdiğimiz panel.
  */
-public class KczEkrani extends Screen {
+public class KczEkrani extends KczEkranTabani {
 	private final Screen onceki;
 
 	/** Bir ayar satırı: anahtar (acik != null), seçim (deger != null) ya da düğme (ikisi de null). detay: ⋮ */
 	private record Satir(String ad, String aciklama, BooleanSupplier acik, Supplier<String> deger, Runnable tik, Runnable detay) {
 	}
 
-	private static final String[] SEKMELER = { Dil.t("Ekran"), Dil.t("Eşya"), Dil.t("Nişangah"), Dil.t("Hareket"), Dil.t("Zoom"), Dil.t("Performans"), Dil.t("Eklentiler"), Dil.t("Arkadaşlar") };
+	private static final String[] SEKMELER = { Dil.t("Ekran"), Dil.t("Eşya"), Dil.t("Esc menüsü"), Dil.t("Hareket"), Dil.t("Zoom"), Dil.t("Performans"), Dil.t("Eklentiler"), Dil.t("Arkadaşlar") };
 	private static final String[] SEKME_ACIKLAMA = {
 			Dil.t("Göstergeler · hemen uygulanır"),
 			Dil.t("Eşya göstergeleri · HUD'u düzenle ile taşı"),
-			Dil.t("Ortadaki nişan işareti"),
+			Dil.t("Esc'ye basınca karakterin görünür · ikisi de kapalıysa normal menü"),
 			Dil.t("Koşma, eğilme ve komut çarkı"),
 			Dil.t("C basılı tut · tekerlekle yaklaş / uzaklaş"),
 			Dil.t("Hemen uygulanır · ⋮ ile ayrıntılar"),
 			Dil.t("Oyunu kapatıp açınca uygulanır"),
 			Dil.t("Mesaj at · sunucuna çağır · yanına katıl") };
-	private static final int EKLENTI_SEKMESI = 6, ARKADAS_SEKMESI = 7, NISANGAH_SEKMESI = 2;
+	private static final int EKLENTI_SEKMESI = 6, ARKADAS_SEKMESI = 7, ESC_SEKMESI = 2;
 	private static int sekme = 0;
 
 	private static final float[] BASLANGIC = { 1.5f, 2f, 3f, 4f, 6f, 8f };
 	private static final String[] AKILLI_FPS = { "kapali", "hz", "pil" };
 	private static final String[] AKILLI_FPS_AD = { Dil.t("Kapalı"), Dil.t("Ekran Hz"), Dil.t("Pil") };
+	private static final String[] OYUN_ACILINCA = { "acik", "kucult", "kapat" };
+	private static final String[] OYUN_ACILINCA_AD = { Dil.t("Açık kalsın"), Dil.t("Küçülsün"), Dil.t("Kapansın") };
 	private static final float[] EN_FAZLA = { 4f, 8f, 16f, 32f, 64f, 128f };
 	private static final int SATIR_H = 20, ARA_H = 3, PAD = 10, SEKME_W = 112, DETAY_W = 20, BASLIK_H = 40;
 
@@ -75,11 +79,14 @@ public class KczEkrani extends Screen {
 				satirlar.add(anahtar(Dil.t("Ping"), Dil.t("Sunucuya gecikme"), () -> a.ping, () -> a.ping = !a.ping));
 				satirlar.add(anahtar(Dil.t("Tuş göstergesi"), Dil.t("WASD, fare, zıplama"), () -> a.tuslar, () -> a.tuslar = !a.tuslar));
 				satirlar.add(anahtar("CPS", a.tuslar ? Dil.t("Fare tuşlarının içinde") : Dil.t("Saniyedeki tıklama"), () -> a.cps, () -> a.cps = !a.cps));
-				satirlar.add(anahtar(Dil.t("Koordinat ve yön"), Dil.t("XYZ ve baktığın yön"), () -> a.koordinat, () -> a.koordinat = !a.koordinat));
+				satirlar.add(anahtar(Dil.t("Koordinat ve yön"), Dil.t("XYZ ve baktığın yön"), () -> a.koordinat, () -> {
+					a.koordinat = !a.koordinat;
+					a.yon = null; // yön yine koordinatla birlikte (HUD'u düzenle'den ayrı gizlenebilir)
+				}));
 				satirlar.add(anahtar(Dil.t("Zırh"), Dil.t("Parçaların dayanıklılığı"), () -> a.zirh, () -> a.zirh = !a.zirh));
 				satirlar.add(anahtar(Dil.t("İksirler"), Dil.t("Etkiler ve kalan süre"), () -> a.iksir, () -> a.iksir = !a.iksir));
-				satirlar.add(new Satir(Dil.t("HUD'u düzenle"), Dil.t("sürükle bırak"), null, null,
-						() -> this.minecraft.gui.setScreen(new HudDuzenleEkrani(this)), null));
+				satirlar.add(new Satir(Dil.t("HUD'u düzenle"), Dil.t("sürükle · tekerlek: boyut · sağ tık"), null, null,
+						() -> Uyum.ekranAc(new HudDuzenleEkrani(this)), null));
 			}
 			case 1 -> {
 				satirlar.add(anahtar(Dil.t("Eldeki eşya"), Dil.t("Kalan dayanıklılık"), () -> a.eldeki, () -> a.eldeki = !a.eldeki));
@@ -87,25 +94,24 @@ public class KczEkrani extends Screen {
 				satirlar.add(anahtar(Dil.t("Totem sayısı"), Dil.t("Ölümsüzlük totemleri"), () -> a.totem, () -> a.totem = !a.totem));
 				satirlar.add(anahtar(Dil.t("Hız"), Dil.t("Saniyede kaç blok"), () -> a.hiz, () -> a.hiz = !a.hiz));
 				satirlar.add(anahtar(Dil.t("Gerçek saat"), Dil.t("Bilgisayarın saati"), () -> a.saat, () -> a.saat = !a.saat));
-				satirlar.add(new Satir(Dil.t("HUD'u düzenle"), Dil.t("sürükle bırak"), null, null,
-						() -> this.minecraft.gui.setScreen(new HudDuzenleEkrani(this)), null));
+				satirlar.add(new Satir(Dil.t("HUD'u düzenle"), Dil.t("sürükle · tekerlek: boyut · sağ tık"), null, null,
+						() -> Uyum.ekranAc(new HudDuzenleEkrani(this)), null));
 			}
-			case 2 -> {
-				satirlar.add(anahtar(Dil.t("Özel nişangah"), Dil.t("Kapalıyken oyunun kendisi"), () -> a.nisangah, () -> a.nisangah = !a.nisangah));
-				satirlar.add(new Satir(Dil.t("Şekil"), null, null, () -> ad(Nisangah.SEKILLER, Nisangah.SEKIL_ADI, a.nisangahSekil),
-						() -> a.nisangahSekil = secimAdim(Nisangah.SEKILLER, a.nisangahSekil), null));
-				satirlar.add(new Satir(Dil.t("Renk"), null, null, () -> ad(Nisangah.RENKLER, Nisangah.RENK_ADI, a.nisangahRenk),
-						() -> a.nisangahRenk = secimAdim(Nisangah.RENKLER, a.nisangahRenk), null));
-				satirlar.add(new Satir(Dil.t("Boyut"), null, null, () -> new String[] { Dil.t("Küçük"), Dil.t("Orta"), Dil.t("Büyük") }[Math.max(1, Math.min(3, a.nisangahBoyut)) - 1],
-						() -> a.nisangahBoyut = (int) adim(new float[] { 1, 2, 3 }, a.nisangahBoyut), null));
-				satirlar.add(anahtar(Dil.t("Hedefte kırmızı"), Dil.t("Yaratığa bakınca renk değişir"), () -> a.nisangahDinamik, () -> a.nisangahDinamik = !a.nisangahDinamik));
+			case ESC_SEKMESI -> {
+				// Esc kamerası: en fazla biri açık; ikisi de kapalıysa normal Esc menüsü
+				satirlar.add(anahtar(Dil.t("360° dönen kamera"), Dil.t("Karakterin etrafında yavaşça döner"),
+						() -> "360".equals(EscKamera.stil()), () -> a.escKamera = "360".equals(EscKamera.stil()) ? "kapali" : "360"));
+				satirlar.add(anahtar(Dil.t("Önden kamera"), Dil.t("Önden, sağa sola salınır"),
+						() -> "salinan".equals(EscKamera.stil()), () -> a.escKamera = "salinan".equals(EscKamera.stil()) ? "kapali" : "salinan"));
+				satirlar.add(anahtar(Dil.t("KCZ Esc paneli"), Dil.t("Kapalıysa oyunun kendi menüsü"), () -> a.escTasarim, () -> a.escTasarim = !a.escTasarim));
+				satirlar.add(anahtar(Dil.t("Yeni yazı tipi"), Dil.t("Exo 2 ve Montserrat"), () -> a.yaziTipi, () -> a.yaziTipi = !a.yaziTipi));
 			}
 			case 3 -> {
 				satirlar.add(anahtar(Dil.t("Koşmayı açık tut"), Dil.t("Ctrl'e basmadan koş"), () -> a.surekliKos, () -> a.surekliKos = !a.surekliKos));
 				satirlar.add(anahtar(Dil.t("Eğilmeyi açık tut"), Dil.t("Shift'e bir kere bas"), () -> a.egilmeTut, () -> a.egilmeTut = !a.egilmeTut));
 				satirlar.add(new Satir(Dil.t("Komut çarkı"), Dil.t("{tus} basılı tut · ⋮ ile komutları düzenle").replace("{tus}", KczClient.FOTO.getTranslatedKeyMessage().getString()),
 						() -> a.komutCarki, null, () -> a.komutCarki = !a.komutCarki,
-						() -> this.minecraft.gui.setScreen(new CarkDuzenleEkrani(this, 0))));
+						() -> Uyum.ekranAc(new CarkDuzenleEkrani(this, 0))));
 				// Çark tuşu: tıkla, sonra klavyede bir tuşa ya da farenin orta / yan tuşlarına bas
 				satirlar.add(new Satir(Dil.t("Çark tuşu"), null, null,
 						() -> tusBekleniyor ? Dil.t("[ Bir tuşa bas · Esc: vazgeç ]") : "[ " + KczClient.FOTO.getTranslatedKeyMessage().getString() + " ]",
@@ -120,19 +126,28 @@ public class KczEkrani extends Screen {
 				satirlar.add(new Satir(Dil.t("Düşük sistem"), Dil.t("zayıf bilgisayar"), () -> a.dusukSistem, null, () -> {
 					a.dusukSistem = !a.dusukSistem;
 					if (a.dusukSistem) a.gucluSistem = false;
-				}, () -> this.minecraft.gui.setScreen(new SistemEkrani(this, true))));
+				}, () -> Uyum.ekranAc(new SistemEkrani(this, true))));
 				satirlar.add(new Satir(Dil.t("Güçlü sistem"), Dil.t("görüntü kalitesi"), () -> a.gucluSistem, null, () -> {
 					a.gucluSistem = !a.gucluSistem;
 					if (a.gucluSistem) a.dusukSistem = false;
-				}, () -> this.minecraft.gui.setScreen(new SistemEkrani(this, false))));
+				}, () -> Uyum.ekranAc(new SistemEkrani(this, false))));
 				var op = this.minecraft.options;
 				satirlar.add(new Satir(Dil.t("Görüş mesafesi"), null, null, () -> op.renderDistance().get() + Dil.t(" chunk"), () -> {
 					op.renderDistance().set((int) adim(new float[] { 4, 6, 8, 10, 12, 16, 20, 24, 28, 32 }, op.renderDistance().get()));
 					op.save();
 				}, null));
-				satirlar.add(anahtar(Dil.t("Arka planda FPS düşür"), Dil.t("Alt-Tab'da bilgisayarı yormaz"), () -> a.arkaplanFps, () -> a.arkaplanFps = !a.arkaplanFps));
 				satirlar.add(new Satir(Dil.t("Akıllı FPS"), null, null, () -> ad(AKILLI_FPS, AKILLI_FPS_AD, a.akilliFps),
 						() -> a.akilliFps = secimAdim(AKILLI_FPS, a.akilliFps), null));
+				// Launcher oyun açıkken: açık kalsın (galeri, arkadaşlar), küçülsün ya da kapansın (en çok FPS)
+				satirlar.add(new Satir(Dil.t("Oyun açılınca launcher"), null, null, () -> ad(OYUN_ACILINCA, OYUN_ACILINCA_AD, a.oyunAcilinca), () -> {
+					a.oyunAcilinca = secimAdim(OYUN_ACILINCA, a.oyunAcilinca);
+					com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+					o.addProperty("tur", "oyun_acilinca");
+					o.addProperty("deger", a.oyunAcilinca);
+					Arkadaslar.istekBirak(this.minecraft, o);
+				}, null));
+				// İki küçük anahtar yan yana
+				satirlar.add(anahtar(Dil.t("Arka planda FPS düşür"), Dil.t("Alt-Tab'da bilgisayarı yormaz"), () -> a.arkaplanFps, () -> a.arkaplanFps = !a.arkaplanFps));
 				if (Kenarliksiz.destekleniyor())
 					satirlar.add(anahtar(Dil.t("Kenarlıksız tam ekran"), Dil.t("Alt-Tab'da kararma olmaz"), () -> a.kenarliksiz, () -> a.kenarliksiz = !a.kenarliksiz));
 			}
@@ -177,7 +192,7 @@ public class KczEkrani extends Screen {
 			String durum = a.oyunda() ? (a.sunucu() != null && !a.sunucu().isEmpty()
 					? (a.sunucu().equalsIgnoreCase(burasi) ? Dil.t("Seninle aynı sunucuda") : Dil.t("Oyunda · ") + a.sunucu()) : Dil.t("Oyunda"))
 					: a.cevrimici() ? Dil.t("Launcher açık") : Arkadaslar.cevrimdisiYazi(a);
-			satirlar.add(new Satir(a.ad(), durum, null, null, () -> mc.gui.setScreen(new SohbetEkrani(this, a)), null));
+			satirlar.add(new Satir(a.ad(), durum, null, null, () -> Uyum.ekranAc(new SohbetEkrani(this, a)), null));
 			arkTur.add(a);
 		}
 	}
@@ -218,7 +233,7 @@ public class KczEkrani extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent e, boolean cift) {
+	protected boolean tikla(Fare e, boolean cift) {
 		if (tusBekleniyor) {
 			int b = e.button();
 			// Sol ve sağ tık olmaz (saldırma / koyma bozulur): vazgeçer. Orta tuş ve yan tuşlar (4, 5, ...) olur.
@@ -227,21 +242,21 @@ public class KczEkrani extends Screen {
 			return true;
 		}
 		sonTikX = e.x();
-		return super.mouseClicked(e, cift);
+		return super.tikla(e, cift);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent olay) {
+	protected boolean tusBas(Tus olay) {
 		if (tusBekleniyor) {
-			tusAta(olay.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE ? null : com.mojang.blaze3d.platform.InputConstants.getKey(olay));
+			tusAta(olay.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE ? null : olay.girdi());
 			return true;
 		}
 		sonTikX = Double.MAX_VALUE; // klavyede Enter: artır
-		if (KczClient.MENU.matches(olay)) {
+		if (olay.eslesir(KczClient.MENU)) {
 			onClose();
 			return true;
 		}
-		return super.keyPressed(olay);
+		return super.tusBas(olay);
 	}
 
 	/** Seçim satırında: tıklama değerin ortasından soldaysa bir önceki, sağdaysa bir sonraki değer (uçlarda durur) */
@@ -300,7 +315,6 @@ public class KczEkrani extends Screen {
 
 	@Override
 	protected void init() {
-		if (sekme == NISANGAH_SEKMESI) sekme = 0;
 		satirlariKur();
 		yerlesim();
 		dugmeler.clear();
@@ -312,7 +326,6 @@ public class KczEkrani extends Screen {
 				sekme = s;
 				this.rebuildWidgets();
 			}).bounds(px + 6, sekmeY(i), SEKME_W - 12, SATIR_H).build();
-			b.visible = i != NISANGAH_SEKMESI;
 			sekmeDugmeleri.add(this.addRenderableWidget(b));
 		}
 		// Satırlar (her kartın altında oyunun kendi düğmesi: tıklama ve Tab/Enter onunla çalışır)
@@ -323,8 +336,8 @@ public class KczEkrani extends Screen {
 			Button b = Button.builder(Component.empty(), btn -> {
 				s.tik().run();
 				Ayar.kaydet();
-				// CPS kartının açıklaması tuş göstergesine bağlı
-				if (sekme == 0) this.rebuildWidgets();
+				// CPS kartının açıklaması tuş göstergesine bağlı; Esc kameralarından biri açılınca öteki kapanır
+				if (sekme == 0 || sekme == ESC_SEKMESI) this.rebuildWidgets();
 			}).bounds(k[0], k[1], genis, k[3]).build();
 			dugmeler.add(this.addRenderableWidget(b));
 			if (s.detay() != null) {
@@ -339,13 +352,13 @@ public class KczEkrani extends Screen {
 	@Override
 	public void onClose() {
 		Ayar.kaydet();
-		this.minecraft.gui.setScreen(this.onceki);
+		Uyum.ekranAc(this.onceki);
 	}
 
 
 
 	/** Küçük (yarı boy) yazı */
-	private void kucukYazi(GuiGraphicsExtractor g, String m, float x, float y, int renk) {
+	private void kucukYazi(Ciz g, String m, float x, float y, int renk) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(0.75f, 0.75f);
@@ -364,14 +377,14 @@ public class KczEkrani extends Screen {
 	private static final String[][] IKON = {
 			{ "oooooooo", "o......o", "o......o", "o......o", "oooooooo", "...oo...", "..oooo.." },
 			{ "......oo", ".....ooo", "....ooo.", "o..ooo..", ".oooo...", "..oo....", ".o.oo...", "o......." },
-			{ "...o....", "...o....", "........", "oo...oo.", "........", "...o....", "...o...." },
+			{ ".oo.....", "oooooooo", "o..oo..o", "o.o..o.o", "o..oo..o", "oooooooo" },
 			{ "..ooo...", "..ooo...", "..ooo...", "..oooo..", "..ooooo.", "oooooooo", "oooooooo" },
 			{ ".oooo...", "o....o..", "o....o..", "o....o..", ".oooo...", ".....oo.", "......oo" },
 			{ "....ooo.", "...ooo..", "..ooo...", ".oooooo.", "...ooo..", "..ooo...", ".ooo....", "oo......" },
 			{ "ooo.ooo.", "ooo.ooo.", "ooo.ooo.", "........", "ooo.ooo.", "ooo.ooo.", "ooo.ooo." },
 			{ ".oo..oo.", ".oo..oo.", "........", "oooooooo", "oooooooo", "oooooooo" } };
 
-	private static void ikon(GuiGraphicsExtractor g, String[] s, int x, int y, int renk) {
+	private static void ikon(Ciz g, String[] s, int x, int y, int renk) {
 		for (int j = 0; j < s.length; j++) {
 			for (int i = 0; i < s[j].length(); i++) {
 				if (s[j].charAt(i) == 'o') g.fill(x + i, y + j, x + i + 1, y + j + 1, renk);
@@ -413,7 +426,7 @@ public class KczEkrani extends Screen {
 	}
 
 	/** Maskotun durduğu küçük blok şeridi (launcher'daki gibi): End taşı, netherrack, çimen, taş. Yüksekliğini döndürür. */
-	private int seritCiz(GuiGraphicsExtractor g, String tema, int x0, int x1, int zeminY) {
+	private int seritCiz(Ciz g, String tema, int x0, int x1, int zeminY) {
 		int[] p = switch (tema == null ? "" : tema) {
 			case "end" -> new int[] { 0xE8E4A9, 0xCFCA8E, 0xA8A36F, 0x8F8A5C };
 			case "nether" -> new int[] { 0xB91C1C, 0x7F1D1D, 0x5B1414, 0x3F0D0D };
@@ -438,7 +451,7 @@ public class KczEkrani extends Screen {
 	}
 
 	/** Temaya göre panelin zemininde hafif süs: End yıldızları, Nether korları, Dünya bulutları */
-	private void temaSusu(GuiGraphicsExtractor g, String tema, long simdi) {
+	private void temaSusu(Ciz g, String tema, long simdi) {
 		if (tema == null) return;
 		switch (tema) {
 			case "end" -> {
@@ -478,9 +491,9 @@ public class KczEkrani extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+	protected void ciz(Ciz g, int mx, int my, float delta) {
 		// Önce oyunun kendi çizimi (arka plan ve düğmeler), sonra üstüne tamamen örten bizim panelimiz
-		super.extractRenderState(g, mx, my, delta);
+		super.ciz(g, mx, my, delta);
 		Ayar a = Ayar.get();
 		long simdi = System.currentTimeMillis();
 		float dt = sonKare == 0 ? 0 : Math.min(0.1f, (simdi - sonKare) / 1000f);
@@ -529,7 +542,6 @@ public class KczEkrani extends Screen {
 		g.fill(px + 1, py + BASLIK_H + 1, px + SEKME_W, py + ph - 1, alfa(0, 0.14f));
 		g.fill(px + SEKME_W, py + BASLIK_H + 1, px + SEKME_W + 1, py + ph - 1, cizgi);
 		for (int i = 0; i < SEKMELER.length; i++) {
-			if (i == NISANGAH_SEKMESI) continue;
 			int x = px + 6, y = sekmeY(i), w = SEKME_W - 12;
 			Button b = i < sekmeDugmeleri.size() ? sekmeDugmeleri.get(i) : null;
 			boolean secili = i == sekme;
@@ -654,13 +666,12 @@ public class KczEkrani extends Screen {
 
 	/** Sekmenin y'si: Arkadaşlar en üstte, altında ince çizgiyle diğerleri */
 	private int sekmeY(int i) {
-		// Nişangah sekmesi kaldırıldı (yerini kapatmak için sonrakiler bir yukarı kayar)
-		int p = i == ARKADAS_SEKMESI ? 0 : i < NISANGAH_SEKMESI ? i + 1 : i;
+		int p = i == ARKADAS_SEKMESI ? 0 : i + 1;
 		return py + BASLIK_H + 8 + p * (SATIR_H + 2) + (p > 0 ? 8 : 0);
 	}
 
 	/** Köşeleri 1 piksel kırpılmış dikdörtgen (yumuşak görünüm) */
-	private static void kutu(GuiGraphicsExtractor g, int x, int y, int w, int h, int renk) {
+	private static void kutu(Ciz g, int x, int y, int w, int h, int renk) {
 		if (w < 3 || h < 3) {
 			g.fill(x, y, x + w, y + h, renk);
 			return;
@@ -671,7 +682,7 @@ public class KczEkrani extends Screen {
 	}
 
 	/** Satırın sağında küçük düğme görünümlü etiket */
-	private void hap(GuiGraphicsExtractor g, String m, int sag, int y, int h, int zemin, int renk) {
+	private void hap(Ciz g, String m, int sag, int y, int h, int zemin, int renk) {
 		int w = this.font.width(m) + 14;
 		kutu(g, sag - w, y + (h - 16) / 2, w, 16, zemin);
 		g.text(this.font, m, sag - w + 7, y + (h - 16) / 2 + 4, renk, false);

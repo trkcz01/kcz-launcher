@@ -5,7 +5,10 @@ $ErrorActionPreference = 'Continue'
 Set-Location $PSScriptRoot
 $Surumler = @(
   @{ mc = '26.2'; fapi = '0.161.0+26.2' },
-  @{ mc = '26.3'; fapi = '0.161.0+26.3' }
+  @{ mc = '26.3'; fapi = '0.161.0+26.3' },
+  # Eski surumler: ortak kod + src\eski (ikisinin ortak katmani) + src\mc<surum> (sadece o surume ozel)
+  @{ mc = '1.21.1'; fapi = '0.116.19+1.21.1' },
+  @{ mc = '1.20.1'; fapi = '0.92.13+1.20.1' }
 )
 $Kayit = Join-Path (Split-Path $PSScriptRoot -Parent) 'mod-derleme-kaydi.txt'
 '' | Set-Content -Path $Kayit -Encoding UTF8

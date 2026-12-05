@@ -1,5 +1,6 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,7 +17,6 @@ import com.google.gson.JsonParser;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -67,7 +67,6 @@ public final class Arkadaslar {
 	public record Mesaj(long id, boolean benden, String metin) {
 	}
 
-	private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId(6000L);
 	private static List<Arkadas> arkadaslar = List.of();
 	private static List<Davet> davetler = List.of();
 	private static final Set<Long> gorulenDavet = new HashSet<>();
@@ -228,7 +227,7 @@ public final class Arkadaslar {
 
 	private static void toast(Minecraft mc, String baslik, String metin) {
 		try {
-			SystemToast.addOrUpdate(mc.gui.toastManager(), TOAST, Component.literal(baslik), Component.literal(metin));
+			com.kcz.client.surum.Uyum.bildirim(Component.literal(baslik), Component.literal(metin));
 		} catch (Throwable t) {
 			KczClient.LOG.warn("KCZ bildirimi gösterilemedi: {}", t.toString());
 		}
@@ -355,7 +354,7 @@ public final class Arkadaslar {
 				return;
 			}
 			// Açık değilse aç: e4mc adresi kayda yazar, launcher daveti o adresle gönderir
-			if (!dunya.isPublished() && !dunya.publishServer(MinecraftServer.MultiplayerScope.LAN, HttpUtil.getAvailablePort())) {
+			if (!dunya.isPublished() && !Uyum.lanAc(dunya, HttpUtil.getAvailablePort())) {
 				toast(mc, Dil.t("Davet gönderilemedi"), Dil.t("Dünyan internete açılamadı."));
 				return;
 			}
@@ -386,10 +385,9 @@ public final class Arkadaslar {
 			return;
 		}
 		mc.execute(() -> {
-			if (mc.level != null) mc.disconnectFromWorld(Component.literal(dunyaAdresi(adres)
+			if (mc.level != null) Uyum.dunyadanCik(mc, Component.literal(dunyaAdresi(adres)
 					? Dil.t("Arkadaşının dünyasına geçiliyor…") : Dil.t("Arkadaşının sunucusuna geçiliyor…")));
-			ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(adres),
-					new ServerData(adres, adres, ServerData.Type.OTHER), false, null);
+			Uyum.sunucuyaBaglan(mc, adres);
 		});
 	}
 }

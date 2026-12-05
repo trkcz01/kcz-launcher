@@ -1,20 +1,22 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Tus;
+import com.kcz.client.surum.Uyum;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /** Konumlu anı gönder: solda fotoğraf ve konumu, sağda arkadaşlar (birden fazla seçilebilir), altta not. */
-public class FotoPaylasEkrani extends Screen {
+public class FotoPaylasEkrani extends KczEkranTabani {
 	private final Screen onceki;
 	private final Path dosya;
 	private final Foto.Konum konum;
@@ -103,17 +105,17 @@ public class FotoPaylasEkrani extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent e) {
+	protected boolean tusBas(Tus e) {
 		if (e.isConfirmation() && not.isFocused() && gonder.active) {
 			gonder();
 			return true;
 		}
-		return super.keyPressed(e);
+		return super.tusBas(e);
 	}
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(onceki);
+		Uyum.ekranAc(onceki);
 	}
 
 	@Override
@@ -122,7 +124,7 @@ public class FotoPaylasEkrani extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float d) {
+	protected void arkaplan(Ciz g, int mx, int my, float d) {
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
@@ -137,7 +139,7 @@ public class FotoPaylasEkrani extends Screen {
 		int rx = px + 10, ry = py + 28, rw = resimW - 10, rh = ph - 28 - 60;
 		if (konum == null) rh += 22;
 		g.fill(rx, ry, rx + rw, ry + rh, 0xFF0B0B0D);
-		Foto.Doku dk = Foto.doku(dosya);
+		Foto.Resim dk = Foto.doku(dosya);
 		if (dk != null) Foto.ciz(g, dk, rx, ry, rw, rh);
 		else g.centeredText(this.font, Dil.t("Yükleniyor…"), rx + rw / 2, ry + rh / 2 - 4, 0xFF9CA3AF);
 		if (konum != null) {

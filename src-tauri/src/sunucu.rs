@@ -547,6 +547,10 @@ pub fn oyun_kopru_baslat() {
                             crate::hesap::tarayici_iptal();
                             hesap_giris = Value::Null;
                         }
+                        // Oyunun Esc menüsünden "Launcher": pencereyi göster (uyuyorsa uyandır)
+                        "launcher_ac" => crate::launcher_goster(),
+                        // KCZ Menü > Performans > "Oyun açılınca launcher" (acik / kucult / kapat)
+                        "oyun_acilinca" => crate::oyun_acilinca_ayarla(&metin(d, "deger")),
                         // Oyunda F8: son N sn'yi klip olarak kaydet (birkaç sn sürer, köprüyü bekletmesin)
                         "klip" => {
                             tauri::async_runtime::spawn(crate::klip::oyundan_kaydet());

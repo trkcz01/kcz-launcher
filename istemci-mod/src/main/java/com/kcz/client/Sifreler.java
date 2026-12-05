@@ -1,5 +1,6 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,8 +15,6 @@ import java.util.regex.Pattern;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.kcz.client.mixin.ChatScreenErisim;
-import com.kcz.client.mixin.EditBoxErisim;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
@@ -263,12 +262,11 @@ public final class Sifreler {
 	}
 
 	private static void sohbetAcildi(Minecraft mc, ChatScreen sohbet, int genislik, int yukseklik) {
-		EditBox kutu = ((ChatScreenErisim) sohbet).kcz$input();
+		EditBox kutu = Uyum.sohbetKutusu(sohbet);
 		if (kutu == null) return;
 		try {
-			List<EditBox.TextFormatter> bicimler = ((EditBoxErisim) kutu).kcz$formatters();
-			// Komut renklendirmesinden önce çalışsın (ilk boş olmayan sonuç kullanılır)
-			bicimler.add(0, (parca, bas) -> {
+			// Komut renklendirmesinden önce çalışır; null: oyunun kendi biçimi
+			Uyum.yaziBicimiEkle(kutu, (parca, bas) -> {
 				if (goster) return null;
 				int[] r = gizliAralik(kutu.getValue());
 				if (r == null) return null;
@@ -293,8 +291,8 @@ public final class Sifreler {
 		}).bounds(genislik - 2 - 64 - 4 - 110, y, 110, 20).build();
 		gosterDugme.visible = false;
 		hatirlaDugme.visible = false;
-		Screens.getWidgets(sohbet).add(gosterDugme);
-		Screens.getWidgets(sohbet).add(hatirlaDugme);
+		Uyum.ekranParcalari(sohbet).add(gosterDugme);
+		Uyum.ekranParcalari(sohbet).add(hatirlaDugme);
 		// Sadece şifre yazarken görünsünler
 		ScreenEvents.afterTick(sohbet).register(e -> {
 			boolean sifreYaziyor = gizliAralik(kutu.getValue()) != null;

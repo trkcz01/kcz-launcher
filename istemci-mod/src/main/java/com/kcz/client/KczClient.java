@@ -1,9 +1,11 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.gson.JsonObject;
+import com.kcz.client.surum.Uyum;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
@@ -11,16 +13,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import net.minecraft.client.Minecraft;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
@@ -28,20 +26,15 @@ public class KczClient implements ClientModInitializer {
 	public static final String ID = "kcz-client";
 	public static final Logger LOG = LoggerFactory.getLogger("KCZ Client");
 
-	public static Identifier id(String yol) {
-		return Identifier.fromNamespaceAndPath(ID, yol);
-	}
-
-	private static final KeyMapping.Category KATEGORI = KeyMapping.Category.register(id("kategori"));
 	// Menü ESC ekranındaki KCZ düğmesiyle açılır; istersen Kontroller'den bir tuş da atanabilir (varsayılan: yok)
-	public static final KeyMapping MENU = new KeyMapping("key.kcz-client.menu", InputConstants.UNKNOWN.getValue(), KATEGORI);
-	public static final KeyMapping ZOOM = new KeyMapping("key.kcz-client.zoom", InputConstants.KEY_C, KATEGORI);
+	public static final KeyMapping MENU = Uyum.tus("key.kcz-client.menu", Uyum.tusYok());
+	public static final KeyMapping ZOOM = Uyum.tus("key.kcz-client.zoom", InputConstants.KEY_C);
 	/** KCZ yakınlık sesli sohbeti: basılı tutunca konuşursun */
 	// Komut çarkı (basılı tut); F2'den hemen sonra, fotoğraf kartı ekrandayken: son fotoğrafı arkadaşa gönder
-	public static final KeyMapping FOTO = new KeyMapping("key.kcz-client.foto", InputConstants.KEY_G, KATEGORI);
-	public static final KeyMapping KONUS = new KeyMapping("key.kcz-client.konus", InputConstants.KEY_B, KATEGORI);
+	public static final KeyMapping FOTO = Uyum.tus("key.kcz-client.foto", InputConstants.KEY_G);
+	public static final KeyMapping KONUS = Uyum.tus("key.kcz-client.konus", InputConstants.KEY_B);
 	/** Klip: launcher son 15/30/60 sn'yi video olarak kaydeder (Ayarlar > Oyun > Klip kaydı açıksa) */
-	public static final KeyMapping KLIP = new KeyMapping("key.kcz-client.klip", InputConstants.KEY_F8, KATEGORI);
+	public static final KeyMapping KLIP = Uyum.tus("key.kcz-client.klip", InputConstants.KEY_F8);
 	private static long sonKlip = 0L;
 
 	private static volatile boolean zoomda = false;
@@ -55,18 +48,18 @@ public class KczClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Ayar.yukle();
-		KeyMappingHelper.registerKeyMapping(MENU);
-		KeyMappingHelper.registerKeyMapping(ZOOM);
-		KeyMappingHelper.registerKeyMapping(KONUS);
-		KeyMappingHelper.registerKeyMapping(FOTO);
-		KeyMappingHelper.registerKeyMapping(KLIP);
+		Uyum.tusKaydet(MENU);
+		Uyum.tusKaydet(ZOOM);
+		Uyum.tusKaydet(KONUS);
+		Uyum.tusKaydet(FOTO);
+		Uyum.tusKaydet(KLIP);
 		Sifreler.baslat();
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), Hud::ciz);
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("ses"), Ses::ciz);
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("foto"), Foto::ciz);
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("cark"), CarkEkrani::ciz);
+		Uyum.hudEkle("hud", Hud::ciz);
+		Uyum.hudEkle("ses", Ses::ciz);
+		Uyum.hudEkle("foto", Foto::ciz);
+		Uyum.hudEkle("cark", CarkEkrani::ciz);
 		ClientTickEvents.START_CLIENT_TICK.register(CarkEkrani::basTick);
-		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, Nisangah::sar);
+		// Özel nişangah şimdilik kapalı: oyunun kendi nişangahı çizilir (Nisangah.ciz duruyor)
 
 		// KÇZ kullanan birine eğilip eli boşken sağ tık: KÇZ menüsü (arkadaş ekle, mesaj).
 		// ŞİMDİLİK KAPALI (2026-12-05, kullanıcı istedi). Geri açmak için alttaki satırı aç:
@@ -76,7 +69,7 @@ public class KczClient implements ClientModInitializer {
 		// ESC (duraklatma) ekranının sol üstüne KCZ düğmesi
 		ScreenEvents.AFTER_INIT.register((mc, ekran, genislik, yukseklik) -> {
 			// Cam / Sinema / Gece temasında Esc menüsü solda sade panel olur (KCZ Menü, Arkadaşlar, hesap onun içinde)
-			if (ekran instanceof PauseScreen ps && ps.showsPauseMenu() && EscTema.aktif()) {
+			if (ekran instanceof PauseScreen ps && Uyum.duraklatmaMenusu(ps) && EscTema.aktif()) {
 				try {
 					if (EscTema.kur(mc, ps, genislik, yukseklik)) return;
 				} catch (Throwable t) {
@@ -87,12 +80,12 @@ public class KczClient implements ClientModInitializer {
 			if (ekran instanceof TitleScreen || ekran instanceof PauseScreen) {
 				String hesap = Dil.t("Hesap: ") + mc.getUser().getName();
 				int w = Math.min(170, mc.font.width(hesap) + 16);
-				Screens.getWidgets(ekran).add(Button.builder(Component.literal(hesap), b -> mc.gui.setScreen(new HesapEkrani(ekran)))
+				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(hesap), b -> Uyum.ekranAc(new HesapEkrani(ekran)))
 						.bounds(genislik - w - 6, 6, w, 20)
 						.build());
 			}
 			if (ekran instanceof PauseScreen) {
-				Screens.getWidgets(ekran).add(Button.builder(Component.literal(Dil.t("KCZ Menü")), b -> mc.gui.setScreen(KczEkrani.sekmeyle(ekran, false)))
+				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(Dil.t("KCZ Menü")), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, false)))
 						.bounds(6, 6, 80, 20)
 						.build());
 				// Arkadaşlar: gelen davet varsa sayısı, yoksa çevrimiçi arkadaş sayısı
@@ -101,22 +94,30 @@ public class KczClient implements ClientModInitializer {
 				int mesaj = Arkadaslar.okunmamisToplam();
 				String yazi = mesaj > 0 ? Dil.t("Arkadaşlar · ") + mesaj + Dil.t(" mesaj") : davet > 0 ? Dil.t("Arkadaşlar · ") + davet + Dil.t(" davet")
 						: acik > 0 ? Dil.t("Arkadaşlar · ") + acik : Dil.t("Arkadaşlar");
-				Screens.getWidgets(ekran).add(Button.builder(Component.literal(yazi), b -> mc.gui.setScreen(KczEkrani.sekmeyle(ekran, true)))
-						.bounds(90, 6, Math.max(80, mc.font.width(yazi) + 16), 20)
+				int arkW = Math.max(80, mc.font.width(yazi) + 16);
+				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(yazi), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, true)))
+						.bounds(90, 6, arkW, 20)
 						.build());
+				// Launcher'ı aç (uyuyorsa uyanır)
+				String lyazi = Dil.t("Launcher'ı aç");
+				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(lyazi), b -> {
+					com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+					o.addProperty("tur", "launcher_ac");
+					if (Arkadaslar.istekBirak(mc, o)) Arkadaslar.bildir(mc, "KCZ", Dil.t("Launcher açılıyor…"));
+				}).bounds(94 + arkW, 6, mc.font.width(lyazi) + 16, 20).build());
 			}
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (MENU.consumeClick()) {
-				if (mc.gui.screen() == null) {
-					mc.gui.setScreen(new KczEkrani(null));
+				if (Uyum.ekran() == null) {
+					Uyum.ekranAc(new KczEkrani(null));
 				}
 			}
 			while (KLIP.consumeClick()) {
 				klipKaydet(mc);
 			}
-			boolean simdi = Ayar.get().zoom && mc.player != null && mc.gui.screen() == null && ZOOM.isDown();
+			boolean simdi = Ayar.get().zoom && mc.player != null && Uyum.ekran() == null && ZOOM.isDown();
 			if (!simdi) {
 				tekerlekCarpani = 1f;
 			}

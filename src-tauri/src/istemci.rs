@@ -99,6 +99,17 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("gucluSistem", json!(i.guclu_sistem)),
         ("akilliFps", json!(i.akilli_fps)),
         ("olcum", json!(i.olcum)),
+        // Oyunun içinden de değiştirilebilir (KCZ Menü > Performans); değişiklik köprüyle hemen kaydedilir
+        (
+            "oyunAcilinca",
+            json!(if a.launcher_uyusun {
+                "kapat"
+            } else if a.oyun_acilinca_gizle {
+                "kucult"
+            } else {
+                "acik"
+            }),
+        ),
         ("dil", json!(if ["en", "az", "de"].contains(&a.dil.as_str()) { a.dil.as_str() } else { "tr" })),
         // ad: temanın adı (oyun içi menüdeki maskot ve süsler için), maskot: kapalıysa çizilmez
         ("tema", json!({ "zemin": zemin, "zemin2": zemin2, "vurgu": a.vurgu, "ad": a.tema, "maskot": a.maskot })),

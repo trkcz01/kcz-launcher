@@ -1,5 +1,6 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,11 +19,9 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import com.kcz.client.surum.Ciz;
+import com.kcz.client.surum.Doku;
 
 /**
  * Konumlu Anı: F2 ile çekilen ekran görüntüsü, çekildiği yerle (sunucu, boyut, koordinat) birlikte
@@ -34,7 +33,8 @@ public final class Foto {
 	public record Konum(String sunucu, String boyut, int x, int y, int z) {
 	}
 
-	public record Doku(Identifier id, int w, int h) {
+	/** Yüklü fotoğraf dokusu ve ölçüsü */
+	public record Resim(Doku doku, int w, int h) {
 	}
 
 	/** Gelen/giden fotoğrafın bilgisi (launcher config/kcz-fotolar/<id>.json'a yazar) */
@@ -54,7 +54,7 @@ public final class Foto {
 	private static String hedefAd = null;
 
 	// Dokular: en fazla 6 tane bellekte (yeni kullanılan kalır)
-	private static final Map<String, Doku> dokular = new LinkedHashMap<>(16, 0.75f, true);
+	private static final Map<String, Resim> dokular = new LinkedHashMap<>(16, 0.75f, true);
 	private static final Set<String> yukleniyor = ConcurrentHashMap.newKeySet();
 	private static final Set<String> bozuk = ConcurrentHashMap.newKeySet();
 	private static final ConcurrentLinkedQueue<Object[]> hazir = new ConcurrentLinkedQueue<>();
@@ -109,7 +109,7 @@ public final class Foto {
 	public static Konum simdikiKonum(Minecraft mc) {
 		if (mc.player == null || mc.level == null) return null;
 		String s = Arkadaslar.sunucu(mc);
-		return new Konum(s == null ? "" : s, mc.level.dimension().identifier().toString(),
+		return new Konum(s == null ? "" : s, Uyum.boyut(mc.level),
 				(int) Math.floor(mc.player.getX()), (int) Math.floor(mc.player.getY()), (int) Math.floor(mc.player.getZ()));
 	}
 
@@ -140,10 +140,10 @@ public final class Foto {
 	/* ---------- Dokular ---------- */
 
 	/** Resim dokusu: hazırsa döner, değilse arka planda okumaya başlar ve null döner */
-	public static Doku doku(Path png) {
+	public static Resim doku(Path png) {
 		if (png == null) return null;
 		String k = png.toString();
-		Doku d = dokular.get(k);
+		Resim d = dokular.get(k);
 		if (d != null) return d;
 		if (bozuk.contains(k) || !Files.exists(png) || !yukleniyor.add(k)) return null;
 		Thread t = new Thread(() -> {
@@ -165,29 +165,29 @@ public final class Foto {
 			String k = (String) o[0];
 			NativeImage img = (NativeImage) o[1];
 			try {
-				Identifier id = KczClient.id("foto/" + (sayac++));
-				mc.getTextureManager().register(id, new DynamicTexture(() -> "KCZ foto", img));
-				dokular.put(k, new Doku(id, img.getWidth(), img.getHeight()));
+				Doku d = new Doku("foto/" + (sayac++));
+				d.yukle(img, "KCZ foto");
+				dokular.put(k, new Resim(d, img.getWidth(), img.getHeight()));
 			} catch (Throwable t) {
 				bozuk.add(k);
 				KczClient.LOG.warn("KCZ fotoğrafı yüklenemedi: {}", t.toString());
 			}
 			yukleniyor.remove(k);
 			while (dokular.size() > 6) {
-				Iterator<Map.Entry<String, Doku>> it = dokular.entrySet().iterator();
-				Map.Entry<String, Doku> e = it.next();
-				mc.getTextureManager().release(e.getValue().id());
+				Iterator<Map.Entry<String, Resim>> it = dokular.entrySet().iterator();
+				Map.Entry<String, Resim> e = it.next();
+				e.getValue().doku().birak();
 				it.remove();
 			}
 		}
 	}
 
 	/** Resmi kutuya oranını bozmadan sığdırıp çizer; çizdiği alanı {x, y, w, h} döner */
-	public static int[] ciz(GuiGraphicsExtractor g, Doku d, int x, int y, int w, int h) {
+	public static int[] ciz(Ciz g, Resim d, int x, int y, int w, int h) {
 		float o = Math.min(w / (float) d.w(), h / (float) d.h());
 		int rw = Math.max(1, Math.round(d.w() * o)), rh = Math.max(1, Math.round(d.h() * o));
 		int rx = x + (w - rw) / 2, ry = y + (h - rh) / 2;
-		g.blit(d.id(), rx, ry, rx + rw, ry + rh, 0f, 1f, 0f, 1f);
+		g.doku(d.doku(), rx, ry, rx + rw, ry + rh);
 		return new int[] { rx, ry, rw, rh };
 	}
 
@@ -200,7 +200,7 @@ public final class Foto {
 				CarkEkrani.tusBasildi();
 				continue;
 			}
-			if (mc.gui.screen() != null) continue;
+			if (Uyum.ekran() != null) continue;
 			// Aynı tuş: F2'den sonraki kart ekrandayken fotoğrafı gönderir, diğer zamanlarda komut çarkını açar
 			boolean kartAcik = sonDosya != null && System.currentTimeMillis() <= kartBitis && Files.exists(sonDosya);
 			if (!kartAcik && CarkEkrani.ac(mc)) continue;
@@ -208,7 +208,7 @@ public final class Foto {
 				Arkadaslar.bildir(mc, Dil.t("Önce fotoğraf çek"), Dil.t("F2'ye bas, sonra ") + tus() + Dil.t(" ile arkadaşına gönder."));
 			} else {
 				kartBitis = 0;
-				mc.gui.setScreen(new FotoPaylasEkrani(null, sonDosya, sonKonum));
+				Uyum.ekranAc(new FotoPaylasEkrani(null, sonDosya, sonKonum));
 			}
 		}
 		// Yol göster: varınca kapanır
@@ -295,14 +295,14 @@ public final class Foto {
 	}
 
 	private static boolean ayniYer(Minecraft mc, Konum k) {
-		return mc.level != null && ayniSunucu(mc, k) && mc.level.dimension().identifier().toString().equals(k.boyut());
+		return mc.level != null && ayniSunucu(mc, k) && Uyum.boyut(mc.level).equals(k.boyut());
 	}
 
 	private static final String[] OKLAR = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
 
 	/* ---------- Ekran: fotoğraf kartı ve yol oku ---------- */
 
-	public static void ciz(GuiGraphicsExtractor g, DeltaTracker d) {
+	public static void ciz(Ciz g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
@@ -335,12 +335,12 @@ public final class Foto {
 		}
 
 		// F2 sonrası kart (sağ altta)
-		if (sonDosya == null || System.currentTimeMillis() > kartBitis || mc.gui.screen() != null) return;
+		if (sonDosya == null || System.currentTimeMillis() > kartBitis || Uyum.ekran() != null) return;
 		int w = 150, h = 112;
 		int x = sw - w - 8, y = sh - h - 8;
 		g.fill(x, y, x + w, y + h, zemin);
 		g.fill(x, y, x + 2, y + h, vurgu);
-		Doku dk = doku(sonDosya);
+		Resim dk = doku(sonDosya);
 		if (dk != null) ciz(g, dk, x + 8, y + 8, w - 14, 70);
 		else g.fill(x + 8, y + 8, x + w - 6, y + 78, 0x33FFFFFF);
 		g.text(mc.font, Dil.t("Konumlu anı"), x + 8, y + 82, 0xFFF1F5F9, false);

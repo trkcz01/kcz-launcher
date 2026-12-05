@@ -1,10 +1,10 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.Identifier;
 
 /**
  * KCZ "Düşük sistem" ve "Güçlü sistem": oyun içi performans ve görüntü ayarları.
@@ -38,10 +38,10 @@ public final class Performans {
 	public static final int YAGIS_YARICAP = 3;
 
 	/** Güçlü sistemin ekran efektleri (sırayla uygulanır) */
-	public static final Identifier EFEKT_KENAR = KczClient.id("kenar");
-	public static final Identifier EFEKT_KESKIN = KczClient.id("keskin");
-	public static final Identifier EFEKT_RENK = KczClient.id("renk");
-	public static final Identifier EFEKT_BULANIK = KczClient.id("bulanik");
+	public static final String EFEKT_KENAR = "kenar";
+	public static final String EFEKT_KESKIN = "keskin";
+	public static final String EFEKT_RENK = "renk";
+	public static final String EFEKT_BULANIK = "bulanik";
 	public static volatile boolean efektKenar = false;
 	public static volatile boolean efektKeskin = false;
 	public static volatile boolean efektRenk = false;
@@ -96,7 +96,7 @@ public final class Performans {
 
 	private static void fpsSiniri(Minecraft mc, Ayar a) {
 		try {
-			Screen ekran = mc.gui.screen();
+			Screen ekran = Uyum.ekran();
 			boolean dunyada = mc.level != null && mc.player != null;
 			boolean menude = dunyada && ekran != null
 					&& (ekran instanceof PauseScreen || ekran instanceof KczEkrani || ekran instanceof SistemEkrani || mc.isPaused());
@@ -162,7 +162,7 @@ public final class Performans {
 	public static int ekranHz(Minecraft mc) {
 		try {
 			// 26.2'de tam sayı, 26.3'te ondalıklı: ikisi de double'a çevrilir
-			double hz = mc.getWindow().findBestMonitor().currentMode().getRefreshRate();
+			double hz = Uyum.ekranHz(mc.getWindow());
 			if (hz >= 30) return (int) Math.min(260, Math.round(hz));
 		} catch (Throwable ignored) {
 		}
@@ -188,7 +188,7 @@ public final class Performans {
 			if (simdi - sonKontrol < 1_000_000_000L) return;
 			sonKontrol = simdi;
 			// Menüde ya da arkadayken FPS bilerek düşük: ölçme
-			if (mc.gui.screen() != null || !mc.isWindowActive()) {
+			if (Uyum.ekran() != null || !mc.isWindowActive()) {
 				dusukSaniye = iyiSaniye = 0;
 				return;
 			}

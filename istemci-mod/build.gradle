@@ -1,45 +1,76 @@
 // KCZ Client - oyun ici menu, zoom, FPS/ping ve tus gostergesi.
-// Minecraft 26.1 ve sonrasi sifrelenmemis (unobfuscated) geldigi icin esleme (mappings) yok.
+// Minecraft 26.1 ve sonrasi sifrelenmemis (unobfuscated) gelir: esleme (mappings) yok.
+// 1.21.1 ve 1.20.1 sifreli: Mojang eslemesiyle derlenip geri cevrilir (fabric-loom-remap).
 plugins {
-	id 'net.fabricmc.fabric-loom' version '1.18.2'
+	id 'net.fabricmc.fabric-loom' version '1.18.2' apply false
+	id 'net.fabricmc.fabric-loom-remap' version '1.18.2' apply false
 }
 
-version = "${project.mod_version}+${project.mc}"
+def mc = project.mc
+def eski = mc.startsWith('1.')
+def javaSurum = mc.startsWith('1.20') ? 17 : (eski ? 21 : 25)
+apply plugin: (eski ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom')
+
+version = "${project.mod_version}+${mc}"
 group = 'com.kcz'
 
 base {
 	archivesName = 'kcz-client'
 }
 
-// Sürüme özel kodlar (ör. hesap servisleri: 26.2 authlib 9, 26.3 authlib 10)
+// Ortak kod src/main. Surum katmani (cizim, ekran girdileri, mixinler): 26.x icin src/yeni, 1.21.1/1.20.1 icin src/eski.
+// Tam surume ozel kodlar src/mc<surum> (or. hesap servisleri: 26.2 authlib 9, 26.3 authlib 10)
 sourceSets {
 	main {
 		java {
-			srcDir "src/mc${project.mc}/java"
+			srcDir(eski ? 'src/eski/java' : 'src/yeni/java')
+			srcDir "src/mc${mc}/java"
+		}
+		resources {
+			srcDir(eski ? 'src/eski/resources' : 'src/yeni/resources')
+			srcDir "src/mc${mc}/resources"
 		}
 	}
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.mc}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fapi}"
+	minecraft "com.mojang:minecraft:${mc}"
+	if (eski) {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fapi}"
+	} else {
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fapi}"
+	}
 }
 
 processResources {
 	inputs.property 'version', project.version
-	inputs.property 'mc', project.mc
-	filesMatching('fabric.mod.json') {
-		expand 'version': project.version, 'mc': project.mc
+	inputs.property 'mc', mc
+	inputs.property 'java', javaSurum
+	filesMatching(['fabric.mod.json', '*.mixins.json']) {
+		expand 'version': project.version, 'mc': mc, 'java': javaSurum
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = javaSurum
 	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xmaxerrs', '1000']
+}
+
+// Deneme acilisi (gradlew runClient): her surum kendi klasorunde, yerlesmeyen mixinler kayda yazilir
+loom {
+	runs {
+		client {
+			runDir "run/${mc}"
+			vmArg '-Dmixin.debug.countInjections=true'
+		}
+	}
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.toVersion(javaSurum)
+	targetCompatibility = JavaVersion.toVersion(javaSurum)
 }

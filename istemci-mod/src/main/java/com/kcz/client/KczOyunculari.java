@@ -1,5 +1,6 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -13,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -31,8 +31,8 @@ public final class KczOyunculari {
 	}
 
 	/** Tab'da isimden önce gelen simge (assets/kcz-client/font/simge.json, 8x7 piksel) */
-	public static final Component SIMGE = Component.literal("")
-			.withStyle(s -> s.withFont(new FontDescription.Resource(KczClient.id("simge"))).withColor(0xFFFFFF));
+	public static final Component SIMGE = Uyum.yaziTipi(Component.literal(""), "simge")
+			.withStyle(s -> s.withColor(0xFFFFFF));
 
 	private static final long ARALIK = 60_000;
 	private static Map<String, Kisi> kisiler = Map.of(); // küçük harf ad -> kişi
@@ -47,7 +47,7 @@ public final class KczOyunculari {
 	public static boolean kczMi(String ad) {
 		if (ad == null) return false;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && ad.equalsIgnoreCase(mc.player.getGameProfile().name())) return true;
+		if (mc.player != null && ad.equalsIgnoreCase(Uyum.profilAdi(mc.player.getGameProfile()))) return true;
 		return kisiler.containsKey(ad.toLowerCase(Locale.ROOT));
 	}
 
@@ -74,10 +74,10 @@ public final class KczOyunculari {
 		}
 		if (simdi - sonSorgu < ARALIK || !Arkadaslar.bagli()) return;
 		sonSorgu = simdi;
-		String ben = mc.player.getGameProfile().name();
+		String ben = Uyum.profilAdi(mc.player.getGameProfile());
 		JsonArray adlar = new JsonArray();
 		for (PlayerInfo p : baglanti.getOnlinePlayers()) {
-			String ad = p.getProfile().name();
+			String ad = Uyum.profilAdi(p.getProfile());
 			if (ad != null && !ad.isBlank() && !ad.equalsIgnoreCase(ben) && adlar.size() < 200) adlar.add(ad);
 		}
 		if (adlar.isEmpty()) {
@@ -115,14 +115,14 @@ public final class KczOyunculari {
 	public static InteractionResult sagTik(Player oyuncu, Level dunya, InteractionHand el, Entity varlik) {
 		if (!dunya.isClientSide() || el != InteractionHand.MAIN_HAND || !(varlik instanceof Player hedef)) return InteractionResult.PASS;
 		if (!oyuncu.isShiftKeyDown() || !oyuncu.getMainHandItem().isEmpty()) return InteractionResult.PASS;
-		Kisi k = kisi(hedef.getGameProfile().name());
+		Kisi k = kisi(Uyum.profilAdi(hedef.getGameProfile()));
 		if (k == null) return InteractionResult.PASS;
 		long simdi = System.currentTimeMillis();
 		// Aynı tık iki olay olarak gelebilir (interactAt + interact): menü bir kez açılsın
 		if (simdi - sonMenu > 400) {
 			sonMenu = simdi;
 			Minecraft mc = Minecraft.getInstance();
-			mc.execute(() -> mc.gui.setScreen(new KczOyuncuEkrani(k)));
+			mc.execute(() -> Uyum.ekranAc(new KczOyuncuEkrani(k)));
 		}
 		return InteractionResult.FAIL;
 	}

@@ -1,5 +1,7 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Fare;
+import com.kcz.client.surum.Uyum;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -9,21 +11,18 @@ import java.util.concurrent.CompletableFuture;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import com.kcz.client.surum.Doku;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 /**
  * Komut çarkı (Fortnite'taki ifade çarkı gibi). Ekran açmaz: çark açıkken yürümeye, koşmaya, zıplamaya devam edilir.
@@ -57,7 +56,7 @@ public final class CarkEkrani {
 
 	/** G'ye basıldı: çark açıksa ve oyundaysak çarkı aç */
 	public static boolean ac(Minecraft mc) {
-		if (!Ayar.get().komutCarki || mc.player == null || mc.gui.screen() != null) return false;
+		if (!Ayar.get().komutCarki || mc.player == null || Uyum.ekran() != null) return false;
 		acik = true;
 		basili = true;
 		acilis = System.currentTimeMillis();
@@ -129,7 +128,7 @@ public final class CarkEkrani {
 	public static boolean tikla(int tus, int eylem) {
 		if (!acik) return false;
 		// Çark bir fare tuşuna atandıysa o tuşu oyuna bırak (basılı/bırakıldı durumu doğru kalsın)
-		InputConstants.Key k = KeyMappingHelper.getBoundKeyOf(KczClient.FOTO);
+		InputConstants.Key k = Uyum.atananTus(KczClient.FOTO);
 		if (k.getType() == InputConstants.Type.MOUSE && k.getValue() == tus) return false;
 		// Bırakma olaylarını engelleme: çark açılmadan önce basılı tutulan saldırı tuşu takılı kalmasın
 		if (eylem == InputConstants.RELEASE) return false;
@@ -161,7 +160,7 @@ public final class CarkEkrani {
 		// Halka dokusunu oyuna girince arka planda hazırla (G'ye basınca beklemeden çizilsin)
 		if (mc.player != null && Ayar.get().komutCarki) hazirla(mc, plan(mc));
 		if (!acik) return;
-		if (mc.player == null || mc.gui.screen() != null) {
+		if (mc.player == null || Uyum.ekran() != null) {
 			kapat();
 			return;
 		}
@@ -186,7 +185,7 @@ public final class CarkEkrani {
 
 	private static void duzenle(Minecraft mc, int s) {
 		kapat();
-		mc.gui.setScreen(new CarkDuzenleEkrani(null, s));
+		Uyum.ekranAc(new CarkDuzenleEkrani(null, s));
 	}
 
 	/* ---------- Halka dokusu ---------- */
@@ -194,10 +193,10 @@ public final class CarkEkrani {
 	// Halka bir kere resim (doku) olarak hazırlanır, her karede tek parça çizilir. Eskiden her kare binlerce şeritti:
 	// zayıf bilgisayarlarda çark açılınca FPS düşüyordu. Seçili dilim için 8 küçük doku daha var.
 	// Hazırlık arka planda (oyuna girince); hazır olana kadar kaba şeritlerle çizilir.
-	private static final Identifier HALKA_ID = KczClient.id("cark/halka");
-	private static final Identifier[] SECIM_ID = new Identifier[N];
+	private static final Doku HALKA_ID = new Doku("cark/halka");
+	private static final Doku[] SECIM_ID = new Doku[N];
 	static {
-		for (int i = 0; i < N; i++) SECIM_ID[i] = KczClient.id("cark/secim" + i);
+		for (int i = 0; i < N; i++) SECIM_ID[i] = new Doku("cark/secim" + i);
 	}
 
 	/** Dokunun ölçüsü (k/dis/ic/orta/tasma) ve renkleri: değişince yeniden hazırlanır */
@@ -215,7 +214,7 @@ public final class CarkEkrani {
 
 	private static Plan plan(Minecraft mc) {
 		int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-		int k = Math.max(1, Math.min(6, mc.getWindow().getGuiScale()));
+		int k = Math.max(1, Math.min(6, (int) mc.getWindow().getGuiScale()));
 		int dis = dis(w, h), ic = ic(dis), orta = ic - 4, tasma = 5;
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
@@ -243,13 +242,8 @@ public final class CarkEkrani {
 				return;
 			}
 			try {
-				var tm = mc.getTextureManager();
-				tm.release(HALKA_ID);
-				tm.register(HALKA_ID, new DynamicTexture(() -> "KCZ komut çarkı", r.halka()));
-				for (int i = 0; i < N; i++) {
-					tm.release(SECIM_ID[i]);
-					tm.register(SECIM_ID[i], new DynamicTexture(() -> "KCZ komut çarkı seçim", r.secim()[i]));
-				}
+				HALKA_ID.yukle(r.halka(), "KCZ komut çarkı");
+				for (int i = 0; i < N; i++) SECIM_ID[i].yukle(r.secim()[i], "KCZ komut çarkı seçim");
 				halkaR = r.r();
 				secimKutu = r.kutu();
 				yuklu = r.p();
@@ -269,7 +263,7 @@ public final class CarkEkrani {
 		int a = Math.round((argb >>> 24) * kaplama);
 		if (a <= 0) return;
 		int r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
-		img.setPixelABGR(x, y, a << 24 | b << 16 | g << 8 | r);
+		Doku.piksel(img, x, y, a << 24 | b << 16 | g << 8 | r);
 	}
 
 	/** Noktanın dilimi ve dilimler arası boşluğa göre kaplaması: {dilim, kaplama} */
@@ -391,10 +385,10 @@ public final class CarkEkrani {
 		return seritler;
 	}
 
-	public static void ciz(GuiGraphicsExtractor g, DeltaTracker delta) {
+	public static void ciz(Ciz g) {
 		if (!acik) return;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.gui.screen() != null) return;
+		if (mc.player == null || Uyum.ekran() != null) return;
 		Font font = mc.font;
 		int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
 		int cx = w / 2, cy = h / 2;
@@ -420,10 +414,10 @@ public final class CarkEkrani {
 		if (yuklu != null && yuklu.olcu().equals(p.olcu())) {
 			k = yuklu.k();
 			g.pose().scale(1f / k, 1f / k);
-			g.blit(HALKA_ID, -halkaR, -halkaR, halkaR, halkaR, 0f, 1f, 0f, 1f);
+			g.doku(HALKA_ID, -halkaR, -halkaR, halkaR, halkaR);
 			if (secili >= 0 && secimKutu[secili] != null) {
 				int[] b = secimKutu[secili];
-				g.blit(SECIM_ID[secili], b[0], b[1], b[0] + b[2], b[1] + b[3], 0f, 1f, 0f, 1f);
+				g.doku(SECIM_ID[secili], b[0], b[1], b[0] + b[2], b[1] + b[3]);
 			}
 		} else {
 			k = 1;
@@ -497,7 +491,7 @@ public final class CarkEkrani {
 	}
 
 	/** Ortalanmış yazı: sığmazsa biraz küçülür, yine sığmazsa kesilir */
-	private static void ortala(GuiGraphicsExtractor g, Font font, String m, int x, int y, int enCok, int renk, float olcek) {
+	private static void ortala(Ciz g, Font font, String m, int x, int y, int enCok, int renk, float olcek) {
 		float o = olcek;
 		int w = font.width(m);
 		if (w * o > enCok) o = Math.max(Math.min(0.75f, olcek), enCok / (float) w);
@@ -516,9 +510,7 @@ public final class CarkEkrani {
 
 	public static ItemStack simge(String id) {
 		return SIMGELER.computeIfAbsent(id == null ? "" : id, k -> {
-			Identifier i = Identifier.tryParse(k.isBlank() ? "minecraft:paper" : k);
-			Item it = i == null ? Items.PAPER : BuiltInRegistries.ITEM.getValue(i);
-			return new ItemStack(it == null || it == Items.AIR ? Items.PAPER : it);
+			return new ItemStack(Uyum.esya(k.isBlank() ? "minecraft:paper" : k));
 		});
 	}
 
@@ -553,7 +545,7 @@ public final class CarkEkrani {
 	private static void ipucuTick(Minecraft mc) {
 		Ayar a = Ayar.get();
 		if (a.carkIpucu || !a.komutCarki) return;
-		if (mc.player == null || mc.gui.screen() != null) {
+		if (mc.player == null || Uyum.ekran() != null) {
 			dunyadaBeri = 0;
 			return;
 		}

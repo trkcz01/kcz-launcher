@@ -1,11 +1,12 @@
 package com.kcz.client;
 
+import com.kcz.client.surum.Uyum;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
@@ -101,7 +102,7 @@ final class Maskot {
 	/**
 	 * solX/sagX: maskotun durabileceği yatay aralık, zemin: ayaklarının bastığı çizgi, tavan: yarasanın asıldığı yer.
 	 */
-	void ciz(GuiGraphicsExtractor g, float solX, float sagX, float zemin, float tavan, int mx, int my) {
+	void ciz(Ciz g, float solX, float sagX, float zemin, float tavan, int mx, int my) {
 		this.solX = solX;
 		this.sagX = sagX;
 		this.zemin = zemin;
@@ -133,7 +134,7 @@ final class Maskot {
 
 	/* ---------- Çizim yardımcıları ---------- */
 
-	private void parca(GuiGraphicsExtractor g, MaskotCizim.Sprite s, String ad, int sabit, float alfa) {
+	private void parca(Ciz g, MaskotCizim.Sprite s, String ad, int sabit, float alfa) {
 		for (int[] k : s.kosular(ad)) {
 			int renk = sabit != 0 ? sabit : k[3];
 			if (alfa < 1f) renk = ((int) ((renk >>> 24) * Math.max(0, alfa)) << 24) | (renk & 0xFFFFFF);
@@ -142,7 +143,7 @@ final class Maskot {
 	}
 
 	/** Parçayı (px, py) noktası etrafında 'derece' kadar döndürerek çizer (çizim koordinatlarında) */
-	private void donukParca(GuiGraphicsExtractor g, MaskotCizim.Sprite s, String ad, float px, float py, float derece, float alfa) {
+	private void donukParca(Ciz g, MaskotCizim.Sprite s, String ad, float px, float py, float derece, float alfa) {
 		var p = g.pose();
 		p.pushMatrix();
 		p.translate(px, py);
@@ -153,7 +154,7 @@ final class Maskot {
 	}
 
 	/** Çizim koordinatına geç: sol üst (x, y), ölçek, alt-orta etrafında sx/sy ve isteğe bağlı dönüş */
-	private void bas(GuiGraphicsExtractor g, float x, float y, float sx, float sy, float derece, float pivX, float pivY) {
+	private void bas(Ciz g, float x, float y, float sx, float sy, float derece, float pivX, float pivY) {
 		var p = g.pose();
 		p.pushMatrix();
 		p.translate(x, y);
@@ -164,7 +165,7 @@ final class Maskot {
 		p.translate(-pivX, -pivY);
 	}
 
-	private void bitir(GuiGraphicsExtractor g) {
+	private void bitir(Ciz g) {
 		g.pose().popMatrix();
 	}
 
@@ -186,7 +187,7 @@ final class Maskot {
 		}
 	}
 
-	private void tozlariCiz(GuiGraphicsExtractor g, float dt) {
+	private void tozlariCiz(Ciz g, float dt) {
 		var p = g.pose();
 		for (int i = tozlar.size() - 1; i >= 0; i--) {
 			Toz z = tozlar.get(i);
@@ -213,7 +214,7 @@ final class Maskot {
 	/* ---------- Enderman: ışınlanma ---------- */
 	private static final int[] MOR = { 0xFFC084FC, 0xFFA855F7, 0xFFE9D5FF, 0xFF7E22CE, 0xFFF0ABFC };
 
-	private void enderman(GuiGraphicsExtractor g, long simdi, long t) {
+	private void enderman(Ciz g, long simdi, long t) {
 		float w = genislik(), h = yukseklik();
 		// arada bir etrafında mor portal tozu
 		if (t < 0 && simdi - sonToz > 900) {
@@ -272,7 +273,7 @@ final class Maskot {
 	/* ---------- Creeper: tıslar, patlar, öbür tarafa düşer ---------- */
 	private static final int[] DUMAN = { 0xFFF9FAFB, 0xFFE5E7EB, 0xFFD1D5DB, 0xFF9CA3AF, 0xFF6B7280 };
 
-	private void creeper(GuiGraphicsExtractor g, long simdi, long t) {
+	private void creeper(Ciz g, long simdi, long t) {
 		float w = genislik(), h = yukseklik();
 		float sx = 1, sy = 1, beyaz = 0, dy = 0, alfa = 1;
 		if (t >= 0) {
@@ -348,7 +349,7 @@ final class Maskot {
 	private static final int[] ATES = { 0xFFFDE047, 0xFFF97316, 0xFFEF4444, 0xFFFB923C, 0xFFFFFBE0 };
 	private long atesSure = 0;
 
-	private void ghast(GuiGraphicsExtractor g, long simdi, long t) {
+	private void ghast(Ciz g, long simdi, long t) {
 		float w = genislik(), h = yukseklik();
 		float x = kx(taraf);
 		boolean kizgin = false;
@@ -408,7 +409,7 @@ final class Maskot {
 	}
 
 	/* ---------- Yarasa: uyanır, öbür tarafa uçar ---------- */
-	private void yarasa(GuiGraphicsExtractor g, long simdi, long t) {
+	private void yarasa(Ciz g, long simdi, long t) {
 		MaskotCizim.Sprite ucan = MaskotCizim.HEPSI.get("yarasaUcan");
 		if (t >= 0 && t < 1300) {
 			if (asama == 0) {
@@ -446,7 +447,7 @@ final class Maskot {
 	}
 
 	/* ---------- Kedi: çömelip öbür tarafa zıplar ---------- */
-	private void kedi(GuiGraphicsExtractor g, long simdi, long t) {
+	private void kedi(Ciz g, long simdi, long t) {
 		float sx = 1, sy = 1, dx = 0, dy = 0, kuyruk = 9 * (float) Math.sin(simdi / 2800.0 * Math.PI * 2);
 		float x = kx(taraf);
 		if (t >= 0) {
@@ -454,7 +455,7 @@ final class Maskot {
 			if (asama == 0) {
 				asama = 1;
 				try {
-					Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.CAT_PURREOW_BABY, 1f));
+					Uyum.maskotSesi();
 				} catch (Exception e) {
 					// ses yoksa geç
 				}

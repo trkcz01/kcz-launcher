@@ -21,8 +21,28 @@ public class Ayar {
 	public float zoomKat = 4f;
 	/** C'ye basınca ilk yakınlaşma */
 	public float zoomBaslangic = 3f;
-	/** HUD parçalarının ekrandaki yeri: ad -> {x, y} (ekranın oranı, 0..1). Yoksa varsayılan yer. */
+	/** ESKİ (12-05 öncesi): 5 grup kutusunun yeri, ad -> {x, y} ekran oranı. Yeni yeri olmayan göstergeler buradan dizilir. */
 	public java.util.Map<String, float[]> hudKonum = new java.util.HashMap<>();
+	/** Her HUD göstergesinin yeri, boyutu ve arka planı (HUD'u düzenle). Yoksa varsayılan yerde. */
+	public java.util.Map<String, HudYer> hudYer = new java.util.HashMap<>();
+	/** Yön göstergesi (null: eskisi gibi koordinatla birlikte) */
+	public Boolean yon = null;
+
+	/** Bir göstergenin yeri: en yakın kenara/ortaya göre (pencere boyutu değişse de yerinde kalır) */
+	public static class HudYer {
+		/** 0 sol, 1 orta, 2 sağ */
+		public int yatay = 0;
+		/** 0 üst, 1 orta, 2 alt */
+		public int dikey = 0;
+		/** O kenardan uzaklık (GUI pikseli; ortadaysa merkezden kayma) */
+		public float x = 0f, y = 0f;
+		public float olcek = 1f;
+		public boolean arkaplan = true;
+	}
+
+	public boolean yonAcik() {
+		return yon != null ? yon : koordinat;
+	}
 	public boolean fps = true;
 	public boolean ping = true;
 	public boolean tuslar = false;
@@ -44,6 +64,12 @@ public class Ayar {
 	public boolean carkIpucu = false;
 	/** Çarkın dilimleri (saat 12'den başlayıp saat yönünde) */
 	public java.util.List<CarkDilim> cark = varsayilanCark();
+	/** Esc kamerası: "360" yavaş dönen (varsayılan), "salinan" önden sağa sola, "kapali" normal Esc */
+	public String escKamera = "360";
+	/** Esc menüsü solda KCZ paneli olsun (her temada; kapalıysa oyunun kendi menüsü + KCZ düğmeleri) */
+	public boolean escTasarim = true;
+	/** Esc panelinde yeni yazı tipleri (başlık Exo 2, düğmeler Montserrat) */
+	public boolean yaziTipi = true;
 	public boolean nisangah = false;    // özel nişangah
 	public String nisangahSekil = "arti";
 	public String nisangahRenk = "beyaz";
@@ -65,6 +91,8 @@ public class Ayar {
 	public String akilliFps = "kapali";
 	/** Oyun sonu performans özeti için ölçüm */
 	public boolean olcum = true;
+	/** Oyun açılınca launcher: "acik" görünür kalır, "kucult", "kapat" uyur (launcher yazar; oyundan değişince köprüyle bildirilir) */
+	public String oyunAcilinca = "acik";
 	/** Menü dili: "tr", "en", "az", "de" (launcher'dan gelir) */
 	public String dil = "tr";
 
@@ -176,6 +204,15 @@ public class Ayar {
 					if (a.zoomKat < 1.5f || a.zoomKat > 128f) a.zoomKat = 4f;
 					if (a.zoomBaslangic < 1.5f || a.zoomBaslangic > 16f) a.zoomBaslangic = 3f;
 					if (a.hudKonum == null) a.hudKonum = new java.util.HashMap<>();
+					if (a.hudYer == null) a.hudYer = new java.util.HashMap<>();
+					a.hudYer.values().removeIf(java.util.Objects::isNull);
+					for (HudYer y : a.hudYer.values()) {
+						y.yatay = Math.max(0, Math.min(2, y.yatay));
+						y.dikey = Math.max(0, Math.min(2, y.dikey));
+						if (!(y.olcek >= 0.5f && y.olcek <= 2f)) y.olcek = 1f;
+						if (!Float.isFinite(y.x)) y.x = 0f;
+						if (!Float.isFinite(y.y)) y.y = 0f;
+					}
 					if (a.nisangahSekil == null) a.nisangahSekil = "arti";
 					if (a.nisangahRenk == null) a.nisangahRenk = "beyaz";
 					if (a.dusuk == null) a.dusuk = new Dusuk();
@@ -185,6 +222,8 @@ public class Ayar {
 					if (a.dusukSistem && a.gucluSistem) a.gucluSistem = false;
 					if (!"hz".equals(a.akilliFps) && !"pil".equals(a.akilliFps)) a.akilliFps = "kapali";
 					if (a.dil == null || !java.util.List.of("en", "az", "de").contains(a.dil)) a.dil = "tr";
+					if (!"salinan".equals(a.escKamera) && !"kapali".equals(a.escKamera)) a.escKamera = "360";
+					if (!"kucult".equals(a.oyunAcilinca) && !"kapat".equals(a.oyunAcilinca)) a.oyunAcilinca = "acik";
 					if (a.cark == null) a.cark = varsayilanCark();
 					a.cark = new java.util.ArrayList<>(a.cark);
 					a.cark.replaceAll(x -> x == null ? new CarkDilim() : x);

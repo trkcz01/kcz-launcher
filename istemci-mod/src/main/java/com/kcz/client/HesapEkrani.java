@@ -1,11 +1,13 @@
 package com.kcz.client;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.kcz.client.surum.KczEkranTabani;
+import com.kcz.client.surum.Tus;
+import com.kcz.client.surum.Uyum;
+import com.kcz.client.surum.Ciz;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -13,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * - Microsoft hesapları: launcher'da kayıtlı; geçiş ve ekleme launcher üzerinden.
  * - İsimle giriş (çevrimdışı): isim yazılıp o isimle girilir; isimler listede kalır.
  */
-public class HesapEkrani extends Screen {
+public class HesapEkrani extends KczEkranTabani {
 	private static final int PW = 250;
 	private static final int SATIR = 24;
 
@@ -174,21 +176,21 @@ public class HesapEkrani extends Screen {
 		if (cevrimdisi && !tek) {
 			m += Dil.t(" Çevrimdışı hesapla sadece premium istemeyen sunuculara girilebilir.");
 		}
-		this.minecraft.gui.setScreen(new ConfirmScreen(onay -> {
+		Uyum.ekranAc(new ConfirmScreen(onay -> {
 			if (onay) {
 				gec.run();
 			}
-			this.minecraft.gui.setScreen(this);
+			Uyum.ekranAc(this);
 		}, baslik, Component.literal(m)));
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent e) {
+	protected boolean tusBas(Tus e) {
 		if (e.isConfirmation() && isimKutusu != null && isimKutusu.isFocused()) {
 			isimleGir();
 			return true;
 		}
-		return super.keyPressed(e);
+		return super.tusBas(e);
 	}
 
 	@Override
@@ -201,7 +203,7 @@ public class HesapEkrani extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(onceki);
+		Uyum.ekranAc(onceki);
 	}
 
 	@Override
@@ -210,7 +212,7 @@ public class HesapEkrani extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float d) {
+	protected void arkaplan(Ciz g, int mx, int my, float d) {
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
@@ -221,8 +223,8 @@ public class HesapEkrani extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float d) {
-		super.extractRenderState(g, mx, my, d);
+	protected void ciz(Ciz g, int mx, int my, float d) {
+		super.ciz(g, mx, my, d);
 		Ayar a = Ayar.get();
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
 		int x = px + 12;
