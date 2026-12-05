@@ -134,6 +134,10 @@ public final class Uyum {
 		return p.getName();
 	}
 
+	public static com.mojang.blaze3d.pipeline.RenderTarget anaHedef(Minecraft mc) {
+		return mc.getMainRenderTarget();
+	}
+
 	public static double ekranHz(com.mojang.blaze3d.platform.Window w) {
 		var m = w.findBestMonitor();
 		return m == null ? 60 : m.getCurrentMode().getRefreshRate();

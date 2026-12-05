@@ -564,7 +564,12 @@ public class KczEkrani extends KczEkranTabani {
 				}
 			}
 		}
-		kucukYazi(g, Dil.t("Launcher ile eşitlenir"), px + 10, py + ph - 12, cokSoluk);
+		// Alçak pencerede son sekmenin üstüne binmesin: yer yoksa yazılmaz
+		int enAlt = 0;
+		for (int i = 0; i < SEKMELER.length; i++) enAlt = Math.max(enAlt, sekmeY(i));
+		if (enAlt + SATIR_H + 4 <= py + ph - 12) {
+			kucukYazi(g, Dil.t("Launcher ile eşitlenir"), px + 10, py + ph - 12, cokSoluk);
+		}
 
 		// İçerik başlığı
 		g.text(this.font, SEKMELER[sekme], icX, py + BASLIK_H + 10, yazi, false);

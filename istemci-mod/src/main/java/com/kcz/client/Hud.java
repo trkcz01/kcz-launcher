@@ -184,11 +184,12 @@ public final class Hud {
 			gy[4] = eh - Math.max(0, toplam - 2) - 4;
 		}
 
-		// 3) Yerleştir ve çiz
-		for (int i = 0; i < PARCALAR.length; i++) {
+		// 3) Yerleştir: önce elle yerleştirilenler, sonra otomatik olanlar (onlar kimsenin üstüne binmez)
+		for (int tur = 0; tur < 2; tur++) for (int i = 0; i < PARCALAR.length; i++) {
 			int w = olcu[i][0], h = olcu[i][1];
 			if (h <= 0 || w <= 0) continue;
 			Ayar.HudYer y = a.hudYer.get(PARCALAR[i]);
+			if ((y != null) != (tur == 0)) continue;
 			float o = y != null ? y.olcek : 1f;
 			int bw = Math.round(w * o), bh = Math.round(h * o);
 			int x, yy;
@@ -235,19 +236,46 @@ public final class Hud {
 			}
 			x = Math.max(0, Math.min(ew - bw, x));
 			yy = Math.max(0, Math.min(eh - bh, yy));
+			// Eski sürümden kalan konumlar yeni (biraz büyük) kutularla çakışabilir: boş yere kaydır
+			if (y == null) yy = bosYer(i, x, yy, bw, bh, eh);
 			int[] s = sinir[i];
 			s[0] = x;
 			s[1] = yy;
 			s[2] = bw;
 			s[3] = bh;
+		}
+
+		// 4) Çiz
+		for (int i = 0; i < PARCALAR.length; i++) {
+			int[] s = sinir[i];
+			if (s[2] <= 0) continue;
+			Ayar.HudYer y = a.hudYer.get(PARCALAR[i]);
+			float o = y != null ? y.olcek : 1f;
 			arka = y == null || y.arkaplan;
 			g.pose().pushMatrix();
-			g.pose().translate(x, yy);
+			g.pose().translate(s[0], s[1]);
 			if (o != 1f) g.pose().scale(o, o);
 			parca(g, font, mc, a, i, 0, 0, false);
 			g.pose().popMatrix();
 		}
 		arka = true;
+	}
+
+	/** Kutuyu, yerleşmiş diğer kutularla çakışmayana kadar aşağı kaydırır */
+	private static int bosYer(int i, int x, int yy, int bw, int bh, int eh) {
+		for (int deneme = 0; deneme < PARCALAR.length; deneme++) {
+			boolean carpti = false;
+			for (int j = 0; j < PARCALAR.length; j++) {
+				int[] r = sinir[j];
+				if (j == i || r[2] <= 0) continue;
+				if (x < r[0] + r[2] && r[0] < x + bw && yy < r[1] + r[3] && r[1] < yy + bh) {
+					yy = r[1] + r[3] + 2;
+					carpti = true;
+				}
+			}
+			if (!carpti) break;
+		}
+		return Math.max(0, Math.min(eh - bh, yy));
 	}
 
 	/* ---------- Düzenleme ekranı için ---------- */

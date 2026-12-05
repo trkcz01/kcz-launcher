@@ -70,6 +70,20 @@ loom {
 	}
 }
 
+// Oyun testi (sadece gelistirici): gradlew runClient -PoyunTesti=esc,hud,menu -Pdunya=<run/<surum>/saves icindeki dunya>
+// Senaryo dunyaya girince kendi kendine oynar, ekran goruntusu alir ve oyunu kapatir. Yayin jar'ina girmez.
+if (project.hasProperty('oyunTesti')) {
+	sourceSets.main.java.srcDir 'src/oyuntesti/java'
+	loom.runs.client.vmArg "-Dkcz.oyunTesti=${project.oyunTesti}"
+	if (project.hasProperty('dunya')) {
+		loom.runs.client.programArg '--quickPlaySingleplayer'
+		loom.runs.client.programArg project.dunya
+	} else {
+		// Dunya verilmezse test ana menuden yeni dunya olusturur
+		loom.runs.client.vmArg '-Dkcz.yeniDunya=1'
+	}
+}
+
 java {
 	sourceCompatibility = JavaVersion.toVersion(javaSurum)
 	targetCompatibility = JavaVersion.toVersion(javaSurum)

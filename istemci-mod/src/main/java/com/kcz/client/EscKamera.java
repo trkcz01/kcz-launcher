@@ -78,7 +78,11 @@ public final class EscKamera {
 	 * Vanilla kamera yerleştikten sonra çağrılır. null: dokunma (normal kamera).
 	 * Dönen dizi: {x, y, z, yaw, pitch}
 	 */
+	/** Kaç kez çağrıldı (oyun testinde mixin çalışıyor mu diye bakılır) */
+	static long cagri = 0L;
+
 	public static double[] hesapla(Vec3 goz, float gozYaw, float gozPitch, float kismi) {
+		cagri++;
 		Minecraft mc = Minecraft.getInstance();
 		long simdi = System.nanoTime();
 		float dt = sonNano == 0L ? 0f : Math.min(0.1f, (simdi - sonNano) / 1.0e9f);
@@ -103,8 +107,11 @@ public final class EscKamera {
 		ilerleme = ilerleme < hedef ? Math.min(hedef, ilerleme + dt * hiz) : Math.max(hedef, ilerleme - dt * hiz);
 		if (ilerleme <= 0f || mc.player == null) {
 			ilerleme = 0f;
-			acik = false;
-			sonNano = 0L;
+			// Açılışın ilk karesinde süre sayacı sıfırlanmamalı: yoksa geçen süre hep 0 kalır, kamera hiç çıkmaz
+			if (!acik || mc.player == null) {
+				acik = false;
+				sonNano = 0L;
+			}
 			return null;
 		}
 

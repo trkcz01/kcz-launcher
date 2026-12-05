@@ -7,6 +7,8 @@ latest.json
 *kaydi.txt
 istemci-mod/build/
 istemci-mod/.gradle/
+# Gelistirici deneme oyunu (gradlew runClient / oyun testi): dunya kopyalari ve ayarlar, depoya girmez
+istemci-mod/run/
 yayin/
 # istemci-mod/cikti/ bilerek dahil: Linux derlemesi (GitHub Actions) gomulu KCZ Client jarlarini buradan alir
 # Yerel yayin araclari (imza sifresi/anahtar yollari iceriyor) depoya gitmez

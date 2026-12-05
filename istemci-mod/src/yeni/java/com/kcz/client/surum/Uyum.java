@@ -155,6 +155,11 @@ public final class Uyum {
 		return p.name();
 	}
 
+	/** Oyunun ana çizim hedefi (ekran görüntüsü için) */
+	public static com.mojang.blaze3d.pipeline.RenderTarget anaHedef(Minecraft mc) {
+		return mc.gameRenderer.mainRenderTarget();
+	}
+
 	/** Monitörün yenileme hızı (Hz) */
 	public static double ekranHz(com.mojang.blaze3d.platform.Window w) {
 		return w.findBestMonitor().currentMode().getRefreshRate();

@@ -48,6 +48,15 @@ public class KczClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Ayar.yukle();
+		// Sadece geliştirici denemesi (gradlew runClient -PoyunTesti=...): OyunTesti sınıfı yayın jar'ında yok
+		String test = System.getProperty("kcz.oyunTesti");
+		if (test != null) {
+			try {
+				Class.forName("com.kcz.client.OyunTesti").getMethod("baslat", String.class).invoke(null, test);
+			} catch (ReflectiveOperationException e) {
+				LOG.warn("Oyun testi başlatılamadı: {}", e.toString());
+			}
+		}
 		Uyum.tusKaydet(MENU);
 		Uyum.tusKaydet(ZOOM);
 		Uyum.tusKaydet(KONUS);

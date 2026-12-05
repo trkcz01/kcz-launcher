@@ -181,14 +181,19 @@ final class EscTema {
 		boolean sinema = "sinema".equals(t);
 		int pad = 11, bas = sinema ? 50 : 40, buyuk = 24, ara = 3, satirH = 19;
 		int satirSayisi = liste.size() + (ciftSatir ? 1 : 0);
-		java.util.function.IntUnaryOperator toplam = h -> pad + bas + buyuk + 7 + satirSayisi * (h + ara) + 7 + h + ara + h + pad;
-		while (toplam.applyAsInt(satirH) > yuk - 10 && satirH > 14) satirH--;
-		int ph = toplam.applyAsInt(satirH);
+		// Sığmazsa sırayla küçült: satırlar, "Oyuna dön", aralıklar, başlık (sinema şeritleri de hesaba katılır)
+		int serit = sinema ? Math.max(12, yuk / 16) : 0;
+		int alan = yuk - 10 - 2 * serit;
+		while (panelBoyu(pad, bas, buyuk, ara, satirH, satirSayisi) > alan && satirH > 14) satirH--;
+		while (panelBoyu(pad, bas, buyuk, ara, satirH, satirSayisi) > alan && buyuk > 18) buyuk--;
+		if (panelBoyu(pad, bas, buyuk, ara, satirH, satirSayisi) > alan) ara = 2;
+		while (panelBoyu(pad, bas, buyuk, ara, satirH, satirSayisi) > alan && bas > (sinema ? 36 : 30)) bas--;
+		while (panelBoyu(pad, bas, buyuk, ara, satirH, satirSayisi) > alan && pad > 7) pad--;
+		int ph = panelBoyu(pad, bas, buyuk, ara, satirH, satirSayisi);
 		int pw = Math.max(166, Math.min(222, (int) (gen * 0.34f)));
 		pw = Math.min(pw, gen - 20);
 		int px = sinema ? 22 : 16;
-		int py = Math.max(4, (yuk - ph) / 2);
-		if (sinema) py = Math.max(20, py); // üstte sinema şeridi
+		int py = Math.max(4 + serit, (yuk - ph) / 2);
 
 		int x = px + pad, w = pw - pad * 2, y = py + pad + bas;
 		yerlestir(don.w, x, y, w, buyuk);
@@ -236,8 +241,13 @@ final class EscTema {
 			if (s.w instanceof AbstractButton b && s.tur != Tur.CIP) b.setMessage(Component.empty());
 			s.w.setAlpha(0f);
 		}
-		ws.add(new Cizici(gen, yuk, px, py, pw, ph, t, hepsi));
+		ws.add(new Cizici(gen, yuk, px, py, pw, ph, pad, bas, t, hepsi));
 		return true;
+	}
+
+	/** Panelin toplam yüksekliği: başlık + "Oyuna dön" + satırlar + hesap sırası + çıkış */
+	private static int panelBoyu(int pad, int bas, int buyuk, int ara, int satirH, int satirSayisi) {
+		return pad + bas + buyuk + 7 + satirSayisi * (satirH + ara) + 7 + satirH + ara + satirH + pad;
 	}
 
 	private static void yerlestir(AbstractWidget w, int x, int y, int gen, int yuk) {
@@ -248,18 +258,20 @@ final class EscTema {
 
 	/** En üstte duran, tıklanmayan çizim katmanı */
 	private static final class Cizici extends KczWidgetTabani {
-		private final int px, py, pw, ph;
+		private final int px, py, pw, ph, pad, bas;
 		private final String tema;
 		private final Stil s;
 		private final List<Satir> satirlar;
 		private final long acilis = System.currentTimeMillis();
 
-		Cizici(int gen, int yuk, int px, int py, int pw, int ph, String tema, List<Satir> satirlar) {
+		Cizici(int gen, int yuk, int px, int py, int pw, int ph, int pad, int bas, String tema, List<Satir> satirlar) {
 			super(0, 0, gen, yuk);
 			this.px = px;
 			this.py = py;
 			this.pw = pw;
 			this.ph = ph;
+			this.pad = pad;
+			this.bas = bas;
 			this.tema = tema;
 			this.s = stil(tema);
 			this.satirlar = satirlar;
@@ -316,15 +328,21 @@ final class EscTema {
 			}
 
 			// Başlık
-			int bx = px + 11, by = py + 11;
+			int bx = px + 11, by = py + pad;
 			String sunucu = sunucuAdi(mc);
 			if (sinema) {
 				yazi(g, font, yz(Dil.t("OYUN DURDURULDU"), INCE), bx, by, s.v1, 1f);
 				Component buyuk = yz(Dil.t("DURAKLATILDI"), BASLIK);
-				float olcek = Math.min(1.5f, (pw - 22) / (float) Math.max(1, font.width(buyuk)));
-				// Başlık yazı tipinin harfleri satırın 4 piksel üstünden başlar
-				yazi(g, font, buyuk, bx, by + 12 + 4 * olcek, s.yazi, olcek);
-				yazi(g, font, yz(kirp(font, sunucu, pw - 22, INCE), INCE), bx, by + 14 + 16 * olcek, s.soluk, 1f);
+				// Alçak pencerede başlık alanı küçülür: büyük yazı da ona göre küçülür
+				float olcek = Math.min(Math.min(1.5f, (bas - 23) / 16f), (pw - 22) / (float) Math.max(1, font.width(buyuk)));
+				if (olcek >= 1f) {
+					// Başlık yazı tipinin harfleri satırın 4 piksel üstünden başlar
+					yazi(g, font, buyuk, bx, by + 12 + 4 * olcek, s.yazi, olcek);
+					yazi(g, font, yz(kirp(font, sunucu, pw - 22, INCE), INCE), bx, by + 14 + 16 * olcek, s.soluk, 1f);
+				} else {
+					// Alçak pencere: büyük başlık küçülüp garip durmasın, hiç çizilmesin
+					yazi(g, font, yz(kirp(font, sunucu, pw - 22, INCE), INCE), bx, by + 13, s.soluk, 1f);
+				}
 			} else {
 				// Logo: renk geçişli kare + K
 				yatay(g, bx, by, 16, 16, s.v1, s.v2, s.v3, true);

@@ -163,7 +163,10 @@ public class HudDuzenleEkrani extends KczEkranTabani {
 
 		// İpucu
 		String ipucu = Dil.t("Sürükle: taşı · Tekerlek: boyut · Sağ tık: seçenekler · Shift: mıknatıssız");
-		g.centeredText(this.font, ipucu, this.width / 2, this.height - 42, 0xFFF1F5F9);
+		// Koyu zemin: altındaki can/açlık çubuklarına karışmasın
+		int iw = this.font.width(ipucu);
+		g.fill(this.width / 2 - iw / 2 - 6, this.height - 70, this.width / 2 + iw / 2 + 6, this.height - 55, 0xC8101014);
+		g.centeredText(this.font, ipucu, this.width / 2, this.height - 66, 0xFFF1F5F9);
 
 		// Sağ tık menüsü
 		if (menu >= 0) {

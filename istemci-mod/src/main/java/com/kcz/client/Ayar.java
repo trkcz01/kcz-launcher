@@ -66,6 +66,8 @@ public class Ayar {
 	public java.util.List<CarkDilim> cark = varsayilanCark();
 	/** Esc kamerası: "360" yavaş dönen (varsayılan), "salinan" önden sağa sola, "kapali" normal Esc */
 	public String escKamera = "360";
+	/** 0.0.106'da kamera hiç çalışmıyordu; o sürümde kapatılmış olan bir kereliğine yeniden açılır */
+	public int escKameraGocu = 0;
 	/** Esc menüsü solda KCZ paneli olsun (her temada; kapalıysa oyunun kendi menüsü + KCZ düğmeleri) */
 	public boolean escTasarim = true;
 	/** Esc panelinde yeni yazı tipleri (başlık Exo 2, düğmeler Montserrat) */
@@ -223,6 +225,10 @@ public class Ayar {
 					if (!"hz".equals(a.akilliFps) && !"pil".equals(a.akilliFps)) a.akilliFps = "kapali";
 					if (a.dil == null || !java.util.List.of("en", "az", "de").contains(a.dil)) a.dil = "tr";
 					if (!"salinan".equals(a.escKamera) && !"kapali".equals(a.escKamera)) a.escKamera = "360";
+					if (a.escKameraGocu < 1) {
+						if ("kapali".equals(a.escKamera)) a.escKamera = "360";
+						a.escKameraGocu = 1;
+					}
 					if (!"kucult".equals(a.oyunAcilinca) && !"kapat".equals(a.oyunAcilinca)) a.oyunAcilinca = "acik";
 					if (a.cark == null) a.cark = varsayilanCark();
 					a.cark = new java.util.ArrayList<>(a.cark);
