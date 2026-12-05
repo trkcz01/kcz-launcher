@@ -15,20 +15,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Esc kamerası ("karakter vitrini"): Esc menüsü açıkken kamera gözden çıkıp drone gibi kavis çizerek
- * karakterin önüne süzülür. İki stil: "360" yavaşça etrafında döner (varsayılan), "salinan" önden sağa sola
- * salınır; "kapali" = normal Esc. Karakter ekranın sağında durur (menü solda).
+ * Esc kamerası: Esc menüsü açıkken kamera gözden çıkar. İki stil:
+ * "kus" (varsayılan) kuş bakışı: 10 blok yukarı çıkar, karakteri yukarıdan izler, kuş gibi çok yavaş etrafında
+ * döner (çevre de görünür); üstü kapalı yerde (mağara, ev, Nether) kendiliğinden F5'e düşer.
+ * "f5": baktığın yönden arkana, 5 blok (F5 gibi, karakter ortada). "kapali" = normal Esc.
  * Fareyle: boş yeri sürükle = çevir, tekerlek = yakın/uzak; en uzaktan bir daha uzaklaşınca harita (tepeden,
  * kuzey yukarıda). Karakterin kafası imleci takip eder, fotoğrafta objektife bakar.
  * Sadece kamera ve çizim değişir: oyuncunun gerçek bakışı ve konumu değişmez, sunucu hiçbir şey görmez.
- * Duvara girmez; dar yerde en açık yönü seçer. Harita sadece gökyüzü açıkken; sunucuda alçak ve kısa menzilli.
+ * Duvara girmez. Harita sadece gökyüzü açıkken; sunucuda alçak ve kısa menzilli.
  * Kamera her karede EscKameraMixin'den (Camera.alignWithEntity / setup sonu) hesaplanır.
  */
 public final class EscKamera {
 	private EscKamera() {
 	}
 
-	public static final String[] STILLER = { "360", "salinan", "kapali" };
+	public static final String[] STILLER = { "kus", "f5", "kapali" };
 
 	/** Esc (ya da Esc'den açılan bir ekran) açık ve kamera dışarıda olmalı */
 	private static boolean acik = false;
@@ -37,22 +38,23 @@ public final class EscKamera {
 	private static long sonNano = 0L;
 	/** Açıldığı an (yüzme hareketi buradan sayılır) */
 	private static long acilisNano = 0L;
-	/** Açıldığı andaki bakış yönü: "ön" bu */
-	private static float acilisYaw = 0f;
-	/** Dar yerde seçilen en açık yön (önden kaç derece sapık) */
-	private static float yonOfset = 0f;
-	/** Kameranın karakter çevresindeki anlık açısı (yumuşatılmış; stil değişince de kaymadan geçer) */
+	/** Açıldığı andaki bakış yönü (F5 bu yönden arkaya, kuş bakışı bunun arkasından başlar) */
+	private static float acilisYaw = 0f, acilisPitch = 0f;
+	/** Bu açılışta kuş bakışı mı (stil kuş ve üstü açık); değilse F5 */
+	private static boolean kus = false;
+	/** Kuş bakışında kameranın karakter çevresindeki anlık açısı (yumuşatılmış) */
 	private static float aci = 0f;
 	/** Duvar yüzünden kısalan mesafe oranı (yumuşatılmış) */
 	private static double olcek = 1.0;
+	/** Karakterin ekranda ne kadar sağa alınacağı (-1..1 ekran ortasına göre; panelin sağ kenarı kadar) */
+	private static float kaymaOran = 0.42f;
 
 	private static final float ACILIS_SN = 1.0f, KAPANIS_SN = 0.5f, HARITA_SN = 1.1f;
-	/** 360: tam tur süresi (sn) */
-	private static final float TUR_SN = 40f;
-	/** Salınım: genlik (derece) ve süre (sn) */
-	private static final float SALINIM = 32f, SALINIM_SN = 11f;
-	/** Karakterin ekrandaki yatay yeri (-1 sol kenar, 0 orta, 1 sağ kenar) */
-	private static final double SAG = 0.42;
+	/** F5: arkadan kaç blok */
+	private static final double F5_MESAFE = 5.0;
+	/** Kuş bakışı: karaktere uzaklık, yukarıdan bakış açısı (derece; 70° = ~10 blok yukarıda) ve tam tur süresi (sn) */
+	private static final double KUS_MESAFE = 10.6;
+	private static final float KUS_EGIM = 70f, KUS_TUR_SN = 90f;
 	/** Tekerlek: mesafe çarpanı sınırları; en uzaktayken bir daha uzaklaşınca harita açılır */
 	private static final double YAKIN_EN = 0.55, UZAK_EN = 1.8;
 	/** Harita: oyuncunun en az kaç blok üstünden */
@@ -91,7 +93,7 @@ public final class EscKamera {
 
 	public static String stil() {
 		String s = Ayar.get().escKamera;
-		return "salinan".equals(s) || "kapali".equals(s) ? s : "360";
+		return "f5".equals(s) || "kapali".equals(s) ? s : "kus";
 	}
 
 	/** HUD ve el gizlensin mi (kamera dışarıdayken) */
@@ -151,13 +153,16 @@ public final class EscKamera {
 		if (istek && !acik) {
 			acik = true;
 			if (ilerleme <= 0.001f) {
-				// Yeni açılış: kamera arkadan başlayıp kavis çizerek önüne döner
+				// Yeni açılış
 				sifirla();
 				acilisYaw = gozYaw;
+				acilisPitch = gozPitch;
 				acilisNano = simdi;
-				aci = gozYaw + 178f;
+				aci = gozYaw + 180f;
 				olcek = 1.0;
-				yonOfset = "salinan".equals(stil()) ? acikYon(mc, gozYaw, kismi) : 0f;
+				// Kuş bakışı sadece üstü açık yerde; mağarada, evde, Nether'de F5
+				kus = "kus".equals(stil()) && haritaUygun();
+				if ("kus".equals(stil()) && !kus) uyar(Dil.t("Burada gökyüzü kapalı · F5 görünümü"));
 			}
 		} else if (!istek) {
 			acik = false;
@@ -183,6 +188,7 @@ public final class EscKamera {
 		double boy = o.getBbHeight();
 		Vec3 ayak = o.getPosition(kismi);
 		Vec3 merkez = ayak.add(0, boy * 0.55, 0);
+		Vec3 gozNoktasi = ayak.add(0, o.getEyeHeight(), 0);
 		float t = (simdi - acilisNano) / 1.0e9f;
 
 		// Fare basılı tutulup sürükleniyorsa (her kare imlecin ne kadar kaydığına bakılır)
@@ -197,42 +203,54 @@ public final class EscKamera {
 		if (surukle != 0) otoHiz = 0f;
 		oto += dt * otoHiz;
 
-		// Kameranın hedef açısı (karakterin etrafında, yataydan)
-		float hedefAci;
-		if (!acik) {
-			hedefAci = gozYaw + 178f; // kapanırken geldiği yoldan arkaya döner
-		} else if ("salinan".equals(stil())) {
-			hedefAci = acilisYaw + yonOfset + elAci + SALINIM * (float) Math.sin(oto * Math.PI * 2 / SALINIM_SN);
-		} else {
-			hedefAci = acilisYaw + yonOfset + elAci + oto * 360f / TUR_SN;
-		}
-		float takip = surukle == 1 ? 14f : 3.2f;
-		aci += Mth.wrapDegrees(hedefAci - aci) * (1f - (float) Math.exp(-dt * takip));
-
-		// Mesafe ve yükseklik: karakterin boyu ekranın belli bir oranı (ayar), uzaktayken biraz yukarıdan;
-		// hafifçe yukarı aşağı süzülür. Tekerlek uzaklığı, sürükleme bakış yüksekliğini değiştirir.
 		double vfov = Math.toRadians(Mth.clamp(mc.options.fov().get(), 30, 110));
-		double mesafe = mesafe(boy, vfov);
-		double yuk0 = boy * 0.16 + Math.max(0, mesafe - 2.2) * 0.12 + 0.1 * Math.sin(t * Math.PI * 2 / 9);
-		double r = Math.sqrt(mesafe * mesafe + yuk0 * yuk0) * yakinlik;
-		double egim = Mth.clamp(Math.atan2(yuk0, mesafe) + Math.toRadians(elEgim), -0.3, 1.35);
-		Vec3 yon = yonVektoru(aci);
-		Vec3 istenen = merkez.add(yon.x * r * Math.cos(egim), r * Math.sin(egim), yon.z * r * Math.cos(egim));
+		// Kamera neyin etrafında döner (eksen) ve nerede olmak ister. Tekerlek uzaklığı, sürükleme açıyı değiştirir.
+		Vec3 eksen, istenen;
+		if (kus) {
+			// Kuş bakışı: arkadan ~10 blok yukarıda; kuş gibi çok yavaş etrafında döner, hafifçe süzülür
+			float hedefAci = acik ? acilisYaw + 180f + elAci + oto * 360f / KUS_TUR_SN : aci;
+			float takip = surukle == 1 ? 14f : 3.2f;
+			aci += Mth.wrapDegrees(hedefAci - aci) * (1f - (float) Math.exp(-dt * takip));
+			double r = KUS_MESAFE * yakinlik;
+			double egim = Math.toRadians(Mth.clamp(KUS_EGIM + elEgim, 15f, 89f));
+			Vec3 yon = yonVektoru(aci);
+			eksen = merkez;
+			istenen = merkez.add(yon.x * r * Math.cos(egim), r * Math.sin(egim) + 0.15 * Math.sin(t * Math.PI * 2 / 7), yon.z * r * Math.cos(egim));
+		} else {
+			// F5: baktığın yönden arkaya, 5 blok (oyunun F5'i gibi gözün arkasından)
+			float pt = Mth.clamp(acilisPitch + elEgim, -60f, 85f);
+			eksen = gozNoktasi;
+			istenen = gozNoktasi.subtract(bakisVektoru(acilisYaw + elAci, pt).scale(F5_MESAFE * yakinlik));
+		}
 
-		// Duvar: merkezden kameraya ışınlar; kısalırken hemen, açılırken yavaş
-		double serbest = serbestOran(mc, merkez, istenen);
+		// Duvar: eksenden kameraya ışınlar; kısalırken hemen, açılırken yavaş
+		double serbest = serbestOran(mc, eksen, istenen);
 		olcek = serbest < olcek ? serbest : olcek + (serbest - olcek) * (1 - Math.exp(-dt * 2.5));
-		Vec3 disari = merkez.add(istenen.subtract(merkez).scale(olcek));
+		Vec3 disari = eksen.add(istenen.subtract(eksen).scale(olcek));
 
-		// Karaktere bak, sonra karakter sağda kalsın diye biraz sola dön
-		double dx = merkez.x - disari.x, dy = merkez.y - disari.y, dz = merkez.z - disari.z;
+		// Eksene bak
+		double dx = eksen.x - disari.x, dy = eksen.y - disari.y, dz = eksen.z - disari.z;
 		float bakYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
 		float bakPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-		var p = mc.getWindow();
-		double oran = p.getHeight() > 0 ? p.getWidth() / (double) p.getHeight() : 16 / 9.0;
-		// Fotoğrafta panel yok: karakter ortada
-		float kayma = foto == 1 ? 0f : (float) Math.toDegrees(Math.atan(SAG * Math.tan(vfov / 2) * oran));
-		bakYaw -= kayma;
+
+		// Karakter panelin sağındaki boş alanın ortasında dursun: kamera aynı yöne bakarak sola kayar
+		// (fotoğrafta ve haritada panel yok: ortada). Dar yerde duvara girmeyecek kadar kayar.
+		float kaymaHedef;
+		if (foto == 1) {
+			kaymaHedef = 0f;
+		} else {
+			float ps = EscTema.panelSagOrani();
+			kaymaHedef = ps >= 0 ? ps : Uyum.ekran() instanceof PauseScreen ? 0.42f : kaymaOran;
+		}
+		kaymaOran = foto == 1 ? 0f : kaymaOran + (kaymaHedef - kaymaOran) * (1f - (float) Math.exp(-dt * 6));
+		if (kaymaOran > 0.01f) {
+			var p = mc.getWindow();
+			double oran = p.getHeight() > 0 ? p.getWidth() / (double) p.getHeight() : 16 / 9.0;
+			double yr = Math.toRadians(bakYaw);
+			Vec3 sag = new Vec3(-Math.cos(yr), 0, -Math.sin(yr));
+			Vec3 kaymis = disari.subtract(sag.scale(kaymaOran * Math.tan(vfov / 2) * oran * disari.distanceTo(eksen)));
+			disari = disari.add(kaymis.subtract(disari).scale(serbestOran(mc, disari, kaymis)));
+		}
 
 		// Harita: tepeden, kuzey yukarıda. Kapanırken haritadan doğrudan göze iner.
 		float haritaHedef = acik ? (harita ? 1f : 0f) : haritaIl;
@@ -249,11 +267,9 @@ public final class EscKamera {
 			bakPitch = Mth.lerp(e2, bakPitch, 90f);
 		}
 
-		// Gözden dışarıya: yavaş başlar, yavaş biter; açılırken drone gibi yukarı kavis çizer (tavana girmeden)
+		// Gözden dışarıya: yavaş başlar, yavaş biter (kuş bakışında yükselerek çıkar)
 		float e = yumusak(ilerleme);
-		double yay = haritaIl > 0.3f ? 0 : acik ? Math.min(2.5, 0.8 + 0.35 * mesafe) : 0.3;
-		if (yay > 0) yay = Math.min(yay, yukariBos(mc, merkez, yay + 0.4) - 0.4);
-		Vec3 konum = goz.lerp(disari, e).add(0, Math.max(0, yay) * Math.sin(Math.PI * e), 0);
+		Vec3 konum = goz.lerp(disari, e);
 		float yaw = gozYaw + Mth.wrapDegrees(bakYaw - gozYaw) * e;
 		float pitch = Mth.lerp(e, gozPitch, bakPitch);
 
@@ -292,7 +308,10 @@ public final class EscKamera {
 			Vec3 sag = new Vec3(-Math.cos(yr), 0, -Math.sin(yr));
 			Vec3 ust = sag.cross(ileri);
 			Vec3 isin = ileri.add(sag.scale(nx * tx)).add(ust.scale(ny * ty)).normalize();
-			hedef = kam.add(isin.scale(kam.distanceTo(bas)));
+			// Kamera öndeyse imlece (ekranda) bakar; arkadaysa (F5, kuş bakışı) imlecin gösterdiği yere bakar
+			Vec3 on = yonVektoru(govde);
+			boolean arkada = (kam.x - bas.x) * on.x + (kam.z - bas.z) * on.z < 0;
+			hedef = kam.add(isin.scale(kam.distanceTo(bas) + (arkada ? 12 : 0)));
 		}
 		Vec3 d = hedef.subtract(bas);
 		float hYaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
@@ -417,7 +436,8 @@ public final class EscKamera {
 		} else {
 			// Sağa çekince kamera karakterin etrafında sola gider (karakter sağa döner); aşağı çekince yukarıdan bakar
 			elAci += (float) dx * 0.25f;
-			elEgim = Mth.clamp(elEgim + (float) dy * 0.2f, -25f, 70f);
+			float alt = kus ? 15f - KUS_EGIM : -60f - acilisPitch, ust = kus ? 89f - KUS_EGIM : 85f - acilisPitch;
+			elEgim = Mth.clamp(elEgim + (float) dy * 0.2f, alt, ust);
 		}
 	}
 
@@ -554,23 +574,16 @@ public final class EscKamera {
 
 	// ---- Yardımcılar ----
 
-	/** Karakterin boyu ekran yüksekliğinin bu kadarı olsun: yakın %60, orta %42, uzak %30 */
-	private static double mesafe(double boy, double vfov) {
-		String u = Ayar.get().escUzaklik;
-		double oran = "yakin".equals(u) ? 0.6 : "uzak".equals(u) ? 0.3 : 0.42;
-		return Mth.clamp(boy / (oran * 2 * Math.tan(vfov / 2)), 1.3, 7.0);
-	}
-
 	/** Bakış yönünün (yaw) yatay birim vektörü: Minecraft'ta ileri = (-sin, 0, cos) */
 	private static Vec3 yonVektoru(float yaw) {
 		double r = Math.toRadians(yaw);
 		return new Vec3(-Math.sin(r), 0, Math.cos(r));
 	}
 
-	/** Merkezden yukarı ne kadar boş (en fazla uzunluk kadar) */
-	private static double yukariBos(Minecraft mc, Vec3 merkez, double uzunluk) {
-		HitResult h = mc.level.clip(new ClipContext(merkez, merkez.add(0, uzunluk, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
-		return h.getType() == HitResult.Type.MISS ? uzunluk : h.getLocation().distanceTo(merkez);
+	/** Bakış yönü (yaw + pitch) birim vektörü */
+	private static Vec3 bakisVektoru(float yaw, float pitch) {
+		double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
+		return new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
 	}
 
 	/** Merkezden hedefe ne kadarı boş (0..1). Kameranın köşeleri de denenir (duvara sürtünmesin). */
@@ -588,26 +601,5 @@ public final class EscKamera {
 			}
 		}
 		return Mth.clamp(enAz / uzunluk, 0.12, 1.0);
-	}
-
-	/** Salınan stil: önü kapalıysa (duvar, ağaç) en açık yönü seç */
-	private static float acikYon(Minecraft mc, float yaw, float kismi) {
-		var o = mc.player;
-		double boy = o.getBbHeight();
-		Vec3 merkez = o.getPosition(kismi).add(0, boy * 0.55, 0);
-		double vfov = Math.toRadians(Mth.clamp(mc.options.fov().get(), 30, 110));
-		double mesafe = mesafe(boy, vfov);
-		float enIyi = 0f;
-		double enIyiOran = -1;
-		for (float d : new float[] { 0, 35, -35, 70, -70, 110, -110, 150, -150, 180 }) {
-			Vec3 yon = yonVektoru(yaw + d);
-			double oran = serbestOran(mc, merkez, merkez.add(yon.x * mesafe, boy * 0.16, yon.z * mesafe));
-			if (oran >= 0.9) return d;
-			if (oran > enIyiOran) {
-				enIyiOran = oran;
-				enIyi = d;
-			}
-		}
-		return enIyi;
 	}
 }

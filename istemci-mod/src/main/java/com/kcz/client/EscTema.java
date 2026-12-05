@@ -108,6 +108,15 @@ final class EscTema {
 	/** Pusula oku (kuzey) */
 	private static final String[] I_KUZEY = { "...o...", "..ooo..", ".ooooo.", "ooooooo", "...o...", "...o...", "...o..." };
 
+	/** Panelin sağ kenarı (ekran genişliğinin oranı) ve son çizildiği an: Esc kamerası karakteri bunun sağına alır */
+	private static float panelSag = 0f;
+	private static long panelSagAn = 0L;
+
+	/** Panel az önce çizildiyse sağ kenarının oranı (0..1), değilse -1 */
+	static float panelSagOrani() {
+		return System.currentTimeMillis() - panelSagAn < 250 ? panelSag : -1f;
+	}
+
 	/** İmleç Esc panelinin ya da görünen bir düğmenin üstünde mi (GUI pikseli): değilse fareyle kamera çevrilir */
 	static boolean fareUstunde(PauseScreen ekran, double gx, double gy) {
 		for (AbstractWidget w : Uyum.ekranParcalari(ekran)) {
@@ -341,6 +350,8 @@ final class EscTema {
 			int gen = this.getWidth(), yuk = this.getHeight();
 			boolean sinema = "sinema".equals(tema), gece = "gece".equals(tema);
 			boolean haritaUygun = EscKamera.haritaUygun();
+			panelSag = gen > 0 ? (px + pw) / (float) gen * (1 - hg) : 0f;
+			panelSagAn = simdi;
 			// Haritadayken panelin (görünmez) düğmeleri tıklanmasın, ipucu balonu çıkmasın
 			for (Satir r : satirlar) r.w.visible = r.gorunur && hg < 0.5f;
 
@@ -478,7 +489,7 @@ final class EscTema {
 			if (hg > 0.02f) haritaUstu(g, font, gen, yuk, hg);
 
 			// Altta, karakterin hizasında kısa yazı: fotoğraf kaydedildi > uyarı > "Sürükle: çevir..." ipucu
-			int cx = hg > 0.5f ? gen / 2 : (int) (gen * 0.71f);
+			int cx = hg > 0.5f ? gen / 2 : (int) ((panelSag + 1) / 2 * gen);
 			String uyari = EscKamera.uyari();
 			if (EscKamera.fotoYeni()) hap(g, font, Dil.t("Fotoğraf kaydedildi"), cx, yuk - 40, 1f, s.v1, s.vurguYazi);
 			else if (uyari != null) hap(g, font, uyari, cx, yuk - 40, 1f, alfa(s.cip, 0.92f), 0xFFFCA5A5);

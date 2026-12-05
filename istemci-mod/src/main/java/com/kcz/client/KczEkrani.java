@@ -43,8 +43,6 @@ public class KczEkrani extends KczEkranTabani {
 	private static final float[] BASLANGIC = { 1.5f, 2f, 3f, 4f, 6f, 8f };
 	private static final String[] AKILLI_FPS = { "kapali", "hz", "pil" };
 	private static final String[] AKILLI_FPS_AD = { Dil.t("Kapalı"), Dil.t("Ekran Hz"), Dil.t("Pil") };
-	private static final String[] ESC_UZAKLIK = { "yakin", "orta", "uzak" };
-	private static final String[] ESC_UZAKLIK_AD = { Dil.t("Yakın"), Dil.t("Orta"), Dil.t("Uzak") };
 	private static final String[] OYUN_ACILINCA = { "acik", "kucult", "kapat" };
 	private static final String[] OYUN_ACILINCA_AD = { Dil.t("Açık kalsın"), Dil.t("Küçülsün"), Dil.t("Kapansın") };
 	private static final float[] EN_FAZLA = { 4f, 8f, 16f, 32f, 64f, 128f };
@@ -101,12 +99,10 @@ public class KczEkrani extends KczEkranTabani {
 			}
 			case ESC_SEKMESI -> {
 				// Esc kamerası: en fazla biri açık; ikisi de kapalıysa normal Esc menüsü
-				satirlar.add(anahtar(Dil.t("360° dönen kamera"), Dil.t("Etrafında yavaş döner"),
-						() -> "360".equals(EscKamera.stil()), () -> a.escKamera = "360".equals(EscKamera.stil()) ? "kapali" : "360"));
-				satirlar.add(anahtar(Dil.t("Önden kamera"), Dil.t("Önden, sağa sola salınır"),
-						() -> "salinan".equals(EscKamera.stil()), () -> a.escKamera = "salinan".equals(EscKamera.stil()) ? "kapali" : "salinan"));
-				satirlar.add(new Satir(Dil.t("Kamera uzaklığı"), null, null, () -> ad(ESC_UZAKLIK, ESC_UZAKLIK_AD, a.escUzaklik),
-						() -> a.escUzaklik = secimAdim(ESC_UZAKLIK, a.escUzaklik), null));
+				satirlar.add(anahtar(Dil.t("Kuş bakışı"), Dil.t("10 blok yukarıdan izler"),
+						() -> "kus".equals(EscKamera.stil()), () -> a.escKamera = "kus".equals(EscKamera.stil()) ? "kapali" : "kus"));
+				satirlar.add(anahtar(Dil.t("F5 kamera"), Dil.t("Arkandan, 5 blok"),
+						() -> "f5".equals(EscKamera.stil()), () -> a.escKamera = "f5".equals(EscKamera.stil()) ? "kapali" : "f5"));
 				satirlar.add(anahtar(Dil.t("KCZ Esc paneli"), Dil.t("Kapalıysa oyunun kendi menüsü"), () -> a.escTasarim, () -> a.escTasarim = !a.escTasarim));
 				satirlar.add(anahtar(Dil.t("Yeni yazı tipi"), Dil.t("Exo 2 ve Montserrat"), () -> a.yaziTipi, () -> a.yaziTipi = !a.yaziTipi));
 			}
