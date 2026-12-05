@@ -13,6 +13,8 @@
 		"IsimEtiketiMixin",
 		"KareOlcumMixin",
 		"ParcacikMixin",
+		"PozGovdeMixin",
+		"SesSimgeMixin",
 		"TabelaMixin",
 		"VarlikMesafeMixin",
 		"YagisMixin",

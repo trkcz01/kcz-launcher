@@ -9,8 +9,8 @@ use crate::ortak::*;
 use crate::sunucu::{kimlik, kimlik_hatasi, rpc};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use serde_json::{json, Value};
-use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use webrtc::api::interceptor_registry::register_default_interceptors;
@@ -61,6 +61,10 @@ struct Durum {
     son_sinyal: Option<Instant>,
     son_durum: Option<Instant>,
     hata: String,
+    /// Odaya girildi ve liste alındı
+    oda_tamam: bool,
+    /// Aktarma sunucusu var mı (yoksa sadece arkadaşlarla)
+    aktarma: bool,
 }
 
 static DURUM: LazyLock<tokio::sync::Mutex<Durum>> = LazyLock::new(Default::default);
@@ -72,6 +76,149 @@ static IZ: LazyLock<Mutex<Option<Arc<TrackLocalStaticSample>>>> = LazyLock::new(
 static ISLENIYOR: AtomicBool = AtomicBool::new(false);
 /// Her açılışta artar: eski ses iş parçacığı yenisi açılınca kendini kapatsın
 static NESIL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/* ---------- Oyundaki ses ayarları (SesEkrani) ---------- */
+
+/// Kendini dinle: mikrofon sesi bu adla çalma listesine girer
+const DENEME: &str = "__deneme";
+
+#[derive(Clone)]
+struct SesAyar {
+    sesle: bool, // true: sesle açılır, false: bas-konuş
+    esik: f32,   // 0..1 (-60 dB .. 0 dB)
+    mik_kazanc: f32,
+    genel: f32,
+    mik_kapali: bool,
+    sagir: bool,
+    kisi_ses: HashMap<String, f32>,
+    sustur: HashSet<String>,
+    giris: String, // cihaz adı ("" = varsayılan)
+    cikis: String,
+    deneme: bool,
+    ekran: bool,
+}
+
+impl Default for SesAyar {
+    fn default() -> Self {
+        Self {
+            sesle: false,
+            esik: 0.45,
+            mik_kazanc: 1.0,
+            genel: 1.0,
+            mik_kapali: false,
+            sagir: false,
+            kisi_ses: HashMap::new(),
+            sustur: HashSet::new(),
+            giris: String::new(),
+            cikis: String::new(),
+            deneme: false,
+            ekran: false,
+        }
+    }
+}
+
+static AYAR: LazyLock<Mutex<SesAyar>> = LazyLock::new(Default::default);
+/// Mikrofon seviyesi (f32 bitleri, 0..1), kapı açık mı, mikrofon açık mı, odada mı (ses gönderilsin mi)
+static MIK_SEVIYE: AtomicU32 = AtomicU32::new(0);
+static ACIK: AtomicBool = AtomicBool::new(false);
+static MIK_VAR: AtomicBool = AtomicBool::new(false);
+static ODADA: AtomicBool = AtomicBool::new(false);
+/// Açık ses donanımının cihaz adları (değişince yeniden açılır)
+static DONANIM: LazyLock<Mutex<(String, String)>> = LazyLock::new(Default::default);
+/// Cihaz listesi (girişler, çıkışlar) ve son tarama
+static CIHAZLAR: LazyLock<Mutex<(Vec<String>, Vec<String>, Option<Instant>)>> = LazyLock::new(Default::default);
+
+fn sayi(v: &Value, k: &str, en: f32, cok: f32, yedek: f32) -> f32 {
+    v[k].as_f64().map(|x| (x as f32).clamp(en, cok)).unwrap_or(yedek)
+}
+
+/// kcz-ses.json'daki ayarları al (her olayda; tur beklerken de)
+fn ayar_al(v: &Value) {
+    let mut a = SesAyar {
+        sesle: v["mod"].as_str() == Some("ses"),
+        esik: sayi(v, "esik", 0.05, 0.95, 0.45),
+        mik_kazanc: sayi(v, "mikKazanc", 0.0, 2.0, 1.0),
+        genel: sayi(v, "genelSes", 0.0, 2.0, 1.0),
+        mik_kapali: v["mikKapali"].as_bool().unwrap_or(false),
+        sagir: v["sagir"].as_bool().unwrap_or(false),
+        giris: metin(v, "girisCihaz"),
+        cikis: metin(v, "cikisCihaz"),
+        deneme: v["deneme"].as_bool().unwrap_or(false),
+        ekran: v["ekran"].as_bool().unwrap_or(false),
+        ..Default::default()
+    };
+    if let Some(o) = v["kisiSes"].as_object() {
+        for (k, x) in o {
+            if let Some(f) = x.as_f64() {
+                a.kisi_ses.insert(temiz(k), (f as f32).clamp(0.0, 2.0));
+            }
+        }
+    }
+    if let Some(l) = v["kisiSustur"].as_array() {
+        for x in l {
+            if let Some(s) = x.as_str() {
+                a.sustur.insert(temiz(s));
+            }
+        }
+    }
+    *AYAR.lock().unwrap() = a;
+}
+
+/// Ses ayarları ekranı için cihaz adları (5 sn'de bir, ayrı iş parçacığında: ALSA taraması yavaş olabilir)
+fn cihazlari_tazele() {
+    {
+        let mut c = CIHAZLAR.lock().unwrap();
+        if c.2.is_some_and(|t| t.elapsed() < Duration::from_secs(5)) {
+            return;
+        }
+        c.2 = Some(Instant::now());
+    }
+    std::thread::spawn(|| {
+        // Ses kartlarının ham/çok kanallı girdileri listede kalabalık yapmasın
+        let gereksiz = |n: &str| {
+            ["surround", "iec958", "dmix", "dsnoop", "front:", "rear:", "center_lfe:", "side:", "hw:", "plughw:"]
+                .iter()
+                .any(|x| n.contains(x))
+        };
+        let host = cpal::default_host();
+        let mut g: Vec<String> = host
+            .input_devices()
+            .map(|l| l.filter_map(|d| d.name().ok()).filter(|n| !gereksiz(n.as_str())).collect())
+            .unwrap_or_default();
+        let mut c: Vec<String> = host
+            .output_devices()
+            .map(|l| l.filter_map(|d| d.name().ok()).filter(|n| !gereksiz(n.as_str())).collect())
+            .unwrap_or_default();
+        g.dedup();
+        c.dedup();
+        let mut k = CIHAZLAR.lock().unwrap();
+        k.0 = g;
+        k.1 = c;
+    });
+}
+
+/// Ses donanımını kapat (oda dışında ve ses ekranı kapalıyken mikrofon bırakılsın)
+fn donanimi_kapat() {
+    SES_ACIK.store(false, Ordering::SeqCst);
+    NESIL.fetch_add(1, Ordering::SeqCst);
+    MIK_VAR.store(false, Ordering::SeqCst);
+    MIK_SEVIYE.store(0, Ordering::SeqCst);
+    ACIK.store(false, Ordering::SeqCst);
+    CALMA.lock().unwrap().remove(DENEME);
+}
+
+/// Seçili mikrofon/hoparlör değiştiyse donanımı yeniden aç (bağlantılar ve gönderilen iz kalır)
+fn donanimi_hazirla() {
+    let istenen = {
+        let a = AYAR.lock().unwrap();
+        (a.giris.clone(), a.cikis.clone())
+    };
+    if SES_ACIK.load(Ordering::SeqCst) && *DONANIM.lock().unwrap() != istenen {
+        SES_ACIK.store(false, Ordering::SeqCst);
+        NESIL.fetch_add(1, Ordering::SeqCst);
+    }
+    ses_donanimini_baslat();
+}
 
 fn temiz(u: &str) -> String {
     u.replace('-', "").to_lowercase()
@@ -113,11 +260,34 @@ fn ses_donanimini_baslat() {
     }
     let nesil = NESIL.fetch_add(1, Ordering::SeqCst) + 1;
     let canli = move || SES_ACIK.load(Ordering::SeqCst) && NESIL.load(Ordering::SeqCst) == nesil;
+    let (giris_ad, cikis_ad) = {
+        let a = AYAR.lock().unwrap();
+        (a.giris.clone(), a.cikis.clone())
+    };
+    *DONANIM.lock().unwrap() = (giris_ad.clone(), cikis_ad.clone());
     std::thread::spawn(move || {
         let host = cpal::default_host();
         let mut akislar: Vec<cpal::Stream> = vec![];
+        MIK_VAR.store(false, Ordering::SeqCst);
+        // Seçili cihaz (adıyla); yoksa ya da takılı değilse varsayılan
+        let mut giris_cihaz: Option<cpal::Device> = None;
+        if !giris_ad.is_empty() {
+            giris_cihaz = host
+                .input_devices()
+                .ok()
+                .and_then(|mut l| l.find(|d| d.name().ok().as_deref() == Some(giris_ad.as_str())));
+        }
+        let giris_cihaz = giris_cihaz.or_else(|| host.default_input_device());
+        let mut cikis_cihaz: Option<cpal::Device> = None;
+        if !cikis_ad.is_empty() {
+            cikis_cihaz = host
+                .output_devices()
+                .ok()
+                .and_then(|mut l| l.find(|d| d.name().ok().as_deref() == Some(cikis_ad.as_str())));
+        }
+        let cikis_cihaz = cikis_cihaz.or_else(|| host.default_output_device());
         // Mikrofon
-        match host.default_input_device().and_then(|d| d.default_input_config().ok().map(|c| (d, c))) {
+        match giris_cihaz.and_then(|d| d.default_input_config().ok().map(|c| (d, c))) {
             Some((d, c)) => {
                 let kanal = c.channels() as usize;
                 let oran = c.sample_rate().0;
@@ -154,6 +324,7 @@ fn ses_donanimini_baslat() {
                     Ok(a) => {
                         let _ = a.play();
                         akislar.push(a);
+                        MIK_VAR.store(true, Ordering::SeqCst);
                     }
                     Err(e) => {
                         log(format!("Sesli sohbet: mikrofon açılamadı: {e}"));
@@ -164,7 +335,7 @@ fn ses_donanimini_baslat() {
             None => hata_yaz("Mikrofon bulunamadı"),
         }
         // Hoparlör: eşlerin sesini karıştırıp çal
-        match host.default_output_device().and_then(|d| d.default_output_config().ok().map(|c| (d, c))) {
+        match cikis_cihaz.and_then(|d| d.default_output_config().ok().map(|c| (d, c))) {
             Some((d, c)) => {
                 let kanal = c.channels() as usize;
                 let oran = c.sample_rate().0;
@@ -273,6 +444,10 @@ fn ses_donanimini_baslat() {
         let mut aralik = tokio::time::interval(Duration::from_millis(20));
         aralik.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut cikti = vec![0u8; 1500];
+        // Kapı (0 kapalı .. 1 açık, tık sesi olmasın diye yumuşak), sesle açılmada bekleme, gösterge tepesi
+        let mut kapi = 0f32;
+        let mut tut: Option<Instant> = None;
+        let mut tepe = 0f32;
         while canli() {
             aralik.tick().await;
             let mut cerceve = vec![0f32; CERCEVE];
@@ -284,7 +459,53 @@ fn ses_donanimini_baslat() {
                     }
                 }
             }
-            if !KONUS.load(Ordering::SeqCst) {
+            let (kazanc, sesle, esik, kapali, deneme) = {
+                let a = AYAR.lock().unwrap();
+                (a.mik_kazanc, a.sesle, a.esik, a.mik_kapali || a.sagir, a.deneme)
+            };
+            let mut top = 0f32;
+            for s in cerceve.iter_mut() {
+                *s *= kazanc;
+                top += *s * *s;
+            }
+            let rms = (top / CERCEVE as f32).sqrt();
+            let seviye = ((20.0 * (rms + 1e-9).log10() + 60.0) / 60.0).clamp(0.0, 1.0);
+            tepe = seviye.max(tepe - 0.03);
+            MIK_SEVIYE.store(tepe.to_bits(), Ordering::SeqCst);
+            let simdi = Instant::now();
+            let acik = if kapali {
+                false
+            } else if sesle {
+                if seviye >= esik {
+                    tut = Some(simdi + Duration::from_millis(350));
+                }
+                tut.is_some_and(|t| simdi < t)
+            } else {
+                // Kendini dinlerken bas-konuşta tuşa basmadan duyulsun (o sırada kimseye gitmez)
+                KONUS.load(Ordering::SeqCst) || deneme
+            };
+            ACIK.store(acik, Ordering::SeqCst);
+            let hedef = if acik { 1.0 } else { 0.0 };
+            let adim = 1.0 / (0.012 * ORAN as f32);
+            for s in cerceve.iter_mut() {
+                if kapi < hedef {
+                    kapi = (kapi + adim).min(hedef);
+                } else if kapi > hedef {
+                    kapi = (kapi - adim).max(hedef);
+                }
+                *s *= kapi;
+            }
+            {
+                let mut c = CALMA.lock().unwrap();
+                if deneme {
+                    let e = c.entry(DENEME.to_string()).or_default();
+                    e.kazanc = 1.0;
+                    e.tampon.extend(cerceve.iter().copied());
+                } else {
+                    c.remove(DENEME);
+                }
+            }
+            if deneme || !ODADA.load(Ordering::SeqCst) {
                 cerceve.fill(0.0);
             }
             let Some(iz) = IZ.lock().unwrap().clone() else { continue };
@@ -562,16 +783,72 @@ async fn odadan_cik(d: &mut Durum) {
         });
     }
     d.odadakiler.clear();
-    SES_ACIK.store(false, Ordering::SeqCst);
-    NESIL.fetch_add(1, Ordering::SeqCst);
+    d.oda_tamam = false;
+    ODADA.store(false, Ordering::SeqCst);
+    donanimi_kapat();
     *IZ.lock().unwrap() = None;
     KONUS.store(false, Ordering::SeqCst);
 }
 
+/// Oyuna durum: odadakiler, kim konuşuyor, mikrofon seviyesi, cihazlar (ses ekranı açıkken sık)
+fn durum_yaz(d: &mut Durum) {
+    let ekran = AYAR.lock().unwrap().ekran;
+    let simdi = Instant::now();
+    let aralik = Duration::from_millis(if ekran { 90 } else { 450 });
+    if d.son_durum.is_some_and(|t| simdi - t < aralik) {
+        return;
+    }
+    d.son_durum = Some(simdi);
+    let (sagir, sustur) = {
+        let a = AYAR.lock().unwrap();
+        (a.sagir, a.sustur.clone())
+    };
+    let seviyeler: HashMap<String, (f32, f32)> =
+        CALMA.lock().unwrap().iter().map(|(u, e)| (u.clone(), (e.seviye, e.kazanc))).collect();
+    let mut konusanlar = vec![];
+    let mut liste = vec![];
+    let mut bagli = 0u32;
+    for e in d.esler.values() {
+        if e.pc.connection_state() == RTCPeerConnectionState::Connected {
+            bagli += 1;
+        }
+    }
+    for (u, (ad, arkadas)) in &d.odadakiler {
+        if *u == d.ben {
+            continue;
+        }
+        let es_bagli = d.esler.get(u).is_some_and(|e| e.pc.connection_state() == RTCPeerConnectionState::Connected);
+        let (s, k) = seviyeler.get(u).copied().unwrap_or((0.0, 0.0));
+        let konus = es_bagli && !sagir && !sustur.contains(u) && s > 0.03 && k > 0.01;
+        if konus {
+            konusanlar.push(ad.clone());
+        }
+        liste.push(json!({ "u": u, "ad": ad, "arkadas": arkadas, "bagli": es_bagli, "konus": konus }));
+    }
+    let deneme = AYAR.lock().unwrap().deneme;
+    let mut ek = json!({
+        "oda": d.oda.is_some() && d.oda_tamam,
+        "odada": liste,
+        "mik": (f32::from_bits(MIK_SEVIYE.load(Ordering::SeqCst)) * 1000.0).round() / 1000.0,
+        "acik": ACIK.load(Ordering::SeqCst) && ODADA.load(Ordering::SeqCst) && !deneme,
+        "mikVar": MIK_VAR.load(Ordering::SeqCst),
+        "aktarma": d.aktarma,
+    });
+    if ekran {
+        cihazlari_tazele();
+        let c = CIHAZLAR.lock().unwrap();
+        ek["girisler"] = Value::Array(c.0.iter().map(|n| json!({ "id": n, "ad": n })).collect());
+        ek["cikislar"] = Value::Array(c.1.iter().map(|n| json!({ "id": n, "ad": n })).collect());
+    }
+    let hata = Some(d.hata.clone()).filter(|h| !h.is_empty());
+    crate::sunucu::ses_durum_yaz(bagli, konusanlar, hata, Some(ek));
+}
+
 /// Oyunun yazdığı ses durumu (kcz-ses.json) her geldiğinde çağrılır (5 kez/sn)
 pub fn guncelle(v: Value) {
+    ayar_al(&v);
     if ISLENIYOR.swap(true, Ordering::SeqCst) {
-        // Önceki tur bitmedi: sadece bas-konuş durumunu güncel tut
+        // Önceki tur bitmedi: sadece bas-konuş durumunu güncel tut (ayarlar yukarıda alındı)
         KONUS.store(v["konus"].as_bool().unwrap_or(false), Ordering::SeqCst);
         return;
     }
@@ -587,9 +864,17 @@ async fn tur(d: &mut Durum, v: &Value) {
     let aktif = v["aktif"].as_bool().unwrap_or(false);
     let sunucu = metin(v, "sunucu");
     let ben = temiz(&metin(v, "ben"));
+    let ekran = v["ekran"].as_bool().unwrap_or(false);
     if !aktif || sunucu.is_empty() || ben.is_empty() {
-        if d.oda.is_some() || SES_ACIK.load(Ordering::SeqCst) {
+        if d.oda.is_some() {
             odadan_cik(d).await;
+        }
+        if ekran {
+            // Sunucuda değil ama ses ayarları açık: mikrofon seviyesi ve "kendini dinle" için donanım açık
+            donanimi_hazirla();
+            durum_yaz(d);
+        } else if SES_ACIK.load(Ordering::SeqCst) {
+            donanimi_kapat();
         }
         return;
     }
@@ -600,8 +885,10 @@ async fn tur(d: &mut Durum, v: &Value) {
     d.ben = ben.clone();
     // Aktarma sunucusu yoksa yabancılarla hiç bağlanma (IP gitmesin)
     let aktarma_var = crate::sunucu::ice_sunuculari().await.is_ok();
+    d.aktarma = aktarma_var;
     d.sadece_arkadas = v["sadeceArkadas"].as_bool().unwrap_or(true) || !aktarma_var;
-    ses_donanimini_baslat();
+    donanimi_hazirla();
+    ODADA.store(true, Ordering::SeqCst);
     KONUS.store(v["konus"].as_bool().unwrap_or(false), Ordering::SeqCst);
     let simdi = Instant::now();
 
@@ -625,6 +912,7 @@ async fn tur(d: &mut Durum, v: &Value) {
                             .collect()
                     })
                     .unwrap_or_default();
+                d.oda_tamam = true;
                 if d.hata.contains("bağlanılamadı") || d.hata.contains("güncellenmedi") {
                     d.hata.clear();
                 }
@@ -685,34 +973,22 @@ async fn tur(d: &mut Durum, v: &Value) {
         es_kapat(d, &u, true).await;
     }
     {
+        // Mesafe × kişi sesi × herkesin sesi (sağırken sıfır)
+        let a = AYAR.lock().unwrap().clone();
         let mut c = CALMA.lock().unwrap();
         for (u, e) in c.iter_mut() {
+            if u == DENEME {
+                continue;
+            }
             let m = yakin.get(u).copied().unwrap_or(f64::INFINITY) as f32;
             let k = (1.0 - m / MESAFE).max(0.0);
-            e.kazanc = (k * k * 1.15).min(1.0);
+            let kisi = if a.sustur.contains(u) { 0.0 } else { a.kisi_ses.get(u).copied().unwrap_or(1.0) };
+            e.kazanc = if a.sagir { 0.0 } else { (k * k * 1.15 * kisi * a.genel).min(3.0) };
         }
     }
 
-    // Kim konuşuyor → oyuna (yarım saniyede bir)
-    if d.son_durum.is_none_or(|t| simdi - t > Duration::from_millis(450)) {
-        d.son_durum = Some(simdi);
-        let mut konusanlar = vec![];
-        let mut bagli = 0u32;
-        let seviyeler: HashMap<String, (f32, f32)> =
-            CALMA.lock().unwrap().iter().map(|(u, e)| (u.clone(), (e.seviye, e.kazanc))).collect();
-        for (u, e) in &d.esler {
-            if e.pc.connection_state() == RTCPeerConnectionState::Connected {
-                bagli += 1;
-            }
-            if let Some((s, k)) = seviyeler.get(u) {
-                if *s > 0.03 && *k > 0.01 {
-                    konusanlar.push(e.ad.clone());
-                }
-            }
-        }
-        let hata = Some(d.hata.clone()).filter(|h| !h.is_empty());
-        crate::sunucu::ses_durum_yaz(bagli, konusanlar, hata);
-    }
+    // Kim konuşuyor, odadakiler → oyuna (yarım saniyede bir; ses ekranı açıkken daha sık)
+    durum_yaz(d);
 }
 
 /// Oyun kapanınca

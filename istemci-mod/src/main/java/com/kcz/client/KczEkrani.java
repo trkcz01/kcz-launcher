@@ -85,6 +85,8 @@ public class KczEkrani extends KczEkranTabani {
 				}));
 				satirlar.add(anahtar(Dil.t("Zırh"), Dil.t("Parçaların dayanıklılığı"), () -> a.zirh, () -> a.zirh = !a.zirh));
 				satirlar.add(anahtar(Dil.t("İksirler"), Dil.t("Etkiler ve kalan süre"), () -> a.iksir, () -> a.iksir = !a.iksir));
+				// Sadece bu oyuncunun ekranı: kapatınca kendi Tab listende K simgeleri görünmez, başkaları etkilenmez
+				satirlar.add(anahtar(Dil.t("Tab'da KÇZ simgesi"), Dil.t("Sadece sende gizlenir"), () -> a.tabSimge, () -> a.tabSimge = !a.tabSimge));
 				satirlar.add(new Satir(Dil.t("HUD'u düzenle"), Dil.t("sürükle · tekerlek: boyut · sağ tık"), null, null,
 						() -> Uyum.ekranAc(new HudDuzenleEkrani(this)), null));
 			}
@@ -99,7 +101,7 @@ public class KczEkrani extends KczEkranTabani {
 			}
 			case ESC_SEKMESI -> {
 				// Esc kamerası: en fazla biri açık; ikisi de kapalıysa normal Esc menüsü
-				satirlar.add(anahtar(Dil.t("Kuş bakışı"), Dil.t("10 blok yukarıdan izler"),
+				satirlar.add(anahtar(Dil.t("Kuş bakışı"), Dil.t("Önden, 10 blok yukarıdan"),
 						() -> "kus".equals(EscKamera.stil()), () -> a.escKamera = "kus".equals(EscKamera.stil()) ? "kapali" : "kus"));
 				satirlar.add(anahtar(Dil.t("F5 kamera"), Dil.t("Arkandan, 5 blok"),
 						() -> "f5".equals(EscKamera.stil()), () -> a.escKamera = "f5".equals(EscKamera.stil()) ? "kapali" : "f5"));
@@ -153,9 +155,11 @@ public class KczEkrani extends KczEkranTabani {
 			}
 			case ARKADAS_SEKMESI -> arkadasSatirlari();
 			default -> {
+				// KCZ sesli sohbet hemen açılır/kapanır; ⋮ ses ayarları ekranı (mikrofon, tuş, kişi başı ses)
+				String konus = KczClient.KONUS.getTranslatedKeyMessage().getString(), menu = KczClient.SES_MENU.getTranslatedKeyMessage().getString();
+				satirlar.add(new Satir(Dil.t("KCZ sesli sohbet"), Dil.t("{k}: konuş · {m}: ses ayarları").replace("{k}", konus).replace("{m}", menu),
+						() -> a.yakinSes, null, () -> a.yakinSes = !a.yakinSes, () -> Uyum.ekranAc(new SesEkrani(this))));
 				satirlar.add(anahtar(Dil.t("KCZ Optimizasyon"), Dil.t("Daha fazla FPS"), () -> a.optimizasyon, () -> a.optimizasyon = !a.optimizasyon));
-				satirlar.add(anahtar(Dil.t("KCZ sesli sohbet"), Dil.t("Yakındakiler duyar · B: konuş"), () -> a.yakinSes, () -> a.yakinSes = !a.yakinSes));
-				satirlar.add(anahtar(Dil.t("Sesli: sadece arkadaşlar"), Dil.t("IP adresin yabancıya gitmez"), () -> a.sesSadeceArkadas, () -> a.sesSadeceArkadas = !a.sesSadeceArkadas));
 				satirlar.add(anahtar(Dil.t("Simple Voice Chat"), Dil.t("Sunucuda da kurulu olmalı"), () -> a.sesliSohbet, () -> a.sesliSohbet = !a.sesliSohbet));
 				satirlar.add(anahtar(Dil.t("Uzak görüş"), Dil.t("Sunucu sınırından uzağı göster"), () -> a.uzakGorus, () -> a.uzakGorus = !a.uzakGorus));
 				satirlar.add(anahtar(Dil.t("Oyun kaydı"), Dil.t("Flashback ile video"), () -> a.kayit, () -> a.kayit = !a.kayit));

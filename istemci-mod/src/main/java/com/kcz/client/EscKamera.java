@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Esc kamerası: Esc menüsü açıkken kamera gözden çıkar. İki stil:
- * "kus" (varsayılan) kuş bakışı: 10 blok yukarı çıkar, karakteri yukarıdan izler, kuş gibi çok yavaş etrafında
+ * "kus" (varsayılan) kuş bakışı: önden 10 blok yukarı çıkar, karakteri yukarıdan izler, kuş gibi çok yavaş etrafında
  * döner (çevre de görünür); üstü kapalı yerde (mağara, ev, Nether) kendiliğinden F5'e düşer.
  * "f5": baktığın yönden arkana, 5 blok (F5 gibi, karakter ortada). "kapali" = normal Esc.
  * Fareyle: boş yeri sürükle = çevir, tekerlek = yakın/uzak; en uzaktan bir daha uzaklaşınca harita (tepeden,
@@ -38,7 +38,7 @@ public final class EscKamera {
 	private static long sonNano = 0L;
 	/** Açıldığı an (yüzme hareketi buradan sayılır) */
 	private static long acilisNano = 0L;
-	/** Açıldığı andaki bakış yönü (F5 bu yönden arkaya, kuş bakışı bunun arkasından başlar) */
+	/** Açıldığı andaki bakış yönü (F5 bu yönden arkaya, kuş bakışı bu yönde önden başlar) */
 	private static float acilisYaw = 0f, acilisPitch = 0f;
 	/** Bu açılışta kuş bakışı mı (stil kuş ve üstü açık); değilse F5 */
 	private static boolean kus = false;
@@ -52,9 +52,12 @@ public final class EscKamera {
 	private static final float ACILIS_SN = 1.0f, KAPANIS_SN = 0.5f, HARITA_SN = 1.1f;
 	/** F5: arkadan kaç blok */
 	private static final double F5_MESAFE = 5.0;
-	/** Kuş bakışı: karaktere uzaklık, yukarıdan bakış açısı (derece; 70° = ~10 blok yukarıda) ve tam tur süresi (sn) */
-	private static final double KUS_MESAFE = 10.6;
-	private static final float KUS_EGIM = 70f, KUS_TUR_SN = 90f;
+	/**
+	 * Kuş bakışı: önden, karaktere uzaklık ve yukarıdan bakış açısı (11,3 blok, 62° = ~10 blok yukarıda, ~5 blok
+	 * önde: yüz de görünür) ve tam tur süresi (sn)
+	 */
+	private static final double KUS_MESAFE = 11.3;
+	private static final float KUS_EGIM = 62f, KUS_TUR_SN = 90f;
 	/** Tekerlek: mesafe çarpanı sınırları; en uzaktayken bir daha uzaklaşınca harita açılır */
 	private static final double YAKIN_EN = 0.55, UZAK_EN = 1.8;
 	/** Harita: oyuncunun en az kaç blok üstünden */
@@ -158,7 +161,7 @@ public final class EscKamera {
 				acilisYaw = gozYaw;
 				acilisPitch = gozPitch;
 				acilisNano = simdi;
-				aci = gozYaw + 180f;
+				aci = gozYaw; // kuş bakışı önden başlar
 				olcek = 1.0;
 				// Kuş bakışı sadece üstü açık yerde; mağarada, evde, Nether'de F5
 				kus = "kus".equals(stil()) && haritaUygun();
@@ -171,6 +174,8 @@ public final class EscKamera {
 		float hedef = acik ? 1f : 0f;
 		float hiz = acik ? 1f / ACILIS_SN : 1f / KAPANIS_SN;
 		ilerleme = ilerleme < hedef ? Math.min(hedef, ilerleme + dt * hiz) : Math.max(hedef, ilerleme - dt * hiz);
+		// Karakter pozu (el sallama, oturma, dans): kamera çıkarken başlar, dönerken biter
+		Poz.tik(dt, mc.player == null ? 0f : yumusak(ilerleme));
 		if (ilerleme <= 0f || mc.player == null) {
 			ilerleme = 0f;
 			basHazir = false;
@@ -187,8 +192,10 @@ public final class EscKamera {
 		LocalPlayer o = mc.player;
 		double boy = o.getBbHeight();
 		Vec3 ayak = o.getPosition(kismi);
-		Vec3 merkez = ayak.add(0, boy * 0.55, 0);
-		Vec3 gozNoktasi = ayak.add(0, o.getEyeHeight(), 0);
+		// Oturunca karakter alçalır: kamera da ona göre aşağı bakar
+		double poz = Poz.kameraAlcalma();
+		Vec3 merkez = ayak.add(0, boy * 0.55 + poz, 0);
+		Vec3 gozNoktasi = ayak.add(0, o.getEyeHeight() + poz, 0);
 		float t = (simdi - acilisNano) / 1.0e9f;
 
 		// Fare basılı tutulup sürükleniyorsa (her kare imlecin ne kadar kaydığına bakılır)
@@ -208,7 +215,7 @@ public final class EscKamera {
 		Vec3 eksen, istenen;
 		if (kus) {
 			// Kuş bakışı: arkadan ~10 blok yukarıda; kuş gibi çok yavaş etrafında döner, hafifçe süzülür
-			float hedefAci = acik ? acilisYaw + 180f + elAci + oto * 360f / KUS_TUR_SN : aci;
+			float hedefAci = acik ? acilisYaw + elAci + oto * 360f / KUS_TUR_SN : aci;
 			float takip = surukle == 1 ? 14f : 3.2f;
 			aci += Mth.wrapDegrees(hedefAci - aci) * (1f - (float) Math.exp(-dt * takip));
 			double r = KUS_MESAFE * yakinlik;
@@ -293,7 +300,7 @@ public final class EscKamera {
 		float govde = Mth.rotLerp(kismi, o.yBodyRotO, o.yBodyRot);
 		float gercekYaw = Mth.wrapDegrees(Mth.rotLerp(kismi, o.yHeadRotO, o.yHeadRot) - govde);
 		float gercekPitch = Mth.lerp(kismi, o.xRotO, o.getXRot());
-		Vec3 bas = o.getPosition(kismi).add(0, o.getEyeHeight(), 0);
+		Vec3 bas = o.getPosition(kismi).add(0, o.getEyeHeight() + Poz.kameraAlcalma(), 0);
 		Vec3 hedef;
 		if (foto == 1) {
 			hedef = kam;
@@ -554,7 +561,7 @@ public final class EscKamera {
 
 	// ---- Uyarı ve ipucu ----
 
-	private static void uyar(String s) {
+	static void uyar(String s) {
 		uyari = s;
 		uyariAn = System.currentTimeMillis();
 	}

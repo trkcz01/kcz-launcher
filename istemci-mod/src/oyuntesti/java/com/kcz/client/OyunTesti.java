@@ -37,6 +37,44 @@ public final class OyunTesti {
 			adim(8.5, "esc-kapat", () -> Uyum.ekranAc(null));
 			adim(10, "sonra", () -> foto(mc));
 		}
+		if (senaryo.contains("eschover")) {
+			// Esc paneli: açılışta satırların sırayla gelişi, üstüne gelme animasyonu (yarıda ve bitince)
+			adim(4.15, "giris-yarida", () -> foto(mc));
+			adim(5.5, "ust-kcz", () -> dugmeUstune(mc, 1));
+			adim(5.62, "ust-kcz-yarida", () -> foto(mc));
+			adim(6.2, "ust-kcz-tam", () -> foto(mc));
+			adim(6.4, "ust-don", () -> dugmeUstune(mc, 0));
+			adim(6.62, "ust-don-isik", () -> foto(mc));
+			adim(6.9, "ust-basarim", () -> dugmeUstune(mc, 6));
+			adim(7.1, "ust-basarim-tam", () -> foto(mc));
+			adim(7.2, "ust-kes", () -> dugmeUstune(mc, -1));
+			adim(7.7, "ust-kes-tam", () -> foto(mc));
+		}
+		if (senaryo.contains("poz")) {
+			// Karakter pozları: selam (iki an), otur, dans (üç an), fotoğraf modunda dans, kapatınca normal
+			adim(3, "poz-esc-ac", () -> Uyum.ekranAc(new PauseScreen(true)));
+			// Kamera öne dönsün ve yaklaşsın (yüz ve kollar net görünsün)
+			adim(3.6, "poz-one-don", () -> {
+				// F5 arkadan bakar: 180° döndür (kuş bakışı zaten önden)
+				if ("f5".equals(EscKamera.stil())) EscKamera.surukleIs(720, 30);
+				for (int i = 0; i < 4; i++) EscKamera.tekerlekIs(1);
+			});
+			adim(4.6, "poz-normal", () -> foto(mc));
+			adim(4.7, "poz-selam", () -> Poz.sec("selam"));
+			adim(5.6, "poz-selam-1", () -> foto(mc));
+			adim(5.75, "poz-selam-2", () -> foto(mc));
+			adim(6.0, "poz-otur", () -> Poz.sec("otur"));
+			adim(7.0, "poz-otur-foto", () -> foto(mc));
+			adim(7.2, "poz-dans", () -> Poz.sec("dans"));
+			adim(8.1, "poz-dans-1", () -> foto(mc));
+			adim(8.35, "poz-dans-2", () -> foto(mc));
+			adim(8.6, "poz-dans-3", () -> foto(mc));
+			adim(12.6, "poz-dans-disko", () -> foto(mc));
+			adim(12.9, "poz-dans-disko-2", () -> foto(mc));
+			adim(13.2, "poz-kapat", () -> Poz.sec("dans"));
+			adim(14.0, "poz-kapali", () -> foto(mc));
+			adim(14.2, "poz-esc-kapat", () -> Uyum.ekranAc(null));
+		}
 		if (senaryo.equals("hud")) {
 			adim(3, "hud-ac", () -> Uyum.ekranAc(new HudDuzenleEkrani(null)));
 			adim(4, "hud-1sn", () -> foto(mc));
@@ -67,6 +105,53 @@ public final class OyunTesti {
 			adim(16, "menu-kapat", () -> Uyum.ekranAc(null));
 		}
 		double son = 17;
+		if (senaryo.contains("ses")) {
+			// Ses: baş üstü simgeler (mankenler, isme göre simge), ses ayarları ekranı (bas-konuş / sesle aç),
+			// KCZ Menü'de yeni satırlar. Launcher yok: sahte durum dosyası yazılır.
+			adim(2.5, "ses-hazirla", () -> {
+				Ses.testSimge = true;
+				Ayar.get().yakinSes = true;
+				sesDurumu();
+				var s = mc.getSingleplayerServer();
+				if (s == null || mc.player == null) return;
+				double yaw = Math.toRadians(mc.player.getYRot());
+				double fx = -Math.sin(yaw), fz = Math.cos(yaw), yx = Math.cos(yaw), yz = Math.sin(yaw);
+				String[] adlar = { "Kapali", "Konusuyor", "Sustur", "Kilit" };
+				for (int i = 0; i < adlar.length; i++) {
+					double yan = (i - 1.5) * 1.7;
+					String k = String.format(java.util.Locale.ROOT, "summon minecraft:mannequin %.2f %.2f %.2f {CustomName:\"%s\",CustomNameVisible:1b}",
+							mc.player.getX() + fx * 5 + yx * yan, mc.player.getY(), mc.player.getZ() + fz * 5 + yz * yan, adlar[i]);
+					s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), k));
+				}
+			});
+			adim(4.6, "ses-simgeler", () -> foto(mc));
+			adim(4.8, "ses-ekran-ac", () -> {
+				sesDurumu();
+				Uyum.ekranAc(new SesEkrani(null));
+			});
+			adim(6.3, "ses-ekran-bas", () -> foto(mc));
+			adim(6.4, "ses-mod-ses", () -> {
+				Ayar.get().sesMod = "ses";
+				sesDurumu();
+			});
+			adim(7.4, "ses-ekran-sesle", () -> foto(mc));
+			adim(7.5, "ses-ekran-kapat", () -> {
+				Ayar.get().sesMod = "bas";
+				Uyum.ekranAc(null);
+			});
+			adim(8.0, "ses-menu-eklenti", () -> {
+				sekme(6);
+				Uyum.ekranAc(KczEkrani.sekmeyle(null, false));
+			});
+			adim(9.2, "ses-menu-eklenti-foto", () -> foto(mc));
+			adim(9.4, "ses-menu-ekran", () -> {
+				sekme(0);
+				Uyum.ekranAc(KczEkrani.sekmeyle(null, false));
+			});
+			adim(10.6, "ses-menu-ekran-foto", () -> foto(mc));
+			adim(10.8, "ses-kapat", () -> Uyum.ekranAc(null));
+			son = 12;
+		}
 		if (senaryo.contains("vitrin")) {
 			// Karakter vitrini: imleç takibi, sürükleme, tekerlekle harita, haritada kaydırma, fotoğraf düğmesi
 			adim(3, "vitrin-ac", () -> Uyum.ekranAc(new PauseScreen(true)));
@@ -91,7 +176,26 @@ public final class OyunTesti {
 			son = 15.5;
 		}
 		adim(son, "bitir", mc::stop);
+		// Senaryolar birleşebilir: adımlar zamana göre (aynı zamandakiler eklendiği sırayla)
+		ADIMLAR.sort(java.util.Comparator.comparingDouble(Adim::sn));
 		ClientTickEvents.END_CLIENT_TICK.register(OyunTesti::tik);
+	}
+
+	/** İmleci Esc panelindeki düğmelerden birinin ortasına koy (yukarıdan sıra; -1 = en alttaki) */
+	private static void dugmeUstune(Minecraft mc, int sira) {
+		var ekran = Uyum.ekran();
+		if (ekran == null) return;
+		List<net.minecraft.client.gui.components.AbstractWidget> l = new ArrayList<>();
+		for (var w : Uyum.ekranParcalari(ekran)) {
+			if (w instanceof net.minecraft.client.gui.components.AbstractButton && w.visible && w.getWidth() > 60) l.add(w);
+		}
+		l.sort(java.util.Comparator.comparingInt(net.minecraft.client.gui.components.AbstractWidget::getY));
+		if (l.isEmpty()) return;
+		var w = l.get(sira < 0 ? l.size() - 1 : Math.min(sira, l.size() - 1));
+		var p = mc.getWindow();
+		double gx = w.getX() + w.getWidth() / 2.0, gy = w.getY() + w.getHeight() / 2.0;
+		imlec(mc, gx / p.getGuiScaledWidth(), gy / p.getGuiScaledHeight());
+		KczClient.LOG.info("KCZ TEST: imlec dugme {} ({}, {})", sira, (int) gx, (int) gy);
 	}
 
 	/** İmleci pencerenin bu oranına koy (gerçek fare oynatılmaz; sadece oyunun bildiği konum) */
@@ -105,6 +209,29 @@ public final class OyunTesti {
 			}
 		} catch (ReflectiveOperationException e) {
 			KczClient.LOG.error("KCZ TEST: imleç konamadı", e);
+		}
+	}
+
+	/** KCZ Menü'nün açılacağı sekme (alan özel: yansımayla) */
+	private static void sekme(int s) {
+		try {
+			var f = KczEkrani.class.getDeclaredField("sekme");
+			f.setAccessible(true);
+			f.setInt(null, s);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	/** Launcher yerine sahte ses durumu: odadasın, mikrofon seviyesi, cihazlar, Ayse konuşuyor */
+	private static void sesDurumu() {
+		try {
+			var d = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kcz-ses-durum.json");
+			java.nio.file.Files.writeString(d, "{\"bagli\":2,\"konusanlar\":[\"Ayse\"],\"hata\":null,\"oda\":true,\"odada\":[],\"mik\":0.62,"
+					+ "\"acik\":true,\"mikVar\":true,\"aktarma\":true,\"girisler\":[{\"id\":\"a\",\"ad\":\"Mikrofon (Realtek(R) Audio)\"}],"
+					+ "\"cikislar\":[{\"id\":\"b\",\"ad\":\"Hoparlör (Realtek(R) Audio)\"}]}", java.nio.charset.StandardCharsets.UTF_8);
+		} catch (Exception e) {
+			KczClient.LOG.error("KCZ TEST: ses durumu yazılamadı", e);
 		}
 	}
 

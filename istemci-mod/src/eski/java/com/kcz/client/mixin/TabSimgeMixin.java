@@ -18,7 +18,8 @@ import com.kcz.client.surum.Uyum;
 public class TabSimgeMixin {
 	@ModifyReturnValue(method = "getNameForDisplay", at = @At("RETURN"))
 	private Component kcz$simge(Component ad, @Local(argsOnly = true) PlayerInfo oyuncu) {
-		if (oyuncu == null || !KczOyunculari.kczMi(Uyum.profilAdi(oyuncu.getProfile()))) return ad;
+		// Kapatınca sadece bu oyuncunun ekranında gizlenir (başkalarına bir şey gitmez)
+		if (oyuncu == null || !com.kcz.client.Ayar.get().tabSimge || !KczOyunculari.kczMi(Uyum.profilAdi(oyuncu.getProfile()))) return ad;
 		return Component.empty().append(KczOyunculari.SIMGE).append(" ").append(ad);
 	}
 }

@@ -69,7 +69,7 @@
     sesIce: () => cagir('ses_ice'),
     fotoGonder: (uuid, dosya, not) => cagir('foto_gonder', { uuid: String(uuid), dosya: String(dosya), not: not ? String(not) : null }),
     fotoAl: (id) => cagir('foto_al', { id: Number(id) }),
-    sesDurumYaz: (bagli, konusanlar, hata) => cagir('ses_durum_yaz', { bagli, konusanlar, hata: hata || null }),
+    sesDurumYaz: (bagli, konusanlar, hata, ek) => cagir('ses_durum_yaz', { bagli, konusanlar, hata: hata || null, ek: ek || null }),
     mesajlariAl: (uuid, sonra) => cagir('mesajlari_al', { uuid: String(uuid), sonra: Number(sonra) || 0 }),
     duyurular: () => cagir('duyurular'),
     ekranGoruntuleri: () => cagir('ekran_goruntuleri'),

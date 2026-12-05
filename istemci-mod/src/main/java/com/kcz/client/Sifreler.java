@@ -1,6 +1,7 @@
 package com.kcz.client;
 
 import com.kcz.client.surum.Uyum;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -65,6 +67,11 @@ public final class Sifreler {
 	private static final Set<String> yanlis = new HashSet<>();
 
 	private static String anahtar = null;
+	/**
+	 * Alan adıyla girildiyse sunucunun IP'siyle anahtar (ör. play.oxesnetwork.com → 95.70.222.124): IP ile girerken
+	 * kaydedilen şifre alan adıyla girince de bulunsun. Sadece okurken kullanılır; kaydetme hep yazılan adrese.
+	 */
+	private static String ipAnahtar = null;
 	private static long istendi = 0L;   // sunucu en son ne zaman /login istedi
 	private static long gonderildi = 0L; // en son ne zaman otomatik giriş yapıldı
 	private static int gonderimSayisi = 0;
@@ -76,8 +83,11 @@ public final class Sifreler {
 	private static Boolean hatirla = null;
 
 	public static void baslat() {
-		ClientPlayConnectionEvents.JOIN.register((dinleyici, gonderen, mc) -> girildi(mc));
-		ClientPlayConnectionEvents.DISCONNECT.register((dinleyici, mc) -> anahtar = null);
+		ClientPlayConnectionEvents.JOIN.register((dinleyici, gonderen, mc) -> girildi(mc, dinleyici));
+		ClientPlayConnectionEvents.DISCONNECT.register((dinleyici, mc) -> {
+			anahtar = null;
+			ipAnahtar = null;
+		});
 		ClientSendMessageEvents.COMMAND.register(Sifreler::komutGonderildi);
 		ClientReceiveMessageEvents.GAME.register((mesaj, ustYazi) -> mesajGeldi(mesaj));
 		ScreenEvents.AFTER_INIT.register((mc, ekran, g, y) -> {
@@ -110,7 +120,7 @@ public final class Sifreler {
 		return sunucu + "|" + oyuncu.toLowerCase(Locale.ROOT);
 	}
 
-	private static void girildi(Minecraft mc) {
+	private static void girildi(Minecraft mc, ClientPacketListener dinleyici) {
 		String s = sunucu(mc);
 		String yeni = s == null ? null : anahtarOf(s, oyuncu(mc));
 		// Velocity'de sunucu değiştirmek de "giriş" sayılır: aynı ağdaysa sayaçlar sıfırlanmasın
@@ -120,6 +130,15 @@ public final class Sifreler {
 			gonderildi = 0L;
 		}
 		anahtar = yeni;
+		ipAnahtar = null;
+		if (s == null) return;
+		try {
+			if (dinleyici.getConnection().getRemoteAddress() instanceof InetSocketAddress a && a.getAddress() != null) {
+				String ip = adresSade(a.getAddress().getHostAddress() + ":" + a.getPort());
+				if (!ip.isEmpty() && !ip.equals(s)) ipAnahtar = anahtarOf(ip, oyuncu(mc));
+			}
+		} catch (Exception ignored) {
+		}
 	}
 
 	/* ---------------- Her tick ---------------- */
@@ -127,17 +146,23 @@ public final class Sifreler {
 	public static void tick(Minecraft mc) {
 		if (++sayac % 10 != 0) return;
 		if (anahtar == null || mc.player == null) return;
-		// Launcher'a bu sunucunun şifresini sor (bir kere)
-		if (Ayar.get().sifreHatirla && Arkadaslar.launcherAcik() && !bilinen.containsKey(anahtar) && soruldu.add(anahtar)) {
-			String[] p = anahtar.split("\\|", 2);
-			JsonObject o = new JsonObject();
-			o.addProperty("tur", "sifre_iste");
-			o.addProperty("sunucu", p[0]);
-			o.addProperty("oyuncu", oyuncu(mc));
-			Arkadaslar.istekBirak(mc, o);
+		// Launcher'a bu sunucunun şifresini sor (bir kere; alan adıyla girildiyse IP'sininkini de)
+		if (Ayar.get().sifreHatirla && Arkadaslar.launcherAcik()) {
+			sor(mc, anahtar);
+			if (ipAnahtar != null) sor(mc, ipAnahtar);
 		}
 		cevapOku(mc);
 		dene(mc);
+	}
+
+	private static void sor(Minecraft mc, String k) {
+		if (bilinen.containsKey(k) || !soruldu.add(k)) return;
+		String[] p = k.split("\\|", 2);
+		JsonObject o = new JsonObject();
+		o.addProperty("tur", "sifre_iste");
+		o.addProperty("sunucu", p[0]);
+		o.addProperty("oyuncu", oyuncu(mc));
+		Arkadaslar.istekBirak(mc, o);
 	}
 
 	private static Path dosya(String ad) {
@@ -168,6 +193,7 @@ public final class Sifreler {
 	private static void dene(Minecraft mc) {
 		if (!Ayar.get().sifreHatirla || anahtar == null || yanlis.contains(anahtar)) return;
 		String sifre = bilinen.get(anahtar);
+		if (sifre == null && ipAnahtar != null) sifre = bilinen.get(ipAnahtar);
 		if (sifre == null) return;
 		long simdi = System.currentTimeMillis();
 		if (istendi == 0L || simdi - istendi > 30_000 || simdi - istendi < 400) return;

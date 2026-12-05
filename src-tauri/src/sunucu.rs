@@ -856,7 +856,9 @@ pub fn ses_kopru_baslat() {
                     }
                     #[cfg(not(target_os = "linux"))]
                     {
-                        if aktif && !uyandirildi {
+                        // Ses ayarları ekranı açıkken de (mikrofon seviyesi, cihaz listesi için)
+                        let ekran = v["ekran"].as_bool().unwrap_or(false);
+                        if (aktif || ekran) && !uyandirildi {
                             uyandirildi = true;
                             crate::sessizce_uyandir();
                         }
@@ -980,12 +982,20 @@ pub async fn ses_ice() -> Value {
     sonuc_json(ice_sunuculari().await)
 }
 
-/// Arayüz kimin konuştuğunu buraya yazar, oyun okuyup ekranda gösterir
+/// Arayüz kimin konuştuğunu buraya yazar, oyun okuyup ekranda gösterir.
+/// ek: odadakiler, mikrofon seviyesi, cihazlar (ses ayarları ekranı ve baş üstü simgeler için)
 #[tauri::command]
-pub fn ses_durum_yaz(bagli: u32, konusanlar: Vec<String>, hata: Option<String>) {
+pub fn ses_durum_yaz(bagli: u32, konusanlar: Vec<String>, hata: Option<String>, ek: Option<Value>) {
     let d = oyun_klasoru().join("config").join("kcz-ses-durum.json");
     let gecici = d.with_extension("json.tmp");
-    let v = json!({ "bagli": bagli, "konusanlar": konusanlar, "hata": hata });
+    let mut v = json!({ "bagli": bagli, "konusanlar": konusanlar, "hata": hata });
+    if let Some(Value::Object(e)) = ek {
+        for (k, x) in e {
+            if !matches!(k.as_str(), "bagli" | "konusanlar" | "hata") {
+                v[k] = x;
+            }
+        }
+    }
     if std::fs::write(&gecici, v.to_string()).is_ok() {
         let _ = std::fs::rename(&gecici, &d);
     }

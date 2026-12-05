@@ -71,6 +71,8 @@ public class Ayar {
 	 * 2 = eski stiller yenilere çevrildi (360 → kuş bakışı, önden → F5)
 	 */
 	public int escKameraGocu = 0;
+	/** Esc'de karakterin pozu (sadece kendi ekranında): "yok", "selam" (el sallar), "otur", "dans" */
+	public String escPoz = "yok";
 	/** Esc menüsü solda KCZ paneli olsun (her temada; kapalıysa oyunun kendi menüsü + KCZ düğmeleri) */
 	public boolean escTasarim = true;
 	/** Esc panelinde yeni yazı tipleri (başlık Exo 2, düğmeler Montserrat) */
@@ -133,6 +135,27 @@ public class Ayar {
 	public boolean yakinSes = false;
 	/** Sesli sohbette sadece arkadaşlarla bağlan (IP adresi yabancılara gitmesin) */
 	public boolean sesSadeceArkadas = true;
+	// Ses ayarları ekranı (SesEkrani): launcher kcz-ses.json'dan okuyup sese uygular
+	/** "bas" = bas-konuş, "ses" = sesle açılır (konuşunca kendiliğinden) */
+	public String sesMod = "bas";
+	/** Sesle açılma eşiği (0..1, -60 dB .. 0 dB) */
+	public float sesEsik = 0.45f;
+	/** Mikrofon sesi ve herkesin sesi (0..2 = %0..%200) */
+	public float mikKazanc = 1f;
+	public float genelSes = 1f;
+	public boolean mikKapali = false;
+	/** Kimseyi duymaz (ve konuşamaz), Discord'daki gibi */
+	public boolean sagir = false;
+	/** Kişi başı ses (Minecraft UUID -> 0..2) ve susturulanlar */
+	public java.util.Map<String, Float> kisiSes = new java.util.HashMap<>();
+	public java.util.List<String> kisiSustur = new java.util.ArrayList<>();
+	/** Mikrofon / hoparlör ("" = Windows'un varsayılanı) */
+	public String girisCihaz = "";
+	public String cikisCihaz = "";
+	/** Oyuncuların başının üstünde ses simgesi (kapalı, konuşuyor, susturdun) */
+	public boolean sesSimge = true;
+	/** Tab listesinde KÇZ kullananların önündeki K simgesi (kapatınca sadece sende gizlenir) */
+	public boolean tabSimge = true;
 	/** Arkadaş oyuna girince bildir */
 	public boolean arkadasBildirim = true;
 	/** Sunucu şifresi (/login) hatırlansın ve aynı sunucuda otomatik girilsin (Sifreler) */
@@ -233,6 +256,20 @@ public class Ayar {
 						a.escKameraGocu = 2;
 					}
 					if (!"f5".equals(a.escKamera) && !"kapali".equals(a.escKamera)) a.escKamera = "kus";
+					if (!java.util.List.of("selam", "otur", "dans").contains(a.escPoz)) a.escPoz = "yok";
+					if (!"ses".equals(a.sesMod)) a.sesMod = "bas";
+					a.sesEsik = sinir(a.sesEsik, 0.05f, 0.95f, 0.45f);
+					a.mikKazanc = sinir(a.mikKazanc, 0f, 2f, 1f);
+					a.genelSes = sinir(a.genelSes, 0f, 2f, 1f);
+					if (a.kisiSes == null) a.kisiSes = new java.util.HashMap<>();
+					a.kisiSes = new java.util.HashMap<>(a.kisiSes);
+					a.kisiSes.entrySet().removeIf(e -> e.getKey() == null || e.getValue() == null || !Float.isFinite(e.getValue()));
+					a.kisiSes.replaceAll((k, v) -> Math.max(0f, Math.min(2f, v)));
+					if (a.kisiSustur == null) a.kisiSustur = new java.util.ArrayList<>();
+					a.kisiSustur = new java.util.ArrayList<>(a.kisiSustur);
+					a.kisiSustur.removeIf(java.util.Objects::isNull);
+					if (a.girisCihaz == null) a.girisCihaz = "";
+					if (a.cikisCihaz == null) a.cikisCihaz = "";
 					if (!"kucult".equals(a.oyunAcilinca) && !"kapat".equals(a.oyunAcilinca)) a.oyunAcilinca = "acik";
 					if (a.cark == null) a.cark = varsayilanCark();
 					a.cark = new java.util.ArrayList<>(a.cark);
@@ -250,6 +287,10 @@ public class Ayar {
 		} catch (Exception e) {
 			KczClient.LOG.warn("KCZ ayarları okunamadı: {}", e.toString());
 		}
+	}
+
+	private static float sinir(float v, float en, float cok, float yedek) {
+		return Float.isFinite(v) ? Math.max(en, Math.min(cok, v)) : yedek;
 	}
 
 	public static void kaydet() {

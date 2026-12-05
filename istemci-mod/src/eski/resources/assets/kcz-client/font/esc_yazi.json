@@ -1,0 +1,12 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "kcz-client:montserrat-600.ttf",
+      "size": 9.5,
+      "oversample": 4,
+      "shift": [0, 1]
+    },
+    { "type": "reference", "id": "minecraft:default" }
+  ]
+}

@@ -64,7 +64,7 @@
   "Pil tasarrufu": "Batareyaya qənaət",
   "Düşük sistem": "Zəif sistem",
   "Kenar yumuşatma ve keskinlik. Ayrıntısı oyunda KCZ Menü'de": "Kənar hamarlama və kəskinlik. Təfərrüatı oyunda KCZ Menyuda",
-  "Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Bas-konuş: B": "Yaxındakı KCZ oyunçuları ilə danış, serverə quraşdırma lazım deyil. Bas-danış: B",
+  "Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Oyunda V: ses ayarları (tuş, mikrofon, kişi başı ses)": "Yaxındakı KCZ oyunçuları ilə danış, serverə quraşdırma lazım deyil. Oyunda V: səs ayarları (düymə, mikrofon, hər kəsin səsi)",
   "Oyun kaydı": "Oyun jurnalı",
   "Yok (Vanilla)": "Yoxdur (Vanilla)",
   "Oyuna ayrılan bellek. Çoğu bilgisayara 4 GB yeter.": "Oyuna ayrılan yaddaş. Əksər kompüterlərə 4 GB bəs edir.",

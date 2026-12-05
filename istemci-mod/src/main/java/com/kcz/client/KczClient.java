@@ -33,6 +33,9 @@ public class KczClient implements ClientModInitializer {
 	// Komut çarkı (basılı tut); F2'den hemen sonra, fotoğraf kartı ekrandayken: son fotoğrafı arkadaşa gönder
 	public static final KeyMapping FOTO = Uyum.tus("key.kcz-client.foto", InputConstants.KEY_G);
 	public static final KeyMapping KONUS = Uyum.tus("key.kcz-client.konus", InputConstants.KEY_B);
+	/** Ses ayarları ekranı: V (Simple Voice Chat kuruluysa onun V'siyle çakışmasın diye J) */
+	public static final KeyMapping SES_MENU = Uyum.tus("key.kcz-client.sesMenu",
+			net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("voicechat") ? InputConstants.KEY_J : InputConstants.KEY_V);
 	/** Klip: launcher son 15/30/60 sn'yi video olarak kaydeder (Ayarlar > Oyun > Klip kaydı açıksa) */
 	public static final KeyMapping KLIP = Uyum.tus("key.kcz-client.klip", InputConstants.KEY_F8);
 	private static long sonKlip = 0L;
@@ -60,6 +63,7 @@ public class KczClient implements ClientModInitializer {
 		Uyum.tusKaydet(MENU);
 		Uyum.tusKaydet(ZOOM);
 		Uyum.tusKaydet(KONUS);
+		Uyum.tusKaydet(SES_MENU);
 		Uyum.tusKaydet(FOTO);
 		Uyum.tusKaydet(KLIP);
 		Sifreler.baslat();
@@ -126,6 +130,9 @@ public class KczClient implements ClientModInitializer {
 			}
 			while (KLIP.consumeClick()) {
 				klipKaydet(mc);
+			}
+			while (SES_MENU.consumeClick()) {
+				if (Uyum.ekran() == null) Uyum.ekranAc(new SesEkrani(null));
 			}
 			boolean simdi = Ayar.get().zoom && mc.player != null && Uyum.ekran() == null && ZOOM.isDown();
 			if (!simdi) {

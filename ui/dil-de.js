@@ -68,7 +68,7 @@
   "Pil tasarrufu": "Akku sparen",
   "Düşük sistem": "Low-End-Modus",
   "Kenar yumuşatma ve keskinlik. Ayrıntısı oyunda KCZ Menü'de": "Kantenglättung und Schärfe. Details im KCZ-Menü im Spiel",
-  "Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Bas-konuş: B": "Sprich mit KCZ-Spielern in deiner Nähe, keine Server-Installation nötig. Push-to-Talk: B",
+  "Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Oyunda V: ses ayarları (tuş, mikrofon, kişi başı ses)": "Sprich mit KCZ-Spielern in deiner Nähe, keine Server-Installation nötig. Im Spiel V: Spracheinstellungen (Taste, Mikrofon, Lautstärke pro Spieler)",
   "Oyun kaydı": "Spiel-Log",
   "Yok (Vanilla)": "Keiner (Vanilla)",
   "Oyuna ayrılan bellek. Çoğu bilgisayara 4 GB yeter.": "Dem Spiel zugewiesener Speicher. Für die meisten PCs reichen 4 GB.",

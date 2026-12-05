@@ -1,0 +1,12 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "kcz-client:exo2-800.ttf",
+      "size": 16,
+      "oversample": 4,
+      "shift": [0, -3]
+    },
+    { "type": "reference", "id": "minecraft:default" }
+  ]
+}

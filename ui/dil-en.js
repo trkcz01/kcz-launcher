@@ -68,7 +68,7 @@
   "Pil tasarrufu": "Battery saver",
   "Düşük sistem": "Low-end mode",
   "Kenar yumuşatma ve keskinlik. Ayrıntısı oyunda KCZ Menü'de": "Anti-aliasing and sharpening. Details in the in-game KCZ Menu",
-  "Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Bas-konuş: B": "Talk to nearby KCZ players, no server setup needed. Push-to-talk: B",
+  "Yakındaki KCZ oyuncularıyla konuş, sunucuya kurulum gerekmez. Oyunda V: ses ayarları (tuş, mikrofon, kişi başı ses)": "Talk to nearby KCZ players, no server setup needed. In game V: voice settings (key, mic, per-player volume)",
   "Oyun kaydı": "Game log",
   "Yok (Vanilla)": "None (Vanilla)",
   "Oyuna ayrılan bellek. Çoğu bilgisayara 4 GB yeter.": "Memory allocated to the game. 4 GB is enough for most PCs.",
