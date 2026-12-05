@@ -43,6 +43,8 @@ public class KczEkrani extends KczEkranTabani {
 	private static final float[] BASLANGIC = { 1.5f, 2f, 3f, 4f, 6f, 8f };
 	private static final String[] AKILLI_FPS = { "kapali", "hz", "pil" };
 	private static final String[] AKILLI_FPS_AD = { Dil.t("Kapalı"), Dil.t("Ekran Hz"), Dil.t("Pil") };
+	private static final String[] ESC_UZAKLIK = { "yakin", "orta", "uzak" };
+	private static final String[] ESC_UZAKLIK_AD = { Dil.t("Yakın"), Dil.t("Orta"), Dil.t("Uzak") };
 	private static final String[] OYUN_ACILINCA = { "acik", "kucult", "kapat" };
 	private static final String[] OYUN_ACILINCA_AD = { Dil.t("Açık kalsın"), Dil.t("Küçülsün"), Dil.t("Kapansın") };
 	private static final float[] EN_FAZLA = { 4f, 8f, 16f, 32f, 64f, 128f };
@@ -99,10 +101,12 @@ public class KczEkrani extends KczEkranTabani {
 			}
 			case ESC_SEKMESI -> {
 				// Esc kamerası: en fazla biri açık; ikisi de kapalıysa normal Esc menüsü
-				satirlar.add(anahtar(Dil.t("360° dönen kamera"), Dil.t("Karakterin etrafında yavaşça döner"),
+				satirlar.add(anahtar(Dil.t("360° dönen kamera"), Dil.t("Etrafında yavaş döner"),
 						() -> "360".equals(EscKamera.stil()), () -> a.escKamera = "360".equals(EscKamera.stil()) ? "kapali" : "360"));
 				satirlar.add(anahtar(Dil.t("Önden kamera"), Dil.t("Önden, sağa sola salınır"),
 						() -> "salinan".equals(EscKamera.stil()), () -> a.escKamera = "salinan".equals(EscKamera.stil()) ? "kapali" : "salinan"));
+				satirlar.add(new Satir(Dil.t("Kamera uzaklığı"), null, null, () -> ad(ESC_UZAKLIK, ESC_UZAKLIK_AD, a.escUzaklik),
+						() -> a.escUzaklik = secimAdim(ESC_UZAKLIK, a.escUzaklik), null));
 				satirlar.add(anahtar(Dil.t("KCZ Esc paneli"), Dil.t("Kapalıysa oyunun kendi menüsü"), () -> a.escTasarim, () -> a.escTasarim = !a.escTasarim));
 				satirlar.add(anahtar(Dil.t("Yeni yazı tipi"), Dil.t("Exo 2 ve Montserrat"), () -> a.yaziTipi, () -> a.yaziTipi = !a.yaziTipi));
 			}
@@ -358,6 +362,13 @@ public class KczEkrani extends KczEkranTabani {
 
 
 	/** Küçük (yarı boy) yazı */
+	/** Yazı genişliğe sığmazsa sonunu "..." ile kısaltır */
+	private String sigdir(String m, int maks) {
+		if (this.font.width(m) <= maks) return m;
+		while (m.length() > 1 && this.font.width(m + "...") > maks) m = m.substring(0, m.length() - 1);
+		return m.stripTrailing() + "...";
+	}
+
 	private void kucukYazi(Ciz g, String m, float x, float y, int renk) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
@@ -617,7 +628,8 @@ public class KczEkrani extends KczEkranTabani {
 				boolean ikiSatir = s.aciklama() != null && h >= 28;
 				int ty = ikiSatir ? y + 6 : y + (h - 8) / 2;
 				g.text(this.font, s.ad(), x + 9, ty, acik ? yazi : 0xFFD1D5DB, false);
-				if (ikiSatir) kucukYazi(g, s.aciklama(), x + 9, y + 18, soluk);
+				// Açıklama anahtarın altına taşmasın (küçük yazı 0.75 ölçekli)
+				if (ikiSatir) kucukYazi(g, sigdir(s.aciklama(), (int) ((genis - 9 - 20 - 9 - 3) / 0.75f)), x + 9, y + 18, soluk);
 				float hedef = acik ? 1 : 0;
 				float m = anim.getOrDefault(s.ad(), hedef);
 				m += (hedef - m) * Math.min(1, dt * 16);

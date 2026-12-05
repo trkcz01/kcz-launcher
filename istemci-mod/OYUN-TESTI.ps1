@@ -17,6 +17,8 @@ if (Test-Path $op) { $eski = Get-Content $op -Encoding UTF8 | Where-Object { $_ 
 [IO.File]::WriteAllLines((Join-Path (Get-Location) $op), [string[]]$sat)
 $kayit = Join-Path $env:APPDATA ("K" + [char]0xC7 + "Z Launcher\oyun-verileri\minecraft\config\kcz-client.json")
 $kj = Get-Content $kayit -Raw -Encoding UTF8 | ConvertFrom-Json
+# Ayar degistirmek icin: $env:KCZ_TEST_AYAR = 'escUzaklik=uzak;escKamera=salinan'
+if ($env:KCZ_TEST_AYAR) { foreach ($p in $env:KCZ_TEST_AYAR.Split(';')) { $a, $v = $p.Split('=', 2); $kj | Add-Member -NotePropertyName $a -NotePropertyValue $v -Force } }
 [IO.File]::WriteAllText((Join-Path (Get-Location) "run\$mc\config\kcz-client.json"), ($kj | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
 $ek = @()
 if ($dunya) { $ek += "-Pdunya=$dunya" }

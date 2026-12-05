@@ -47,13 +47,65 @@ public final class OyunTesti {
 			adim(12.5, "hud", () -> foto(mc));
 			adim(13, "hud-kapat", () -> Uyum.ekranAc(null));
 		}
-		if (senaryo.contains("menu")) {
+		if (senaryo.contains("escmenu")) {
+			// KCZ Menü'yü Esc sekmesinde aç (sekme alanı özel: yansımayla)
+			adim(14, "escmenu-ac", () -> {
+				try {
+					var f = KczEkrani.class.getDeclaredField("sekme");
+					f.setAccessible(true);
+					f.setInt(null, 2);
+				} catch (ReflectiveOperationException e) {
+					throw new RuntimeException(e);
+				}
+				Uyum.ekranAc(KczEkrani.sekmeyle(null, false));
+			});
+			adim(15.5, "escmenu", () -> foto(mc));
+			adim(16, "escmenu-kapat", () -> Uyum.ekranAc(null));
+		} else if (senaryo.contains("menu")) {
 			adim(14, "menu-ac", () -> Uyum.ekranAc(KczEkrani.sekmeyle(null, false)));
 			adim(15.5, "menu", () -> foto(mc));
 			adim(16, "menu-kapat", () -> Uyum.ekranAc(null));
 		}
-		adim(17, "bitir", mc::stop);
+		double son = 17;
+		if (senaryo.contains("vitrin")) {
+			// Karakter vitrini: imleç takibi, sürükleme, tekerlekle harita, haritada kaydırma, fotoğraf düğmesi
+			adim(3, "vitrin-ac", () -> Uyum.ekranAc(new PauseScreen(true)));
+			adim(4.6, "vitrin-acildi", () -> foto(mc));
+			adim(4.7, "foto-onden", EscKamera::fotoCek);
+			adim(5.0, "imlec-sag-ust", () -> imlec(mc, 0.88, 0.12));
+			adim(5.8, "imlec", () -> foto(mc));
+			adim(6.0, "surukle", () -> EscKamera.surukleIs(420, 160));
+			adim(7.2, "surukle-sonra", () -> foto(mc));
+			adim(7.4, "uzaklas", () -> {
+				for (int i = 0; i < 9; i++) EscKamera.tekerlekIs(-1);
+				KczClient.LOG.info("KCZ TEST: harita uygun={} gorunur={}", EscKamera.haritaUygun(), EscKamera.haritaGorunur());
+			});
+			adim(9.2, "harita", () -> foto(mc));
+			adim(9.4, "harita-kaydir", () -> EscKamera.surukleIs(-300, 120));
+			adim(10.6, "harita-kaydirildi", () -> foto(mc));
+			adim(10.8, "harita-kapat", () -> KczClient.LOG.info("KCZ TEST: sag tik tutuldu={}", EscKamera.fareTusu(1, 1)));
+			adim(12.4, "vitrine-dondu", () -> foto(mc));
+			adim(12.6, "foto-dugmesi", EscKamera::fotoCek);
+			adim(13.4, "foto-sonra", () -> foto(mc));
+			adim(14.0, "vitrin-kapat", () -> Uyum.ekranAc(null));
+			son = 15.5;
+		}
+		adim(son, "bitir", mc::stop);
 		ClientTickEvents.END_CLIENT_TICK.register(OyunTesti::tik);
+	}
+
+	/** İmleci pencerenin bu oranına koy (gerçek fare oynatılmaz; sadece oyunun bildiği konum) */
+	private static void imlec(Minecraft mc, double ox, double oy) {
+		try {
+			var w = mc.getWindow();
+			for (String ad : new String[] { "xpos", "ypos" }) {
+				var f = net.minecraft.client.MouseHandler.class.getDeclaredField(ad);
+				f.setAccessible(true);
+				f.setDouble(mc.mouseHandler, ad.equals("xpos") ? w.getScreenWidth() * ox : w.getScreenHeight() * oy);
+			}
+		} catch (ReflectiveOperationException e) {
+			KczClient.LOG.error("KCZ TEST: imleç konamadı", e);
+		}
 	}
 
 	private static void adim(double sn, String ad, Runnable is) {

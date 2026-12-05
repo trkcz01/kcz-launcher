@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 
 import com.kcz.client.CarkEkrani;
+import com.kcz.client.EscKamera;
 import com.kcz.client.KczClient;
 
 /** Zoom yaparken: tekerlek yakınlaştırır/uzaklaştırır (eşya çubuğu kaymaz), fare hassasiyeti zooma göre azalır. */
@@ -41,6 +42,20 @@ public class MouseHandlerMixin {
 		if (CarkEkrani.acikMi() && CarkEkrani.tikla(tus, eylem)) {
 			ci.cancel();
 		}
+	}
+
+	/** Esc kamerası: boş yeri sürükle = çevir (haritada kaydır), sağ tık = haritadan karaktere dön */
+	@Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
+	private void kcz$escFare(long pencere, int tus, int eylem, int degistirici, CallbackInfo ci) {
+		if (pencere != Minecraft.getInstance().getWindow().getWindow()) return;
+		if (EscKamera.fareTusu(tus, eylem)) ci.cancel();
+	}
+
+	/** Esc kamerası: tekerlek = yakın / uzak / harita */
+	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+	private void kcz$escTekerlek(long pencere, double yatay, double dikey, CallbackInfo ci) {
+		if (pencere != Minecraft.getInstance().getWindow().getWindow()) return;
+		if (EscKamera.tekerlek(dikey)) ci.cancel();
 	}
 
 	/** Oyunda (ekran kapalıyken) tekerlek: çark açıkken hiçbir şey, zoomdayken yakınlaştırma */

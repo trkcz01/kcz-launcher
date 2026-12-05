@@ -14,6 +14,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Shadow;
 
 import com.kcz.client.CarkEkrani;
+import com.kcz.client.EscKamera;
 
 import com.kcz.client.KczClient;
 
@@ -42,6 +43,18 @@ public class MouseHandlerMixin {
 		if (CarkEkrani.acikMi() && CarkEkrani.tikla(bilgi.button(), eylem)) {
 			ci.cancel();
 		}
+	}
+
+	/** Esc kamerası: boş yeri sürükle = çevir (haritada kaydır), sağ tık = haritadan karaktere dön */
+	@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
+	private void kcz$escFare(long pencere, MouseButtonInfo bilgi, int eylem, CallbackInfo ci) {
+		if (EscKamera.fareTusu(bilgi.button(), eylem)) ci.cancel();
+	}
+
+	/** Esc kamerası: tekerlek = yakın / uzak / harita */
+	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+	private void kcz$escTekerlek(long pencere, double yatay, double dikey, CallbackInfo ci) {
+		if (EscKamera.tekerlek(dikey)) ci.cancel();
 	}
 
 	@Inject(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"), cancellable = true)

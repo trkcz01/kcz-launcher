@@ -45,13 +45,15 @@ final class EscTema {
 		return Ayar.get().yaziTipi ? Uyum.yaziTipi(c.copy(), f) : c;
 	}
 
-	private enum Tur { DON, KCZ, ARKADAS, LAUNCHER, AYAR, BASARIM, ISTATISTIK, DUNYA, EKSTRA, CIP, HESAP, KES }
+	private enum Tur { DON, KCZ, ARKADAS, LAUNCHER, AYAR, BASARIM, ISTATISTIK, DUNYA, EKSTRA, CIP, HESAP, KES, FOTO, HARITA }
 
 	private static final class Satir {
 		final AbstractWidget w;
 		final Tur tur;
 		String yazi;
 		String[] ikon;
+		/** Kurulurken görünür müydü (sığmayan simge düğmeleri gizli kalır) */
+		boolean gorunur = true;
 
 		Satir(AbstractWidget w, Tur tur, String yazi, String[] ikon) {
 			this.w = w;
@@ -99,6 +101,24 @@ final class EscTema {
 	private static final String[] I_KES = { "oooo...", "o..o...", "o..o.o.", "o..oooo", "o..o.o.", "o..o...", "oooo..." };
 	/** Pencere: launcher'ı aç */
 	private static final String[] I_LAUNCHER = { "ooooooo", "ooooooo", "o.....o", "o.....o", "o.....o", "o.....o", "ooooooo" };
+	/** Fotoğraf makinesi */
+	private static final String[] I_FOTO = { "..ooo..", "ooooooo", "oo...oo", "o..o..o", "oo...oo", "ooooooo", "......." };
+	/** Harita: konum iğnesi */
+	private static final String[] I_HARITA = { "..ooo..", ".o...o.", ".o.o.o.", ".o...o.", "..o.o..", "...o...", "......." };
+	/** Pusula oku (kuzey) */
+	private static final String[] I_KUZEY = { "...o...", "..ooo..", ".ooooo.", "ooooooo", "...o...", "...o...", "...o..." };
+
+	/** İmleç Esc panelinin ya da görünen bir düğmenin üstünde mi (GUI pikseli): değilse fareyle kamera çevrilir */
+	static boolean fareUstunde(PauseScreen ekran, double gx, double gy) {
+		for (AbstractWidget w : Uyum.ekranParcalari(ekran)) {
+			if (w instanceof Cizici c) {
+				if (gx >= c.px && gx < c.px + c.pw && gy >= c.py && gy < c.py + c.ph) return true;
+			} else if (w.visible && w.isMouseOver(gx, gy)) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	private static String anahtar(Component c) {
 		return c != null && c.getContents() instanceof TranslatableContents t ? t.getKey() : null;
@@ -166,6 +186,15 @@ final class EscTema {
 		ws.add(ark.w);
 		ws.add(launcher.w);
 		ws.add(hesap.w);
+		// Esc kamerası açıksa: Fotoğraf (panel gizlenir, karakter objektife bakar) ve Harita (tepeden)
+		boolean kamera = !"kapali".equals(EscKamera.stil());
+		Satir foto = null, harita = null;
+		if (kamera) {
+			foto = new Satir(Button.builder(Component.empty(), b -> EscKamera.fotoCek()).build(), Tur.FOTO, Dil.t("Fotoğraf"), I_FOTO);
+			harita = new Satir(Button.builder(Component.empty(), b -> EscKamera.haritaDugmesi()).build(), Tur.HARITA, Dil.t("Harita"), I_HARITA);
+			ws.add(foto.w);
+			ws.add(harita.w);
+		}
 
 		// Sıra: Oyuna dön | KCZ Menü, Arkadaşlar, Launcher, Ayarlar, Başarımlar+İstatistik, dünya, ekstra | hesap + simgeler | çıkış
 		List<Satir> liste = new ArrayList<>();
@@ -180,7 +209,7 @@ final class EscTema {
 		String t = Ayar.get().tema.ad;
 		boolean sinema = "sinema".equals(t);
 		int pad = 11, bas = sinema ? 50 : 40, buyuk = 24, ara = 3, satirH = 19;
-		int satirSayisi = liste.size() + (ciftSatir ? 1 : 0);
+		int satirSayisi = liste.size() + (ciftSatir ? 1 : 0) + (kamera ? 1 : 0);
 		// Sığmazsa sırayla küçült: satırlar, "Oyuna dön", aralıklar, başlık (sinema şeritleri de hesaba katılır)
 		int serit = sinema ? Math.max(12, yuk / 16) : 0;
 		int alan = yuk - 10 - 2 * serit;
@@ -212,6 +241,12 @@ final class EscTema {
 			}
 			y += satirH + ara;
 		}
+		if (kamera) {
+			int yarim = (w - ara) / 2;
+			yerlestir(foto.w, x, y, yarim, satirH);
+			yerlestir(harita.w, x + yarim + ara, y, w - yarim - ara, satirH);
+			y += satirH + ara;
+		}
 		y += 7 - ara;
 		// Alt sıra: hesap (kalan genişlik) + simge düğmeleri
 		int cipW = satirH + 2;
@@ -234,12 +269,17 @@ final class EscTema {
 		hepsi.addAll(liste);
 		if (basarim != null) hepsi.add(basarim);
 		if (istat != null) hepsi.add(istat);
+		if (kamera) {
+			hepsi.add(foto);
+			hepsi.add(harita);
+		}
 		hepsi.add(hesap);
 		hepsi.addAll(cipler);
 		if (kes != null) hepsi.add(kes);
 		for (Satir s : hepsi) {
 			if (s.w instanceof AbstractButton b && s.tur != Tur.CIP) b.setMessage(Component.empty());
 			s.w.setAlpha(0f);
+			s.gorunur = s.w.visible;
 		}
 		ws.add(new Cizici(gen, yuk, px, py, pw, ph, pad, bas, t, hepsi));
 		return true;
@@ -285,27 +325,37 @@ final class EscTema {
 
 		@Override
 		protected void ciz(Ciz g, int mx, int my, float dt) {
+			// Fotoğraf çekilirken hiçbir şey çizilmez (sadece dünya ve karakter)
+			if (EscKamera.fotoGizli()) {
+				EscKamera.fotoKaresi();
+				return;
+			}
 			Minecraft mc = Minecraft.getInstance();
 			Font font = mc.font;
 			long simdi = System.currentTimeMillis();
 			float gir = Math.min(1f, (simdi - acilis) / 240f);
 			gir = 1 - (1 - gir) * (1 - gir) * (1 - gir);
-			int kay = (int) ((1 - gir) * -16);
+			// Haritada panel sola kayıp kaybolur, karartma ve sinema şeritleri de söner
+			float hg = EscKamera.haritaGorunur();
+			int kay = (int) ((1 - gir) * -16) - (int) ((px + pw + 40) * hg);
 			int gen = this.getWidth(), yuk = this.getHeight();
 			boolean sinema = "sinema".equals(tema), gece = "gece".equals(tema);
+			boolean haritaUygun = EscKamera.haritaUygun();
+			// Haritadayken panelin (görünmez) düğmeleri tıklanmasın, ipucu balonu çıkmasın
+			for (Satir r : satirlar) r.w.visible = r.gorunur && hg < 0.5f;
 
 			// Sol kenardan sağa doğru kararma (panelin arkası okunaklı olsun, sağdaki karakter net kalsın)
 			int kararmaW = Math.min(gen, px + pw + 130);
-			for (int i = 0; i < kararmaW; i += 2) {
+			for (int i = 0; i < kararmaW && hg < 0.99f; i += 2) {
 				float t = i / (float) kararmaW;
 				float a = t < 0.45f ? 1f : 1f - (t - 0.45f) / 0.55f;
-				g.fill(i, 0, i + 2, yuk, alfa(s.karart, (s.karart >>> 24) / 255f * a * a * gir));
+				g.fill(i, 0, i + 2, yuk, alfa(s.karart, (s.karart >>> 24) / 255f * a * a * gir * (1 - hg)));
 			}
-			if (sinema) {
+			if (sinema && hg < 0.99f) {
 				// Sinema şeritleri
 				int bant = Math.max(12, yuk / 16);
-				g.fill(0, 0, gen, bant, 0xF0000000);
-				g.fill(0, yuk - bant, gen, yuk, 0xF0000000);
+				g.fill(0, 0, gen, bant, alfa(0xFF000000, 0.94f * (1 - hg)));
+				g.fill(0, yuk - bant, gen, yuk, alfa(0xFF000000, 0.94f * (1 - hg)));
 			}
 
 			g.pose().pushMatrix();
@@ -358,7 +408,7 @@ final class EscTema {
 			// Satırlar
 			for (Satir r : satirlar) {
 				AbstractWidget w = r.w;
-				if (!w.visible) continue;
+				if (!r.gorunur) continue;
 				int x = w.getX(), y = w.getY(), ww = w.getWidth(), h = w.getHeight();
 				boolean ust = w.active && w.isHoveredOrFocused();
 				int yaziRenk = w.active ? s.yazi : alfa(s.soluk, 0.5f);
@@ -404,10 +454,13 @@ final class EscTema {
 							}
 						}
 						int ikonRenk = ust ? (sinema ? s.v1 : s.v2) : s.soluk;
-						ikon(g, r.ikon, x + 7 + kx, y + (h - 7) / 2, w.active ? ikonRenk : alfa(s.soluk, 0.45f));
+						// Harita: gökyüzü kapalıysa soluk (tıklanınca nedenini söyler)
+						boolean soluk = !w.active || (r.tur == Tur.HARITA && !haritaUygun);
+						ikon(g, r.ikon, x + 7 + kx, y + (h - 7) / 2, soluk ? alfa(s.soluk, 0.45f) : ikonRenk);
 						int sag = 0;
 						if (r.tur == Tur.ARKADAS) sag = rozet(g, font, x + ww - 4, y, h);
-						g.text(font, yz(kirp(font, r.yazi, ww - 26 - sag, YAZI), YAZI), x + 20 + kx, ty, ust ? 0xFFFFFFFF : yaziRenk, false);
+						int renk = soluk ? alfa(s.soluk, 0.5f) : ust ? 0xFFFFFFFF : yaziRenk;
+						g.text(font, yz(kirp(font, r.yazi, ww - 26 - sag, YAZI), YAZI), x + 20 + kx, ty, renk, false);
 					}
 				}
 			}
@@ -419,8 +472,82 @@ final class EscTema {
 					+ java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), INCE);
 			int dw = font.width(durum);
 			int dy = sinema ? yuk - Math.max(12, yuk / 16) / 2 - 4 : yuk - 14;
-			if (!sinema) kutu(g, gen - dw - 16, dy - 4, dw + 10, 15, alfa(s.cip, 0.75f));
+			if (!sinema || hg > 0.5f) kutu(g, gen - dw - 16, dy - 4, dw + 10, 15, alfa(s.cip, 0.75f));
 			g.text(font, durum, gen - dw - 11, dy, sinema ? 0xFFD9BBA6 : s.soluk, false);
+
+			if (hg > 0.02f) haritaUstu(g, font, gen, yuk, hg);
+
+			// Altta, karakterin hizasında kısa yazı: fotoğraf kaydedildi > uyarı > "Sürükle: çevir..." ipucu
+			int cx = hg > 0.5f ? gen / 2 : (int) (gen * 0.71f);
+			String uyari = EscKamera.uyari();
+			if (EscKamera.fotoYeni()) hap(g, font, Dil.t("Fotoğraf kaydedildi"), cx, yuk - 40, 1f, s.v1, s.vurguYazi);
+			else if (uyari != null) hap(g, font, uyari, cx, yuk - 40, 1f, alfa(s.cip, 0.92f), 0xFFFCA5A5);
+			else if (hg < 0.01f && EscKamera.ipucu() > 0.05f) {
+				hap(g, font, Dil.t("Sürükle: çevir · Tekerlek: yakın / uzak / harita"), cx, yuk - 40, EscKamera.ipucu(), alfa(s.cip, 0.85f), s.soluk);
+			}
+			// Fotoğraf parlaması
+			float fl = EscKamera.flas();
+			if (fl > 0.02f) g.fill(0, 0, gen, yuk, alfa(0xFFFFFFFF, 0.75f * fl));
+		}
+
+		/** Haritanın üstü: pusula (kuzey yukarıda), karakterin yeri ve yönü, koordinat ve kısa yardım */
+		private void haritaUstu(Ciz g, Font font, int gen, int yuk, float hg) {
+			float a = Math.min(1f, (hg - 0.6f) / 0.4f);
+			if (a < 0.05f) return;
+			int cx = gen / 2;
+			// Pusula: ok + "K" (kuzey) yan yana
+			Component k = yz(Dil.t("K"), YAZI);
+			int pw2 = 7 + 5 + font.width(k) + 14;
+			kutu(g, cx - pw2 / 2, 6, pw2, 17, alfa(s.cip, 0.85f * a));
+			ikon(g, I_KUZEY, cx - pw2 / 2 + 7, 11, alfa(s.v1, a));
+			g.text(font, k, cx - pw2 / 2 + 7 + 7 + 5, 11, alfa(s.yazi, a), false);
+			// Karakter: bakış yönünü gösteren ok (gölgeli)
+			float[] p = EscKamera.haritaIsareti(gen, yuk);
+			if (p != null) {
+				float nabiz = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0));
+				g.pose().pushMatrix();
+				g.pose().translate(p[0], p[1]);
+				kutu(g, -9, -9, 18, 18, alfa(s.v1, (0.12f + 0.16f * nabiz) * a));
+				g.pose().rotate((float) (Math.PI + Math.toRadians(p[2])));
+				ok(g, 7, alfa(0xFF000000, 0.6f * a), 1);
+				ok(g, 6, alfa(s.v1, a), 0);
+				g.pose().popMatrix();
+			}
+			// Altta: koordinat ve yardım
+			int[] b = EscKamera.haritaBilgi();
+			Component c1 = yz("X " + b[0] + "   Y " + b[1] + "   Z " + b[2] + "   ·   " + b[3] + Dil.t(" blok yukarıdan"), YAZI);
+			Component c2 = yz(Dil.t("Sürükle: kaydır · Tekerlek: yakın / uzak · Sağ tık: geri"), INCE);
+			int w = Math.max(font.width(c1), font.width(c2)) + 20;
+			int by = yuk - 50;
+			kutu(g, cx - w / 2, by, w, 30, alfa(s.cip, 0.88f * a));
+			g.text(font, c1, cx - font.width(c1) / 2, by + 6, alfa(s.yazi, a), false);
+			g.text(font, c2, cx - font.width(c2) / 2, by + 18, alfa(s.soluk, a), false);
+		}
+
+		/** Yukarı bakan ok (merkez 0,0): döndürülmüş pozda çizilir; kalin = gölge için 1 piksel geniş */
+		private static void ok(Ciz g, int boy, int renk, int kalin) {
+			for (int j = 0; j < 2 * boy; j++) {
+				int yarim = j / 2 + kalin;
+				int y = j - boy;
+				if (j > boy * 1.3f) {
+					// Okun altındaki çentik
+					int bosluk = (int) (j - boy * 1.3f);
+					g.fill(-yarim, y, -bosluk, y + 1, renk);
+					g.fill(bosluk + 1, y, yarim + 1, y + 1, renk);
+				} else {
+					g.fill(-yarim, y, yarim + 1, y + 1, renk);
+				}
+			}
+		}
+
+		/** Ortalı küçük kutu yazı (a: saydamlık) */
+		private void hap(Ciz g, Font font, String metin, int cx, int y, float a, int zemin, int yazi) {
+			if (a < 0.05f) return;
+			Component c = yz(metin, INCE);
+			int w = font.width(c) + 16;
+			int x = Math.max(4, Math.min(getWidth() - w - 4, cx - w / 2));
+			kutu(g, x, y, w, 16, alfa(zemin, (zemin >>> 24) / 255f * a));
+			g.text(font, c, x + 8, y + 4, alfa(yazi, a), false);
 		}
 
 		/** Arkadaşlar satırının sağındaki sayı: okunmamış mesaj, davet ya da çevrimiçi arkadaş */

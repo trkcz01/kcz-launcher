@@ -118,6 +118,7 @@ public class KczClient implements ClientModInitializer {
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			EscKamera.tik(mc);
 			while (MENU.consumeClick()) {
 				if (Uyum.ekran() == null) {
 					Uyum.ekranAc(new KczEkrani(null));

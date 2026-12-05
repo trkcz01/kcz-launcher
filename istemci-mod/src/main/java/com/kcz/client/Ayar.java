@@ -68,6 +68,8 @@ public class Ayar {
 	public String escKamera = "360";
 	/** 0.0.106'da kamera hiç çalışmıyordu; o sürümde kapatılmış olan bir kereliğine yeniden açılır */
 	public int escKameraGocu = 0;
+	/** Esc kamerasının karaktere uzaklığı: "yakin" (karakter ekranın ~%60'ı), "orta" (~%42, varsayılan), "uzak" (~%30) */
+	public String escUzaklik = "orta";
 	/** Esc menüsü solda KCZ paneli olsun (her temada; kapalıysa oyunun kendi menüsü + KCZ düğmeleri) */
 	public boolean escTasarim = true;
 	/** Esc panelinde yeni yazı tipleri (başlık Exo 2, düğmeler Montserrat) */
@@ -225,6 +227,7 @@ public class Ayar {
 					if (!"hz".equals(a.akilliFps) && !"pil".equals(a.akilliFps)) a.akilliFps = "kapali";
 					if (a.dil == null || !java.util.List.of("en", "az", "de").contains(a.dil)) a.dil = "tr";
 					if (!"salinan".equals(a.escKamera) && !"kapali".equals(a.escKamera)) a.escKamera = "360";
+					if (!"yakin".equals(a.escUzaklik) && !"uzak".equals(a.escUzaklik)) a.escUzaklik = "orta";
 					if (a.escKameraGocu < 1) {
 						if ("kapali".equals(a.escKamera)) a.escKamera = "360";
 						a.escKameraGocu = 1;
