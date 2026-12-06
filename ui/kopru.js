@@ -87,6 +87,7 @@
     klipOynat: (ad) => cagir('klip_oynat', { ad: String(ad || '') }),
     klipKlasor: (ad) => cagir('klip_klasor', { ad: ad ? String(ad) : null }),
     klipEditordeAc: (ad) => cagir('klip_editorde_ac', { ad: String(ad || '') }),
+    editorKodAc: (kod) => cagir('editor_kod_ac', { kod: String(kod || '') }),
     klipDurumDinle: (f) => dinle('klip-durum', f),
     klipIlerlemeDinle: (f) => dinle('klip-ilerleme', f),
     klipYeniDinle: (f) => dinle('klip-yeni', f),

@@ -1364,6 +1364,7 @@ pub fn run() {
             klip::klip_oynat,
             klip::klip_klasor,
             klip::klip_editorde_ac,
+            klip::editor_kod_ac,
             sifre::sifre_listesi,
             sifre::sifre_sil,
             sifre::sifre_hepsini_sil,

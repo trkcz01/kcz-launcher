@@ -1367,6 +1367,12 @@ body.oyun-acik .ust-duyuru { display: none; }
 .klip-durum-nokta { flex: none; width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .25); }
 .klip-durum-nokta.acik { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: klip-nabiz 1.6s ease-in-out infinite; }
 @keyframes klip-nabiz { 50% { opacity: .45; } }
+.proje-kod { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); }
+.proje-kod-yazi { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12.5px; }
+.proje-kod-yazi small { line-height: 1.4; }
+.proje-kod input { width: 190px; height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .25); color: var(--yazi); font: 14px Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; outline: none; }
+.proje-kod input:focus { border-color: var(--v); }
+.proje-kod input::placeholder { text-transform: none; color: rgba(255, 255, 255, .3); }
 .klip-galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .klip-oge { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, .05); }
 .klip-resim { position: relative; aspect-ratio: 16 / 9; border: 0; padding: 0; background: rgba(0, 0, 0, .35); cursor: pointer; overflow: hidden; }

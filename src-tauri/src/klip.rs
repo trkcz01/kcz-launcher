@@ -938,38 +938,76 @@ pub fn klip_klasor(app: tauri::AppHandle, ad: Option<String>) -> bool {
     app.opener().open_path(klip_klasoru().display().to_string(), None::<&str>).is_ok()
 }
 
+/// KCZ Editör'e istek: editör açıksa editor-ac.json'a `veri` yazılır (editör 1 sn'de bir bakar),
+/// kapalıysa `arg` ile başlatılır.
+fn editore_gonder(veri: Value, arg: std::ffi::OsString) -> Sonuc<bool> {
+    let (exe, acik) = editor_bul().ok_or("KCZ Editör bu bilgisayarda bulunamadı.")?;
+    if acik {
+        let kok = PathBuf::from(std::env::var("LOCALAPPDATA").h()?).join("KCZ");
+        // Windows, öndeki program izin vermezse başka pencerenin öne gelmesini engeller
+        #[cfg(windows)]
+        if let Some(pid) = std::fs::read_to_string(kok.join("editor-son.json"))
+            .ok()
+            .and_then(|m| serde_json::from_str::<Value>(&m).ok())
+            .and_then(|v| v["pid"].as_u64())
+        {
+            unsafe {
+                let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(pid as u32);
+            }
+        }
+        let gecici = kok.join("editor-ac.json.tmp");
+        std::fs::write(&gecici, veri.to_string()).h()?;
+        std::fs::rename(&gecici, kok.join("editor-ac.json")).h()?;
+    } else {
+        let mut k = std::process::Command::new(&exe);
+        k.arg(arg);
+        if let Some(d) = exe.parent() {
+            k.current_dir(d);
+        }
+        k.spawn().map_err(|e| format!("KCZ Editör açılamadı: {e}"))?;
+    }
+    Ok(true)
+}
+
 /// Klibi KCZ Editör'de aç: editör açıksa yeni sekmede, kapalıysa klip ile başlatılır
 #[tauri::command]
 pub fn klip_editorde_ac(ad: String) -> Value {
-    let s = (|| -> Sonuc<bool> {
-        let yol = klip_yolu(&ad)?;
-        let (exe, acik) = editor_bul().ok_or("KCZ Editör bu bilgisayarda bulunamadı.")?;
-        if acik {
-            let kok = PathBuf::from(std::env::var("LOCALAPPDATA").h()?).join("KCZ");
-            // Windows, öndeki program izin vermezse başka pencerenin öne gelmesini engeller
-            #[cfg(windows)]
-            if let Some(pid) = std::fs::read_to_string(kok.join("editor-son.json"))
-                .ok()
-                .and_then(|m| serde_json::from_str::<Value>(&m).ok())
-                .and_then(|v| v["pid"].as_u64())
-            {
-                unsafe {
-                    let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(pid as u32);
-                }
-            }
-            let veri = json!({ "dosyalar": [yol.display().to_string()], "zaman": chrono::Utc::now().timestamp_millis() });
-            let gecici = kok.join("editor-ac.json.tmp");
-            std::fs::write(&gecici, veri.to_string()).h()?;
-            std::fs::rename(&gecici, kok.join("editor-ac.json")).h()?;
-        } else {
-            let mut k = std::process::Command::new(&exe);
-            k.arg(&yol);
-            if let Some(d) = exe.parent() {
-                k.current_dir(d);
-            }
-            k.spawn().map_err(|e| format!("KCZ Editör açılamadı: {e}"))?;
-        }
-        Ok(true)
-    })();
+    let s = klip_yolu(&ad).and_then(|yol| {
+        let veri = json!({ "dosyalar": [yol.display().to_string()], "zaman": chrono::Utc::now().timestamp_millis() });
+        editore_gonder(veri, yol.into_os_string())
+    });
     sonuc_json(s)
+}
+
+/// "KCZ-7F3K-92QD", "7f3k 92qd" gibi yazımları tek biçime getirir; geçersizse None.
+fn proje_kodu(girdi: &str) -> Option<String> {
+    let mut s: String = girdi.chars().filter(|c| c.is_ascii_alphanumeric()).map(|c| c.to_ascii_uppercase()).collect();
+    if s.len() == 11 && s.starts_with("KCZ") {
+        s.drain(..3);
+    }
+    (s.len() == 8).then(|| format!("KCZ-{}-{}", &s[..4], &s[4..]))
+}
+
+/// Arkadaşın gönderdiği proje kodunu KCZ Editör'de açar (editör indirip projeyi açar)
+#[tauri::command]
+pub fn editor_kod_ac(kod: String) -> Value {
+    let s = proje_kodu(&kod).ok_or_else(|| "Kod KCZ-XXXX-XXXX biçiminde olmalı.".to_string()).and_then(|k| {
+        let veri = json!({ "kod": k, "zaman": chrono::Utc::now().timestamp_millis() });
+        editore_gonder(veri, format!("--kod={k}").into())
+    });
+    sonuc_json(s)
+}
+
+#[cfg(test)]
+mod proje_kodu_testi {
+    use super::proje_kodu;
+
+    #[test]
+    fn yazimlar() {
+        assert_eq!(proje_kodu("kcz 7f3k 92qd").as_deref(), Some("KCZ-7F3K-92QD"));
+        assert_eq!(proje_kodu("7F3K92QD").as_deref(), Some("KCZ-7F3K-92QD"));
+        assert_eq!(proje_kodu(" KCZ-7F3K-92QD ").as_deref(), Some("KCZ-7F3K-92QD"));
+        assert_eq!(proje_kodu("KCZ-7F3K"), None);
+        assert_eq!(proje_kodu(""), None);
+    }
 }

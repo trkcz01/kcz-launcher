@@ -4623,6 +4623,32 @@ async function klipEditordeAc(ad, dugme) {
   bildirim(r.hata, true);
 }
 
+/* ---------- Proje kodu: arkadaşın KCZ Editör'den "Gönder" ile verdiği kod ---------- */
+// Kodu KCZ Editör'e iletir; editör projeyi indirip açar (indirme ve giriş editörde).
+function projeKoduDuzelt(s) {
+  let k = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (k.length === 11 && k.startsWith('KCZ')) k = k.slice(3);
+  return k.length === 8 ? `KCZ-${k.slice(0, 4)}-${k.slice(4)}` : '';
+}
+async function projeKoduAc() {
+  const girdi = $('projeKodGirdi');
+  const kod = projeKoduDuzelt(girdi.value);
+  if (!kod) { bildirim('Kod KCZ-XXXX-XXXX biçiminde olmalı.', true); girdi.focus(); return; }
+  const b = $('projeKodBtn');
+  b.disabled = true;
+  const r = await api.editorKodAc(kod);
+  setTimeout(() => { b.disabled = false; }, 1500);
+  if (r.ok) { girdi.value = ''; bildirim('Proje KCZ Editör\'de açılıyor…'); return; }
+  if (/bulunamadı/.test(r.hata || '') && /Editör/.test(r.hata || '')) {
+    bildirim('KCZ Editör bu bilgisayarda yok. İndirme sayfası açılıyor.', true);
+    api.disAc('https://trkcz01.github.io/kcz-editor/');
+    return;
+  }
+  bildirim(r.hata, true);
+}
+$('projeKodBtn').addEventListener('click', projeKoduAc);
+$('projeKodGirdi').addEventListener('keydown', (e) => { if (e.key === 'Enter') projeKoduAc(); });
+
 /* ---------- Klip kaydı ayarları ve durumu ---------- */
 function klipDurumMetni(d) {
   if (!d) return '';
