@@ -15,31 +15,94 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::io::{AsyncBufReadExt, BufReader};
 
+/// Hazırlık sürüyor mu (oyun başlatma ya da sürüm yükleme: aynı anda tek hazırlık)
 static MESGUL: AtomicBool = AtomicBool::new(false);
 
+/// İlk oyunun açılış bilgisi: "+ Bir oyun daha aç" aynı profil, sürüm ve modlarla açar
+#[derive(Clone)]
+pub struct Sablon {
+    pub ayarlar: Ayarlar,
+    pub hedef_sunucu: Option<String>,
+    pub mod_sunucusu: Option<String>,
+    pub modsuz: bool,
+}
+
+/// Açık oyunlar. Hepsi aynı oyun klasöründe (ilk oyunun profili); güç planı ve mod paketi oturumu
+/// son oyun kapanınca biter.
+struct AcikOyunlar {
+    adet: usize,
+    sablon: Sablon,
+    dizin: PathBuf,
+    paket: Option<String>,
+    guc: bool,
+    /// Açık oyunların hesapları (kimlik, ad). Aynı hesap ikinci kez açılınca sunucuya kendiliğinden
+    /// bağlanılmaz; arayüz "oyunda" diye gösterir.
+    hesaplar: Vec<(String, String)>,
+}
+
+static ACIK: std::sync::LazyLock<std::sync::Mutex<Option<AcikOyunlar>>> = std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+
+/// Oyun açık ya da bir hazırlık sürüyor (mod güncelleme, onarım gibi işler beklemeli)
 pub fn mesgul_mu() -> bool {
-    MESGUL.load(Ordering::SeqCst)
+    MESGUL.load(Ordering::SeqCst) || acik_oyun_sayisi() > 0
+}
+
+pub fn acik_oyun_sayisi() -> usize {
+    ACIK.lock().unwrap().as_ref().map_or(0, |a| a.adet)
+}
+
+/// Açık oyunların hesap adları (aynı hesap iki kez açıksa iki kez)
+pub fn acik_hesaplar() -> Vec<String> {
+    ACIK.lock().unwrap().as_ref().map_or(vec![], |a| a.hesaplar.iter().map(|(_, ad)| ad.clone()).collect())
+}
+
+/// "+ Bir oyun daha aç": açık oyunun açılış bilgisi (oyun yoksa None). İkinci oyuna daha az bellek
+/// (yarısı; en az 4 GB, ilkinden fazla değil). Aynı hesap zaten açıksa sunucuya kendiliğinden bağlanmaz
+/// (sunucu "başka yerden girildi" diye ilkini atardı).
+pub fn ek_oyun_sablonu(hesap_uuid: &str) -> Option<Sablon> {
+    let g = ACIK.lock().unwrap();
+    let a = g.as_ref()?;
+    let mut s = a.sablon.clone();
+    if a.hesaplar.iter().any(|(h, _)| h == hesap_uuid) {
+        s.hedef_sunucu = None;
+    }
+    s.ayarlar.ram = (s.ayarlar.ram / 2).max(4).min(s.ayarlar.ram);
+    Some(s)
 }
 
 /// Meşgul işaretini işlem bitince (hata olsa bile) kaldıran yardımcı
-struct MesgulKilidi(bool);
+struct MesgulKilidi;
 impl MesgulKilidi {
+    /// Sürüm yükleme gibi işler: hazırlık yokken ve oyun kapalıyken
     fn al() -> Sonuc<Self> {
         if MESGUL.swap(true, Ordering::SeqCst) {
             return Err("Şu an başka bir işlem sürüyor.".into());
         }
-        Ok(MesgulKilidi(true))
+        let k = MesgulKilidi;
+        if acik_oyun_sayisi() > 0 {
+            return Err("Oyun açıkken yapılamaz.".into());
+        }
+        Ok(k)
     }
-    /// Oyun açıldı: işaret oyun kapanınca kaldırılacak
-    fn birak_sonra(mut self) {
-        self.0 = false;
+    /// Oyun başlatma: normal açılış oyun yokken, ikinci oyun (ek) bir oyun açıkken
+    fn oyun_icin(ek: bool) -> Sonuc<Self> {
+        if MESGUL.swap(true, Ordering::SeqCst) {
+            return Err("Şu an başka bir işlem sürüyor.".into());
+        }
+        let k = MesgulKilidi;
+        let n = acik_oyun_sayisi();
+        if ek && n == 0 {
+            return Err("Açık oyun kalmadı; Oyna ile aç.".into());
+        }
+        if !ek && n > 0 {
+            return Err("Oyun zaten açık. Bir tane daha açmak için \"+ Bir oyun daha aç\".".into());
+        }
+        Ok(k)
     }
 }
 impl Drop for MesgulKilidi {
     fn drop(&mut self) {
-        if self.0 {
-            MESGUL.store(false, Ordering::SeqCst);
-        }
+        MESGUL.store(false, Ordering::SeqCst);
     }
 }
 
@@ -184,6 +247,9 @@ pub struct Acilis {
     pub yetki: Oturum,
     /// "Onar > Modsuz dene": hiçbir mod olmadan (KCZ Client ve performans modları dahil) saf vanilla açılır
     pub modsuz: bool,
+    /// "+ Bir oyun daha aç": açık oyunun klasörü ve modlarıyla ikinci oyun. Ortak dosyalara (modlar,
+    /// KCZ ayarları, güç planı, yedek) dokunmaz; sesli sohbet ve ölçüm ilk oyunda kalır.
+    pub ek: bool,
 }
 
 /* ---------- Açılış süresi ölçümü ----------
@@ -277,14 +343,25 @@ impl Drop for PaketDizini {
 }
 
 pub async fn baslat(a: Acilis) -> Sonuc<()> {
-    let kilit = MesgulKilidi::al()?;
+    let kilit = MesgulKilidi::oyun_icin(a.ek)?;
     let mut kr = Kronometre::yeni();
     let id = a.ayarlar.mc_surum.clone();
     // Sürümler, kütüphaneler, sesler: ortak. Oyunun klasörü (gameDir): mod paketindeyse paketin kendisi.
+    // İkinci oyun: açık oyunun klasörü (mod paketi oturumu dahil, yeniden hazırlanmaz)
     let kok = kurulum_klasoru();
     let kutuphane_kok = kok.join("libraries");
-    let paket_dizini = PaketDizini::kur(&a);
-    let oyun_dizini = oyun_klasoru();
+    let acik_dizin = if a.ek { ACIK.lock().unwrap().as_ref().map(|x| (x.dizin.clone(), x.paket.clone())) } else { None };
+    if a.ek && acik_dizin.is_none() {
+        return Err("Açık oyun kalmadı; Oyna ile aç.".into());
+    }
+    let paket_dizini = if a.ek { None } else { Some(PaketDizini::kur(&a)) };
+    let oyun_dizini = match &acik_dizin {
+        Some((d, _)) => d.clone(),
+        None => oyun_klasoru(),
+    };
+    if a.ek {
+        log(format!("Bir oyun daha açılıyor: {} ({} GB bellek)", a.yetki.ad, a.ayarlar.ram));
+    }
 
     let (vanilla, java) = surum_ve_java(&id).await?;
     kr.adim("Sürüm ve Java");
@@ -305,8 +382,9 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     };
     kr.adim("Mod yükleyici");
 
-    // Modları onar ve oyunun mods klasörüne yerleştir
-    if ek.is_some() && kullanici_modlari {
+    // Modları onar ve oyunun mods klasörüne yerleştir (ikinci oyunda modlar zaten yerinde: ilk oyun
+    // kullanırken mods klasörüne dokunulmaz)
+    if ek.is_some() && kullanici_modlari && !a.ek {
         match modlar::onar(&id, &tur, a.mod_sunucusu.as_deref()).await {
             Ok(k) if !k.is_empty() => log(format!("Eksik olduğu için kuruldu: {}", k.join(", "))),
             Err(h) => log(format!("Mod onarımı yapılamadı: {h}")),
@@ -316,22 +394,25 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     kr.adim("Mod kontrolü");
     let etkin = if ek.is_some() { tur.as_str() } else { "vanilla" };
     let mut ek_klasorler: Vec<PathBuf> = vec![];
-    if ek.is_some() {
+    if ek.is_some() && !a.ek {
         ek_klasorler.extend(istemci::klasorler_hazirla(&id, &tur, &a.ayarlar).await);
         if hafif {
             ek_klasorler.push(performans::modlari_hazirla(&id, &tur, false).await);
         }
     }
     kr.adim("KCZ ve eklentiler");
-    istemci::ayar_yaz(&a.ayarlar);
-    istemci::bulaniklik_ayarla(&a.ayarlar);
+    // İkinci oyun KCZ ayarlarını yazmaz: ilk oyunda oyunun içinden yapılan değişiklikler ezilmesin
+    if !a.ek {
+        istemci::ayar_yaz(&a.ayarlar);
+        istemci::bulaniklik_ayarla(&a.ayarlar);
+    }
     // İsimle hesap: Dolap'ta seçilen (ya da aynı isimli oyuncunun) skini KCZ Client oyunda giydirir
-    crate::skin::oyun_icin_yaz(&a.yetki.ad, a.yetki.erisim.is_empty()).await;
-    if a.ayarlar.dunya_yedek {
+    crate::skin::oyun_icin_yaz(&oyun_dizini, &a.yetki.ad, a.yetki.erisim.is_empty()).await;
+    if a.ayarlar.dunya_yedek && !a.ek {
         yedek::gerekirse(format!("{id}|{etkin}"), id.clone()).await;
     }
     kr.adim("Ayarlar ve yedek");
-    let n = modlar::esitle(etkin, &id, a.mod_sunucusu.as_deref(), kullanici_modlari, &ek_klasorler);
+    let n = if a.ek { 0 } else { modlar::esitle(etkin, &id, a.mod_sunucusu.as_deref(), kullanici_modlari, &ek_klasorler) };
     if n > 0 {
         log(format!("{n} mod etkin."));
     }
@@ -458,6 +539,10 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     }
     jvm.push("-Dminecraft.launcher.brand=kcz-launcher".into());
     jvm.push(format!("-Dminecraft.launcher.version={}", env!("CARGO_PKG_VERSION")));
+    // KCZ Client: ikinci oyunda sesli sohbet ve ölçüm kapalı (ortak dosyalara iki oyun birden yazmasın)
+    if a.ek {
+        jvm.push("-Dkcz.ekOyun=true".into());
+    }
     // Hızlı açılış: Java sınıf paylaşım arşivi (CDS). İlk açılışta oyun kapanırken oluşur, sonraki açılışlarda
     // sınıflar hazır yüklenir; sınıf yolu değişirse (sürüm/kütüphane) Java arşivi kendisi yeniler.
     // Sadece Java 19+: eski Java'lar bu seçeneği tanımaz ve hiç açılmaz.
@@ -471,7 +556,8 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     // CDS arşivi sadece G1 ve normal nesne başlıklarıyla. ZGC ya da compact headers açıkken (eski G1 ile oluşmuş)
     // arşiv Java'yı açılışta ~2 dakika uğraştırıyor (ölçüldü: Fabric'in ilk satırı 0,8 sn → 130 sn).
     // Bu bayraklarla CDS'siz açılış zaten 0,8 sn.
-    let cds_uygun = !jvm.iter().any(|x| x == "-XX:+UseZGC" || x == "-XX:+UseCompactObjectHeaders");
+    // İkinci oyun arşive dokunmaz: ilk oyun açıkken iki Java aynı arşivi yeniden yazmaya kalkmasın
+    let cds_uygun = !a.ek && !jvm.iter().any(|x| x == "-XX:+UseZGC" || x == "-XX:+UseCompactObjectHeaders");
     if java_ana >= 19 && cds_uygun {
         let cds = ana_klasor().join("cds");
         if std::fs::create_dir_all(&cds).is_ok() {
@@ -545,12 +631,15 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         let j = java.clone();
         let _ = tokio::task::spawn_blocking(move || performans::ekran_karti_tercihi(&j)).await;
     }
-    let guc = a.ayarlar.guc_plani;
+    // Güç planı ilk oyunla açılır, son oyun kapanınca geri alınır
+    let guc = a.ayarlar.guc_plani && !a.ek;
     if guc {
         let _ = tokio::task::spawn_blocking(performans::guc_plani_ac).await;
     }
 
-    crate::isit::listeyi_yaz(&sinif_yolu, &java, &oyun_dizini.join("mods"));
+    if !a.ek {
+        crate::isit::listeyi_yaz(&sinif_yolu, &java, &oyun_dizini.join("mods"));
+    }
 
     let mut komut = tokio::process::Command::new(&java);
     if a.ayarlar.ekran_karti {
@@ -581,15 +670,50 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     }
     if let Some(pid) = surec.id() {
         crate::cekirdek::oyuna_uygula(pid, a.ayarlar.guclu_cekirdek);
-        // Klip kaydı sadece oyunun sesini alsın
-        crate::klip::OYUN_PID.store(pid, Ordering::SeqCst);
+        // Klip kaydı sadece (ilk) oyunun sesini alsın
+        if !a.ek {
+            crate::klip::OYUN_PID.store(pid, Ordering::SeqCst);
+        }
     }
     let baslangic = std::time::Instant::now();
 
     let stdout = surec.stdout.take();
     let stderr = surec.stderr.take();
-    kilit.birak_sonra();
-    let paket_pid = paket_dizini.birak();
+    // Açık oyunlara ekle (hazırlık işareti kalkmadan: arada "oyun yok" görünmesin)
+    {
+        let paket_pid = match (paket_dizini, &acik_dizin) {
+            (Some(p), _) => p.birak(),
+            (None, Some((_, p))) => p.clone(),
+            _ => None,
+        };
+        let mut g = ACIK.lock().unwrap();
+        match g.as_mut() {
+            Some(x) => {
+                x.adet += 1;
+                x.hesaplar.push((a.yetki.uuid.clone(), a.yetki.ad.clone()));
+            }
+            None => {
+                *g = Some(AcikOyunlar {
+                    adet: 1,
+                    sablon: Sablon {
+                        ayarlar: a.ayarlar.clone(),
+                        hedef_sunucu: a.hedef_sunucu.clone(),
+                        mod_sunucusu: a.mod_sunucusu.clone(),
+                        modsuz: a.modsuz,
+                    },
+                    dizin: oyun_dizini.clone(),
+                    paket: paket_pid,
+                    guc,
+                    hesaplar: vec![(a.yetki.uuid.clone(), a.yetki.ad.clone())],
+                })
+            }
+        }
+    }
+    drop(kilit);
+    let ek_oyun = a.ek;
+    let hesap_uuid = a.yetki.uuid.clone();
+    let hesap_ad = a.yetki.ad.clone();
+    let acik_veri = json!({ "tur": "acik", "surum": id, "ek": ek_oyun, "hesap": hesap_ad });
     kr.adim("Java başlatma");
     let olcum = std::sync::Arc::new(std::sync::Mutex::new(AcilisOlcumu {
         bas: kr.bas,
@@ -609,7 +733,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         let jvm_hata = std::sync::Arc::new(AtomicBool::new(false));
         let oku = |akis: Option<Box<dyn tokio::io::AsyncRead + Unpin + Send>>,
                    acildi: std::sync::Arc<AtomicBool>,
-                   sid: String,
+                   acik_veri: Value,
                    olcum: std::sync::Arc<std::sync::Mutex<AcilisOlcumu>>,
                    jvm_hata: std::sync::Arc<AtomicBool>| async move {
             let Some(akis) = akis else { return };
@@ -647,7 +771,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
                         }
                         log(s);
                         if !acildi.swap(true, Ordering::SeqCst) {
-                            crate::oyun_durumu(json!({ "tur": "acik", "surum": sid }));
+                            crate::oyun_durumu(acik_veri.clone());
                         }
                     }
                 }
@@ -656,14 +780,14 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         let o1 = oku(
             stdout.map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>),
             acildi.clone(),
-            surum_id.clone(),
+            acik_veri.clone(),
             olcum.clone(),
             jvm_hata.clone(),
         );
         let o2 = oku(
             stderr.map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>),
             acildi.clone(),
-            surum_id.clone(),
+            acik_veri.clone(),
             olcum.clone(),
             jvm_hata.clone(),
         );
@@ -671,20 +795,41 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         // Menüye varmadan kapandıysa (çökme) ölçüm yine yazılsın
         olcumu_yaz(&mut olcum.lock().unwrap());
         let kod = kod.ok().and_then(|k| k.code()).unwrap_or(-1);
-        MESGUL.store(false, Ordering::SeqCst);
-        if guc {
+        // Açık oyunlardan çıkar; son oyunsa güç planı ve mod paketi oturumu biter
+        let (kalan, son) = {
+            let mut g = ACIK.lock().unwrap();
+            let kalan = match g.as_mut() {
+                Some(x) => {
+                    x.adet = x.adet.saturating_sub(1);
+                    if let Some(i) = x.hesaplar.iter().position(|(h, _)| h == &hesap_uuid) {
+                        x.hesaplar.remove(i);
+                    }
+                    x.adet
+                }
+                None => 0,
+            };
+            (kalan, if kalan == 0 { g.take() } else { None })
+        };
+        if son.as_ref().is_some_and(|s| s.guc) {
             let _ = tokio::task::spawn_blocking(performans::guc_plani_geri).await;
         }
-        log(format!("Oyun kapandı (kod {kod})."));
+        if ek_oyun || kalan > 0 {
+            log(format!("Oyun kapandı (kod {kod}, {hesap_ad}); açık oyun: {kalan}."));
+        } else {
+            log(format!("Oyun kapandı (kod {kod})."));
+        }
         // Yeni Java ayarlarıyla hiç açılamadıysa: kapat ve arayüze "tekrar dene" de
         let geri_al = yeni_kullanildi && kod != 0 && baslangic.elapsed().as_secs() < 30 && jvm_hata.load(Ordering::SeqCst);
         if geri_al {
             crate::ayarlar::kaydet(&json!({ "javaYeni": false }));
             log("Java hızlandırmaları bu bilgisayarda çalışmadı, kapatıldı.");
         }
-        crate::oyun_durumu(json!({ "tur": "kapandi", "surum": surum_id, "kod": kod, "javaGeriAlindi": geri_al }));
-        // Mod paketi: KCZ ayarlarını ortak klasöre geri al, oyun klasörü normale dönsün
-        if let Some(pid) = paket_pid {
+        crate::oyun_durumu(json!({
+            "tur": "kapandi", "surum": surum_id, "kod": kod, "javaGeriAlindi": geri_al,
+            "ek": ek_oyun, "hesap": hesap_ad, "kalan": kalan
+        }));
+        // Mod paketi (son oyun kapanınca): KCZ ayarlarını ortak klasöre geri al, oyun klasörü normale dönsün
+        if let Some(pid) = son.and_then(|s| s.paket) {
             crate::modpaket::oturum_bitti(&pid);
             paket_oturumu_bitti();
         }

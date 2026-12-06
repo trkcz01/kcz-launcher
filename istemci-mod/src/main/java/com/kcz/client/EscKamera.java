@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,10 +18,9 @@ import net.minecraft.world.phys.Vec3;
  * "kus" (varsayılan) kuş bakışı: önden 10 blok yukarı çıkar, karakteri yukarıdan izler, kuş gibi çok yavaş etrafında
  * döner (çevre de görünür); üstü kapalı yerde (mağara, ev, Nether) kendiliğinden F5'e düşer.
  * "f5": baktığın yönden arkana, 5 blok (F5 gibi, karakter ortada). "kapali" = normal Esc.
- * Fareyle: boş yeri sürükle = çevir, tekerlek = yakın/uzak; en uzaktan bir daha uzaklaşınca harita (tepeden,
- * kuzey yukarıda). Karakterin kafası imleci takip eder, fotoğrafta objektife bakar.
- * Sadece kamera ve çizim değişir: oyuncunun gerçek bakışı ve konumu değişmez, sunucu hiçbir şey görmez.
- * Duvara girmez. Harita sadece gökyüzü açıkken; sunucuda alçak ve kısa menzilli.
+ * Fareyle: boş yeri sürükle = çevir, tekerlek = yakın/uzak. Karakterin kafası imleci takip eder, fotoğrafta
+ * objektife bakar. Sadece kamera ve çizim değişir: oyuncunun gerçek bakışı ve konumu değişmez, sunucu hiçbir
+ * şey görmez. Duvara girmez.
  * Kamera her karede EscKameraMixin'den (Camera.alignWithEntity / setup sonu) hesaplanır.
  */
 public final class EscKamera {
@@ -49,7 +47,7 @@ public final class EscKamera {
 	/** Karakterin ekranda ne kadar sağa alınacağı (-1..1 ekran ortasına göre; panelin sağ kenarı kadar) */
 	private static float kaymaOran = 0.42f;
 
-	private static final float ACILIS_SN = 1.0f, KAPANIS_SN = 0.5f, HARITA_SN = 1.1f;
+	private static final float ACILIS_SN = 1.0f, KAPANIS_SN = 0.5f;
 	/** F5: arkadan kaç blok */
 	private static final double F5_MESAFE = 5.0;
 	/**
@@ -58,13 +56,11 @@ public final class EscKamera {
 	 */
 	private static final double KUS_MESAFE = 11.3;
 	private static final float KUS_EGIM = 62f, KUS_TUR_SN = 90f;
-	/** Tekerlek: mesafe çarpanı sınırları; en uzaktayken bir daha uzaklaşınca harita açılır */
+	/** Tekerlek: mesafe çarpanı sınırları */
 	private static final double YAKIN_EN = 0.55, UZAK_EN = 1.8;
-	/** Harita: oyuncunun en az kaç blok üstünden */
-	private static final double HARITA_EN_ALCAK = 10;
 
 	// Elle kontrol
-	/** 0 yok, 1 kamerayı çeviriyor, 2 haritayı kaydırıyor */
+	/** 0 yok, 1 kamerayı çeviriyor */
 	private static int surukle = 0;
 	private static double sonFareX, sonFareY;
 	/** Son elle dokunma (0 = hiç): otomatik hareket 3 sn durur, sonra yavaşça devam eder */
@@ -74,14 +70,7 @@ public final class EscKamera {
 	/** Otomatik hareketin saati (elle dokunulunca durur) */
 	private static float oto = 0f;
 
-	// Harita
-	private static boolean harita = false;
-	private static float haritaIl = 0f;
-	private static double haritaH = 20, haritaHedefH = 30, kaydirX = 0, kaydirZ = 0;
-
-	// Son karenin bilgisi (kafa takibi ve harita işareti)
-	private static double kamX, kamY, kamZ, oyuncuX, oyuncuY, oyuncuZ;
-	private static float oyuncuYaw;
+	// Son karenin bilgisi (kafa takibi)
 	private static float basYaw = 0f, basPitch = 0f;
 	private static boolean basHazir = false;
 
@@ -130,9 +119,6 @@ public final class EscKamera {
 		elEgim = 0f;
 		yakinlik = 1.0;
 		oto = 0f;
-		harita = false;
-		haritaIl = 0f;
-		kaydirX = kaydirZ = 0;
 		basHazir = false;
 		foto = 0;
 		uyari = null;
@@ -164,7 +150,7 @@ public final class EscKamera {
 				aci = gozYaw; // kuş bakışı önden başlar
 				olcek = 1.0;
 				// Kuş bakışı sadece üstü açık yerde; mağarada, evde, Nether'de F5
-				kus = "kus".equals(stil()) && haritaUygun();
+				kus = "kus".equals(stil()) && gokAcik();
 				if ("kus".equals(stil()) && !kus) uyar(Dil.t("Burada gökyüzü kapalı · F5 görünümü"));
 			}
 		} else if (!istek) {
@@ -183,8 +169,6 @@ public final class EscKamera {
 			if (!acik || mc.player == null) {
 				acik = false;
 				sonNano = 0L;
-				harita = false;
-				haritaIl = 0f;
 			}
 			return null;
 		}
@@ -241,7 +225,7 @@ public final class EscKamera {
 		float bakPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
 
 		// Karakter panelin sağındaki boş alanın ortasında dursun: kamera aynı yöne bakarak sola kayar
-		// (fotoğrafta ve haritada panel yok: ortada). Dar yerde duvara girmeyecek kadar kayar.
+		// (fotoğrafta panel yok: ortada). Dar yerde duvara girmeyecek kadar kayar.
 		float kaymaHedef;
 		if (foto == 1) {
 			kaymaHedef = 0f;
@@ -259,34 +243,12 @@ public final class EscKamera {
 			disari = disari.add(kaymis.subtract(disari).scale(serbestOran(mc, disari, kaymis)));
 		}
 
-		// Harita: tepeden, kuzey yukarıda. Kapanırken haritadan doğrudan göze iner.
-		float haritaHedef = acik ? (harita ? 1f : 0f) : haritaIl;
-		haritaIl = haritaIl < haritaHedef ? Math.min(haritaHedef, haritaIl + dt / HARITA_SN) : Math.max(haritaHedef, haritaIl - dt / HARITA_SN);
-		if (haritaIl > 0f && mc.level != null) {
-			haritaH += (haritaHedefH - haritaH) * (1 - Math.exp(-dt * 4));
-			double gozY = ayak.y + o.getEyeHeight();
-			double hx = ayak.x + kaydirX, hz = ayak.z + kaydirZ;
-			int zemin = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(hx), Mth.floor(hz));
-			Vec3 tepe = new Vec3(hx, Math.max(gozY + haritaH, zemin + 6), hz);
-			float e2 = yumusak(haritaIl);
-			disari = disari.lerp(tepe, e2);
-			bakYaw += Mth.wrapDegrees(180f - bakYaw) * e2;
-			bakPitch = Mth.lerp(e2, bakPitch, 90f);
-		}
-
 		// Gözden dışarıya: yavaş başlar, yavaş biter (kuş bakışında yükselerek çıkar)
 		float e = yumusak(ilerleme);
 		Vec3 konum = goz.lerp(disari, e);
 		float yaw = gozYaw + Mth.wrapDegrees(bakYaw - gozYaw) * e;
 		float pitch = Mth.lerp(e, gozPitch, bakPitch);
 
-		kamX = konum.x;
-		kamY = konum.y;
-		kamZ = konum.z;
-		oyuncuX = ayak.x;
-		oyuncuY = ayak.y;
-		oyuncuZ = ayak.z;
-		oyuncuYaw = Mth.rotLerp(kismi, o.yHeadRotO, o.yHeadRot);
 		basHesapla(mc, o, konum, yaw, pitch, vfov, kismi, dt, e);
 		return new double[] { konum.x, konum.y, konum.z, yaw, pitch };
 	}
@@ -377,8 +339,8 @@ public final class EscKamera {
 			return false;
 		}
 		if (tus == 0 && eylem == 1) {
-			if (!harita && fareUstunde(mc)) return false;
-			surukle = harita ? 2 : 1;
+			if (fareUstunde(mc)) return false;
+			surukle = 1;
 			sonFareX = mc.mouseHandler.xpos();
 			sonFareY = mc.mouseHandler.ypos();
 			sonEl = System.nanoTime();
@@ -389,10 +351,6 @@ public final class EscKamera {
 			sonEl = System.nanoTime();
 			return true;
 		}
-		if (tus == 1 && eylem == 1 && harita) {
-			haritaKapat();
-			return true;
-		}
 		return false;
 	}
 
@@ -400,119 +358,31 @@ public final class EscKamera {
 	public static boolean tekerlek(double dikey) {
 		Minecraft mc = Minecraft.getInstance();
 		if (dikey == 0 || !kontrol(mc)) return false;
-		if (!harita && fareUstunde(mc)) return false;
+		if (fareUstunde(mc)) return false;
 		tekerlekIs(dikey > 0 ? 1 : -1);
 		return true;
 	}
 
 	static void tekerlekIs(int yon) {
 		sonEl = System.nanoTime();
-		if (harita) {
-			if (yon > 0) {
-				if (haritaHedefH <= HARITA_EN_ALCAK + 0.01) haritaKapat();
-				else haritaHedefH = Math.max(HARITA_EN_ALCAK, haritaHedefH / 1.25);
-			} else {
-				haritaHedefH = Math.min(haritaEnYuksek(Minecraft.getInstance()), haritaHedefH * 1.25);
-			}
-		} else if (yon > 0) {
-			yakinlik = Math.max(YAKIN_EN, yakinlik / 1.12);
-		} else if (yakinlik >= UZAK_EN - 1e-6) {
-			haritaAc();
-		} else {
-			yakinlik = Math.min(UZAK_EN, yakinlik * 1.12);
-		}
+		yakinlik = yon > 0 ? Math.max(YAKIN_EN, yakinlik / 1.12) : Math.min(UZAK_EN, yakinlik * 1.12);
 	}
 
-	/** Sürükleme (pencere pikseli): kamerayı çevirir ya da haritayı kaydırır */
+	/** Sürükleme (pencere pikseli): kamerayı çevirir */
 	static void surukleIs(double dx, double dy) {
 		if (dx == 0 && dy == 0) return;
 		sonEl = System.nanoTime();
-		Minecraft mc = Minecraft.getInstance();
-		if (harita) {
-			// Tutup çekmek gibi: sağa çekince harita sağa kayar (kamera batıya gider)
-			int sh = Math.max(1, mc.getWindow().getScreenHeight());
-			double vfov = Math.toRadians(Mth.clamp(mc.options.fov().get(), 30, 110));
-			double blokPiksel = 2 * haritaH * Math.tan(vfov / 2) / sh;
-			kaydirX -= dx * blokPiksel;
-			kaydirZ -= dy * blokPiksel;
-			double en = kaydirEn(mc), u = Math.sqrt(kaydirX * kaydirX + kaydirZ * kaydirZ);
-			if (u > en) {
-				kaydirX *= en / u;
-				kaydirZ *= en / u;
-			}
-		} else {
-			// Sağa çekince kamera karakterin etrafında sola gider (karakter sağa döner); aşağı çekince yukarıdan bakar
-			elAci += (float) dx * 0.25f;
-			float alt = kus ? 15f - KUS_EGIM : -60f - acilisPitch, ust = kus ? 89f - KUS_EGIM : 85f - acilisPitch;
-			elEgim = Mth.clamp(elEgim + (float) dy * 0.2f, alt, ust);
-		}
+		// Sağa çekince kamera karakterin etrafında sola gider (karakter sağa döner); aşağı çekince yukarıdan bakar
+		elAci += (float) dx * 0.25f;
+		float alt = kus ? 15f - KUS_EGIM : -60f - acilisPitch, ust = kus ? 89f - KUS_EGIM : 85f - acilisPitch;
+		elEgim = Mth.clamp(elEgim + (float) dy * 0.2f, alt, ust);
 	}
 
-	// ---- Harita ----
-
-	/** Harita açılabilir mi: karakterin üstü açık gökyüzü (mağara, ev içi, Nether olmaz) */
-	public static boolean haritaUygun() {
+	/** Kuş bakışı olur mu: karakterin üstü açık gökyüzü (mağara, ev içi, Nether olmaz) */
+	private static boolean gokAcik() {
 		Minecraft mc = Minecraft.getInstance();
 		var o = mc.player;
 		return o != null && mc.level != null && mc.level.canSeeSky(BlockPos.containing(o.getX(), o.getEyeY(), o.getZ()));
-	}
-
-	/** Tek oyunculuda görüş mesafesi kadar yükseğe çıkar; sunucuda alçak kalır (freecam gibi olmasın) */
-	private static double haritaEnYuksek(Minecraft mc) {
-		return mc.isLocalServer() ? Mth.clamp(mc.options.renderDistance().get() * 16 * 0.6, 30, 128) : 28;
-	}
-
-	/** Haritanın karakterden en fazla ne kadar kaydırılabileceği (blok) */
-	private static double kaydirEn(Minecraft mc) {
-		return mc.isLocalServer() ? Mth.clamp(mc.options.renderDistance().get() * 16 * 0.5, 16, 96) : 12;
-	}
-
-	public static void haritaAc() {
-		Minecraft mc = Minecraft.getInstance();
-		if (!haritaUygun()) {
-			uyar(Dil.t("Burada gökyüzü kapalı · açık bir yere çık"));
-			return;
-		}
-		if (!harita) {
-			harita = true;
-			kaydirX = kaydirZ = 0;
-			haritaHedefH = Math.min(haritaEnYuksek(mc), mc.isLocalServer() ? 40 : 22);
-			if (haritaIl <= 0f) haritaH = haritaHedefH * 0.5;
-		}
-		sonEl = System.nanoTime();
-	}
-
-	public static void haritaKapat() {
-		harita = false;
-		surukle = 0;
-		sonEl = System.nanoTime();
-	}
-
-	/** Esc panelindeki "Harita" düğmesi */
-	public static void haritaDugmesi() {
-		if (harita) haritaKapat();
-		else haritaAc();
-	}
-
-	/** Haritanın ne kadar açık olduğu (0 karakter, 1 tam harita; yumuşatılmış) */
-	public static float haritaGorunur() {
-		return yumusak(haritaIl);
-	}
-
-	/** Karakterin haritadaki yeri {x, y, bakış yaw} (GUI pikseli); tam haritada değilse null */
-	public static float[] haritaIsareti(int gw, int gh) {
-		if (haritaIl < 0.95f || gw <= 0 || gh <= 0) return null;
-		Minecraft mc = Minecraft.getInstance();
-		double derinlik = kamY - (oyuncuY + 0.9);
-		if (derinlik < 1) return null;
-		double ty = Math.tan(Math.toRadians(Mth.clamp(mc.options.fov().get(), 30, 110)) / 2), tx = ty * gw / (double) gh;
-		double nx = (oyuncuX - kamX) / (derinlik * tx), ny = -(oyuncuZ - kamZ) / (derinlik * ty);
-		return new float[] { (float) ((nx + 1) / 2 * gw), (float) ((1 - ny) / 2 * gh), oyuncuYaw };
-	}
-
-	/** Harita alt yazısı için: {x, y, z, kaç blok yukarıdan} */
-	public static int[] haritaBilgi() {
-		return new int[] { Mth.floor(oyuncuX), Mth.floor(oyuncuY), Mth.floor(oyuncuZ), (int) Math.round(kamY - oyuncuY) };
 	}
 
 	// ---- Fotoğraf ----

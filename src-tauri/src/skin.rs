@@ -487,7 +487,7 @@ async fn kaynak_png(kaynak: &Value) -> Sonuc<Vec<u8>> {
 
 /* ---------- İsimle (çevrimdışı) hesabın skini ----------
 Mojang'a skin takılamaz (hesap yok). Dolap'ta "Giy" seçimi burada saklanır; oyun açılırken KCZ Client'a
-config/kcz-skin.json + kcz-skin.png olarak verilir (YerelSkin.java). Seçim yoksa aynı isimdeki Minecraft
+config/kcz-skin-<ad>.json + .png olarak verilir (YerelSkin.java). Seçim yoksa aynı isimdeki Minecraft
 oyuncusunun skini. Son bulunan skin saklanır: internet yokken de görünür. */
 fn cevrimdisi_klasoru() -> PathBuf {
     let k = klasor().join("cevrimdisi");
@@ -681,9 +681,14 @@ fn oyuna_hazirla(v: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// Oyun açılmadan önce (oyun.rs): isimle hesapsa KCZ Client'a skin dosyasını ver, değilse kaldır
-pub async fn oyun_icin_yaz(ad: &str, cevrimdisi: bool) {
-    let config = oyun_klasoru().join("config");
-    let (j, p) = (config.join("kcz-skin.json"), config.join("kcz-skin.png"));
+pub async fn oyun_icin_yaz(oyun_dizini: &std::path::Path, ad: &str, cevrimdisi: bool) {
+    let config = oyun_dizini.join("config");
+    // Hesap adına göre dosya: aynı klasörden iki oyun (iki hesap) açılınca birbirinin skinini ezmesin.
+    // Eski tek dosya (kcz-skin.json/png) artık kullanılmıyor.
+    let _ = std::fs::remove_file(config.join("kcz-skin.json"));
+    let _ = std::fs::remove_file(config.join("kcz-skin.png"));
+    let kok = format!("kcz-skin-{}", ad.to_lowercase());
+    let (j, p) = (config.join(format!("{kok}.json")), config.join(format!("{kok}.png")));
     let bulunan = if cevrimdisi { cevrimdisi_skini(ad).await } else { None };
     match bulunan {
         Some((v, ince, _)) => {

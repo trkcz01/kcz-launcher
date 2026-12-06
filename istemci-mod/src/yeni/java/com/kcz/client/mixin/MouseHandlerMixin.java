@@ -45,13 +45,13 @@ public class MouseHandlerMixin {
 		}
 	}
 
-	/** Esc kamerası: boş yeri sürükle = çevir (haritada kaydır), sağ tık = haritadan karaktere dön */
+	/** Esc kamerası: boş yeri sürükle = çevir */
 	@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
 	private void kcz$escFare(long pencere, MouseButtonInfo bilgi, int eylem, CallbackInfo ci) {
 		if (EscKamera.fareTusu(bilgi.button(), eylem)) ci.cancel();
 	}
 
-	/** Esc kamerası: tekerlek = yakın / uzak / harita */
+	/** Esc kamerası: tekerlek = yakın / uzak */
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void kcz$escTekerlek(long pencere, double yatay, double dikey, CallbackInfo ci) {
 		if (EscKamera.tekerlek(dikey)) ci.cancel();

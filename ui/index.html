@@ -107,6 +107,13 @@
     <!-- OYNA: seçili sunucuya bağlanır, sunucu yoksa ana menü -->
     <div class="oyna-blok">
       <button class="uygun-surum" id="uygunSurumBtn" hidden></button>
+      <!-- Oyun açıkken: aynı profilden başka (ya da aynı) hesapla bir oyun daha -->
+      <button class="uygun-surum ek-oyun-btn" id="ekOyunBtn" hidden title="Aynı profil ve modlarla, seçtiğin hesapla ikinci bir Minecraft penceresi açar"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg><span id="ekOyunYazi">Bir oyun daha aç</span></button>
+      <div class="hesap-menu ek-oyun-menu" id="ekOyunMenu" hidden>
+        <small class="ek-oyun-baslik">Hangi hesapla açılsın?</small>
+        <div id="ekOyunListe"></div>
+        <small class="ek-oyun-not">Aynı hesap iki kez açılırsa aynı sunucuya ikisi birden giremez (sunucu ilkini atar). İkinci oyuna daha az bellek verilir; sesli sohbet ilk oyunda kalır.</small>
+      </div>
       <button class="oyna" id="oynaBtn">
         <span class="oyna-dolgu" id="oynaDolgu"></span>
         <span class="oyna-parlama"></span>

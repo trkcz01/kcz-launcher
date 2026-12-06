@@ -25,6 +25,11 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 public class KczClient implements ClientModInitializer {
 	public static final String ID = "kcz-client";
 	public static final Logger LOG = LoggerFactory.getLogger("KCZ Client");
+	/**
+	 * Launcher'dan "+ Bir oyun daha aç" ile açılan ikinci (üçüncü...) oyun. Aynı klasörü ilk oyunla paylaşır:
+	 * sesli sohbet ve performans ölçümü sadece ilk oyunda çalışır (ortak dosyalara iki oyun birden yazmasın).
+	 */
+	public static final boolean EK_OYUN = Boolean.getBoolean("kcz.ekOyun");
 
 	// Menü ESC ekranındaki KCZ düğmesiyle açılır; istersen Kontroller'den bir tuş da atanabilir (varsayılan: yok)
 	public static final KeyMapping MENU = Uyum.tus("key.kcz-client.menu", Uyum.tusYok());
@@ -132,7 +137,8 @@ public class KczClient implements ClientModInitializer {
 				klipKaydet(mc);
 			}
 			while (SES_MENU.consumeClick()) {
-				if (Uyum.ekran() == null) Uyum.ekranAc(new SesEkrani(null));
+				if (EK_OYUN) Arkadaslar.bildir(mc, Dil.t("Sesli sohbet"), Dil.t("Sesli sohbet ilk açılan oyunda çalışır"));
+				else if (Uyum.ekran() == null) Uyum.ekranAc(new SesEkrani(null));
 			}
 			boolean simdi = Ayar.get().zoom && mc.player != null && Uyum.ekran() == null && ZOOM.isDown();
 			if (!simdi) {

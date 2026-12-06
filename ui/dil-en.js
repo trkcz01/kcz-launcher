@@ -1,6 +1,20 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Bir oyun daha aç": "Open another game",
+  "Hangi hesapla açılsın?": "Which account should it use?",
+  "Aynı hesap iki kez açılırsa aynı sunucuya ikisi birden giremez (sunucu ilkini atar). İkinci oyuna daha az bellek verilir; sesli sohbet ilk oyunda kalır.": "If the same account is opened twice, both can\u0027t join the same server (the server kicks the first one). The second game gets less memory; voice chat stays in the first game.",
+  "Aynı profil ve modlarla, seçtiğin hesapla ikinci bir Minecraft penceresi açar": "Opens a second Minecraft window with the same profile and mods, using the account you pick",
+  "İsimle": "Name",
+  "Kayıtlı hesap yok. Hesap menüsünden ekle.": "No saved accounts. Add one from the account menu.",
+  "Açık oyun yok; Oyna ile aç.": "No game is open; use Play.",
+  "Açık oyun kalmadı; Oyna ile aç.": "No game is open anymore; use Play.",
+  "Bu hesap launcher\u0027da kayıtlı değil.": "This account isn\u0027t saved in the launcher.",
+  "Bu hesabın girişi bulunamadı, hesabı tekrar ekle.": "This account\u0027s sign-in wasn\u0027t found; add the account again.",
+  "Bu hesabın girişi bozuk, hesabı tekrar ekle.": "This account\u0027s sign-in is damaged; add the account again.",
+  "Hesabın girişi yenilenemedi, launcher\u0027da tekrar giriş yap.": "Couldn\u0027t refresh the account\u0027s sign-in; sign in again in the launcher.",
+  "Oyun zaten açık. Bir tane daha açmak için \"+ Bir oyun daha aç\".": "The game is already open. To open another one, use \"+ Open another game\".",
+  "Oyun açıkken yapılamaz.": "Can\u0027t do this while the game is open.",
   "Mod paketi": "Modpack",
   "Kur ve oyna": "Install \u0026 play",
   "Kurulu · Seç": "Installed · Select",
@@ -819,6 +833,10 @@
   "Oyun açıkken paket güncellenemez. Önce oyunu kapat.": "A pack can\u0027t be updated while the game is running. Close the game first."
  },
  "kalip": {
+  "{} açılıyor…": "Opening {1}…",
+  "{} oyun açık · {}": "{1} games open · {2}",
+  "{} ile bir oyun daha açıldı.": "Another game opened as {1}.",
+  "{} oyunu kapandı · {} oyun açık.": "{1}\u0027s game closed · {2} still open.",
   "Giriş yapıldı: {}": "Signed in as {1}",
   "{} launcher'dan kaldırıldı.": "{1} removed from the launcher.",
   "{} hesabına geçildi.": "Switched to {1}.",

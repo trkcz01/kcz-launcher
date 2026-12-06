@@ -7,6 +7,8 @@ let ayarlar = {};
 let girisli = false;
 let hesapAdi = '';
 let oyunDurumu = 'bosta';   // bosta | acik
+// "+ Bir oyun daha aç": kaç oyun açık, hangi hesaplarla; şu an açılmakta olan ikinci oyunun hesabı
+let acikOyunSayisi = 0, acikHesaplar = [], ekOyunAciliyor = '', ekOyunZaman = 0;
 let is = null;              // devam eden iş: { tur: 'oyna' | 'yukle', surum, yuzde, metin }
 let sunucular = [];         // { ad, adres, ikon, veri? }
 let surumVeri = { liste: [], enSon: {} };
@@ -1519,7 +1521,8 @@ function uygunSurumGoster() {
   const s = seciliSunucu();
   const id = sunucuyaUygunSurum(s);
   const ozelProfil = s && ayarlar.sunucuProfilleri && ayarlar.sunucuProfilleri[s.adres];
-  if (!id || id === ayarlar.mcSurum || ozelProfil || profilAktif()) { b.hidden = true; return; }
+  // Oyun açıkken yerinde "+ Bir oyun daha aç" durur
+  if (!id || id === ayarlar.mcSurum || ozelProfil || profilAktif() || oyunDurumu === 'acik') { b.hidden = true; return; }
   b.hidden = false;
   b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   b.append(document.createTextNode(`${id} ile oyna`));
@@ -2355,7 +2358,7 @@ function oynaGuncelle() {
     btn.classList.add('acik');
     dolgu.style.width = '0';
     yazi.textContent = 'OYUN AÇIK';
-    alt.textContent = `${v.id} oynanıyor · İyi oyunlar!`;
+    alt.textContent = acikOyunSayisi > 1 ? `${acikOyunSayisi} oyun açık · ${acikHesaplar.join(', ')}` : `${v.id} oynanıyor · İyi oyunlar!`;
   } else if (!girisli) {
     const kaydedilenAd = localStorage.getItem('kcz_cevrimdisi_ad') || '';
     btn.disabled = false;
@@ -2386,8 +2389,59 @@ function oynaGuncelle() {
   }
   if (sonHata && !is && oyunDurumu !== 'acik') { alt.textContent = sonHata; alt.classList.add('hata'); }
   uygunSurumGoster();
+  ekOyunGuncelle();
 }
 let sonHata = '';
+
+/* ---------- "+ Bir oyun daha aç": oyun açıkken aynı profilden başka (ya da aynı) hesapla ikinci oyun ---------- */
+function ekOyunGuncelle() {
+  const b = $('ekOyunBtn');
+  // Açılış haber vermeden takılırsa (2 dk) düğme yine kullanılabilsin
+  if (ekOyunAciliyor && Date.now() - ekOyunZaman > 120000) ekOyunAciliyor = '';
+  const goster = oyunDurumu === 'acik' && girisli;
+  b.hidden = !goster;
+  if (!goster) $('ekOyunMenu').hidden = true;
+  b.disabled = !!ekOyunAciliyor;
+  $('ekOyunYazi').textContent = ekOyunAciliyor ? `${ekOyunAciliyor} açılıyor…` : 'Bir oyun daha aç';
+}
+async function ekOyunMenusuCiz() {
+  const d = await api.hesapListesi();
+  const k = $('ekOyunListe');
+  k.textContent = '';
+  (d.liste || []).forEach((h) => {
+    const oyunda = acikHesaplar.includes(h.ad);
+    const s = el('button', 'hesap-satir' + (oyunda ? ' oyunda' : ''));
+    const img = el('img', 'avatar');
+    kafaKoy(img, h.cevrimdisi ? h.ad : h.uuid);
+    img.alt = '';
+    s.append(img, el('b', '', h.ad), el('small', '', oyunda ? 'Oyunda' : h.cevrimdisi ? 'İsimle' : 'Microsoft'));
+    s.addEventListener('click', () => ekOyunAc(h));
+    k.append(s);
+  });
+  if (!(d.liste || []).length) k.append(el('small', 'ek-oyun-not', 'Kayıtlı hesap yok. Hesap menüsünden ekle.'));
+}
+async function ekOyunAc(h) {
+  if (ekOyunAciliyor) return;
+  $('ekOyunMenu').hidden = true;
+  ekOyunAciliyor = h.ad;
+  ekOyunZaman = Date.now();
+  ekOyunGuncelle();
+  const r = await api.ekOyunAc(h.uuid);
+  if (!r || !r.ok) {
+    ekOyunAciliyor = '';
+    bildirim((r && r.hata) || 'Oyun açılamadı.', true);
+  }
+  // Başladıysa: oyunun ilk satırı gelince "acik" olayı düğmeyi normale döndürür
+  ekOyunGuncelle();
+}
+$('ekOyunBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const m = $('ekOyunMenu');
+  m.hidden = !m.hidden;
+  if (!m.hidden) ekOyunMenusuCiz();
+});
+$('ekOyunMenu').addEventListener('click', (e) => e.stopPropagation());
+document.addEventListener('click', () => { $('ekOyunMenu').hidden = true; });
 
 // hedefAdres boşsa oyun ana menüye açılır, doluysa direkt o sunucuya girer
 async function oyunuAc(hedefAdres, hedefAd, surum, profilId, modsuz) {
@@ -2428,7 +2482,18 @@ api.ilerlemeDinle((v) => {
 });
 
 api.durumDinle((d) => {
-  if (d.tur === 'acik') {
+  if (typeof d.adet === 'number') acikOyunSayisi = d.adet;
+  if (Array.isArray(d.hesaplar)) acikHesaplar = d.hesaplar;
+  if (d.tur === 'acik' && d.ek) {
+    // İkinci oyun açıldı (ilk oyun hâlâ açık)
+    ekOyunAciliyor = '';
+    bildirim(`${d.hesap} ile bir oyun daha açıldı.`);
+  } else if (d.tur === 'kapandi' && d.kalan > 0) {
+    // Oyunlardan biri kapandı, en az biri hâlâ açık: launcher "oyun açık" durumunda kalır
+    if (d.ek && ekOyunAciliyor === d.hesap) ekOyunAciliyor = '';
+    if (d.cokme) cokmeGoster(d.cokme);
+    else bildirim(`${d.hesap} oyunu kapandı · ${d.kalan} oyun açık.`);
+  } else if (d.tur === 'acik') {
     is = null;
     oyunDurumu = 'acik';
     document.body.classList.add('oyun-acik');
@@ -2436,6 +2501,7 @@ api.durumDinle((d) => {
   } else if (d.tur === 'kapandi') {
     is = null;
     oyunDurumu = 'bosta';
+    ekOyunAciliyor = '';
     document.body.classList.remove('oyun-acik');
     api.ayarlariGetir().then((a) => { ayarlar = a; oyunAyarlariniDoldur(); }).catch(() => {});
     if (d.javaGeriAlindi) {

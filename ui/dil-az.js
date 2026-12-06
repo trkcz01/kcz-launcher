@@ -1,6 +1,21 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Bir oyun daha aç": "Daha bir oyun aç",
+  "Hangi hesapla açılsın?": "Hansı hesabla açılsın?",
+  "Aynı hesap iki kez açılırsa aynı sunucuya ikisi birden giremez (sunucu ilkini atar). İkinci oyuna daha az bellek verilir; sesli sohbet ilk oyunda kalır.": "Eyni hesab iki dəfə açılsa, ikisi birdən eyni serverə girə bilməz (server birincini atır). İkinci oyuna daha az yaddaş verilir; səsli söhbət birinci oyunda qalır.",
+  "Aynı profil ve modlarla, seçtiğin hesapla ikinci bir Minecraft penceresi açar": "Eyni profil və modlarla, seçdiyin hesabla ikinci Minecraft pəncərəsi açır",
+  "Oyunda": "Oyunda",
+  "İsimle": "Adla",
+  "Kayıtlı hesap yok. Hesap menüsünden ekle.": "Saxlanmış hesab yoxdur. Hesab menyusundan əlavə et.",
+  "Açık oyun yok; Oyna ile aç.": "Açıq oyun yoxdur; Oyna ilə aç.",
+  "Açık oyun kalmadı; Oyna ile aç.": "Açıq oyun qalmadı; Oyna ilə aç.",
+  "Bu hesap launcher\u0027da kayıtlı değil.": "Bu hesab launcher-də saxlanmayıb.",
+  "Bu hesabın girişi bulunamadı, hesabı tekrar ekle.": "Bu hesabın girişi tapılmadı, hesabı yenidən əlavə et.",
+  "Bu hesabın girişi bozuk, hesabı tekrar ekle.": "Bu hesabın girişi pozulub, hesabı yenidən əlavə et.",
+  "Hesabın girişi yenilenemedi, launcher\u0027da tekrar giriş yap.": "Hesabın girişi yenilənmədi, launcher-də yenidən daxil ol.",
+  "Oyun zaten açık. Bir tane daha açmak için \"+ Bir oyun daha aç\".": "Oyun artıq açıqdır. Daha birini açmaq üçün \"+ Daha bir oyun aç\".",
+  "Oyun açıkken yapılamaz.": "Oyun açıq olanda edilə bilməz.",
   "Mod paketi": "Mod paketi",
   "Kur ve oyna": "Qur və oyna",
   "Kurulu · Seç": "Qurulub · Seç",
@@ -770,6 +785,10 @@
   "Oyun açıkken paket güncellenemez. Önce oyunu kapat.": "Oyun açıq olanda paket yenilənə bilməz. Əvvəl oyunu bağla."
  },
  "kalip": {
+  "{} açılıyor…": "{1} açılır…",
+  "{} oyun açık · {}": "{1} oyun açıqdır · {2}",
+  "{} ile bir oyun daha açıldı.": "{1} ilə daha bir oyun açıldı.",
+  "{} oyunu kapandı · {} oyun açık.": "{1} oyunu bağlandı · {2} oyun açıqdır.",
   "Giriş yapıldı: {}": "Daxil oldun: {1}",
   "{} launcher'dan kaldırıldı.": "{1} launcher-dən silindi.",
   "{} hesabına geçildi.": "{1} hesabına keçildi.",

@@ -1,6 +1,20 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Bir oyun daha aç": "Noch ein Spiel öffnen",
+  "Hangi hesapla açılsın?": "Mit welchem Konto?",
+  "Aynı hesap iki kez açılırsa aynı sunucuya ikisi birden giremez (sunucu ilkini atar). İkinci oyuna daha az bellek verilir; sesli sohbet ilk oyunda kalır.": "Wird dasselbe Konto zweimal geöffnet, können nicht beide auf denselben Server (der Server wirft das erste hinaus). Das zweite Spiel bekommt weniger Arbeitsspeicher; der Sprachchat bleibt im ersten Spiel.",
+  "Aynı profil ve modlarla, seçtiğin hesapla ikinci bir Minecraft penceresi açar": "Öffnet ein zweites Minecraft-Fenster mit demselben Profil und denselben Mods und dem gewählten Konto",
+  "İsimle": "Name",
+  "Kayıtlı hesap yok. Hesap menüsünden ekle.": "Keine gespeicherten Konten. Füge eins im Kontomenü hinzu.",
+  "Açık oyun yok; Oyna ile aç.": "Kein Spiel offen; benutze Spielen.",
+  "Açık oyun kalmadı; Oyna ile aç.": "Kein Spiel mehr offen; benutze Spielen.",
+  "Bu hesap launcher\u0027da kayıtlı değil.": "Dieses Konto ist im Launcher nicht gespeichert.",
+  "Bu hesabın girişi bulunamadı, hesabı tekrar ekle.": "Die Anmeldung dieses Kontos fehlt; füge das Konto erneut hinzu.",
+  "Bu hesabın girişi bozuk, hesabı tekrar ekle.": "Die Anmeldung dieses Kontos ist beschädigt; füge das Konto erneut hinzu.",
+  "Hesabın girişi yenilenemedi, launcher\u0027da tekrar giriş yap.": "Die Anmeldung konnte nicht erneuert werden; melde dich im Launcher erneut an.",
+  "Oyun zaten açık. Bir tane daha açmak için \"+ Bir oyun daha aç\".": "Das Spiel ist schon offen. Für ein weiteres: \"+ Noch ein Spiel öffnen\".",
+  "Oyun açıkken yapılamaz.": "Geht nicht, während das Spiel offen ist.",
   "Mod paketi": "Modpack",
   "Kur ve oyna": "Installieren \u0026 spielen",
   "Kurulu · Seç": "Installiert · Wählen",
@@ -815,6 +829,10 @@
   "Oyun açıkken paket güncellenemez. Önce oyunu kapat.": "Ein Pack kann nicht aktualisiert werden, während das Spiel läuft. Schließe zuerst das Spiel."
  },
  "kalip": {
+  "{} açılıyor…": "{1} wird geöffnet…",
+  "{} oyun açık · {}": "{1} Spiele offen · {2}",
+  "{} ile bir oyun daha açıldı.": "Ein weiteres Spiel als {1} geöffnet.",
+  "{} oyunu kapandı · {} oyun açık.": "Spiel von {1} geschlossen · {2} noch offen.",
   "Giriş yapıldı: {}": "Angemeldet als {1}",
   "{} launcher'dan kaldırıldı.": "{1} wurde aus dem Launcher entfernt.",
   "{} hesabına geçildi.": "Zu {1} gewechselt.",

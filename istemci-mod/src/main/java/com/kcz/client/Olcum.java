@@ -158,6 +158,8 @@ public final class Olcum {
 	public static void bitir() {
 		if (!aktif) return;
 		aktif = false;
+		// İkinci oyun: oyun sonu özeti ve otomatik ayar ilk oyunun ölçümüne göre (dosyayı ezmesin)
+		if (KczClient.EK_OYUN) return;
 		try {
 			yaz();
 		} catch (Throwable t) {

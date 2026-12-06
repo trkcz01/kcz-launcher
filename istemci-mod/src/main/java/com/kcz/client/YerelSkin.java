@@ -15,9 +15,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 /**
- * İsimle (çevrimdışı) hesabın skini. Launcher oyunu açarken config/kcz-skin.json + kcz-skin.png yazar
+ * İsimle (çevrimdışı) hesabın skini. Launcher oyunu açarken config/kcz-skin-&lt;ad&gt;.json + .png yazar
  * (Dolap'ta bu hesaba giydirilen skin, yoksa aynı isimdeki Minecraft oyuncusunun skini; 64x64'e
- * çevrilmiş). Sunucu oyuncuya skin vermediyse (tek oyunculu, skin eklentisi olmayan sunucu) oyuncu bu
+ * çevrilmiş). Dosya hesap adına göre: aynı klasörden iki oyun (iki hesap) açılınca birbirini ezmez.
+ * Sunucu oyuncuya skin vermediyse (tek oyunculu, skin eklentisi olmayan sunucu) oyuncu bu
  * skinle görünür. Sadece bu bilgisayarda: diğer oyuncular sunucunun verdiğini görür.
  */
 public final class YerelSkin {
@@ -28,6 +29,7 @@ public final class YerelSkin {
 	private static String ad;
 	private static boolean ince;
 	private static Doku doku;
+	private static Path png;
 
 	private static Path klasor() {
 		return FabricLoader.getInstance().getConfigDir();
@@ -36,8 +38,12 @@ public final class YerelSkin {
 	private static void oku() {
 		okundu = true;
 		try {
-			Path j = klasor().resolve("kcz-skin.json");
-			if (!Files.isRegularFile(j) || !Files.isRegularFile(klasor().resolve("kcz-skin.png"))) return;
+			// Bu oyunun hesabına ait dosya; yoksa eski launcher'ın tek dosyası
+			String kok = "kcz-skin-" + Minecraft.getInstance().getUser().getName().toLowerCase(java.util.Locale.ROOT);
+			if (!Files.isRegularFile(klasor().resolve(kok + ".json"))) kok = "kcz-skin";
+			Path j = klasor().resolve(kok + ".json");
+			png = klasor().resolve(kok + ".png");
+			if (!Files.isRegularFile(j) || !Files.isRegularFile(png)) return;
 			JsonObject o = JsonParser.parseString(Files.readString(j, StandardCharsets.UTF_8)).getAsJsonObject();
 			String a = o.has("ad") ? o.get("ad").getAsString() : "";
 			ince = o.has("ince") && o.get("ince").getAsBoolean();
@@ -59,7 +65,7 @@ public final class YerelSkin {
 		Minecraft mc = Minecraft.getInstance();
 		if (!ad.equalsIgnoreCase(mc.getUser().getName()) || profilId == null || !profilId.equals(mc.getUser().getProfileId())) return null;
 		if (doku == null) {
-			try (InputStream in = Files.newInputStream(klasor().resolve("kcz-skin.png"))) {
+			try (InputStream in = Files.newInputStream(png)) {
 				NativeImage img = NativeImage.read(in);
 				if (img.getWidth() != 64 || img.getHeight() != 64) {
 					img.close();

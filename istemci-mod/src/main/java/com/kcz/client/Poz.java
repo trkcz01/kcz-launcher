@@ -10,7 +10,8 @@ import net.minecraft.world.entity.player.Player;
 import org.joml.Quaternionf;
 
 /**
- * Esc'de karakterin pozu: el sallar, oturur ya da dans eder. Sadece çizim ve sadece kendi ekranında
+ * Esc'de karakterin pozu, kendiliğinden: Esc açılınca el sallar, sonra normal durur; menüde 1 dakikadan
+ * uzun beklenirse oturur ya da dans eder (her açılışta biri rastgele). Sadece çizim ve sadece kendi ekranında
  * (sunucuya bir şey gitmez, başkaları görmez). Esc kamerası dışarı çıkarken yavaşça başlar, dönerken biter;
  * pozlar arasında yumuşak geçiş yapar.
  *
@@ -22,7 +23,15 @@ public final class Poz {
 	private Poz() {
 	}
 
-	public static final String[] POZLAR = { "selam", "otur", "dans" };
+	/** Esc açılınca kaç saniye el sallar; kaç saniye beklenince oturur/dans eder */
+	private static final float SELAM_SN = 3.2f, BEKLE_SN = 60f;
+	/** Bu Esc açılışının başladığı an ve uzun beklemede yapılacak poz ("otur" ya da "dans") */
+	private static long oturumBas = 0L;
+	private static String bekleme = "dans";
+	/** Kameranın bir önceki karedeki dışarıda olma oranı (yeni açılışı anlamak için) */
+	private static float sonDisari = 0f;
+	/** Oyun testi için elle verilen poz (null = kendiliğinden) */
+	private static String elle = null;
 
 	/** Ekranda görünen poz ve bir önceki (geçiş için) */
 	private static String aktif = "yok", onceki = "yok";
@@ -33,19 +42,18 @@ public final class Poz {
 	/** Genel ağırlık: kamera dışarıda mı × karakter poz verebilir mi (ayakta, binekte değil) */
 	private static float ag = 0f, uygunluk = 0f;
 
-	/** Seçili poz (ayardan) */
-	public static String secili() {
-		return Ayar.get().escPoz;
+	/** Şu an olması gereken poz: önce el sallar, sonra normal, uzun beklemede oturur/dans eder */
+	private static String istenen(long simdi) {
+		if (elle != null) return elle;
+		float t = (simdi - oturumBas) / 1.0e9f;
+		if (t < SELAM_SN) return "selam";
+		if (t < BEKLE_SN) return "yok";
+		return bekleme;
 	}
 
-	/** Esc panelindeki düğme: aynı poza tekrar basınca kapanır */
-	public static void sec(String poz) {
-		String yeni = poz.equals(secili()) ? "yok" : poz;
-		Ayar.get().escPoz = yeni;
-		Ayar.kaydet();
-		Player o = Minecraft.getInstance().player;
-		if (yeni.equals("yok") || o == null || uygun(o)) return;
-		EscKamera.uyar(Dil.t("Ayakta dururken poz verilir"));
+	/** Oyun testi: pozu elle ver (null = yine kendiliğinden) */
+	static void zorla(String poz) {
+		elle = poz;
 	}
 
 	private static boolean uygun(Player o) {
@@ -55,7 +63,16 @@ public final class Poz {
 	/** Her kare (EscKamera'dan): disari = kameranın dışarıda olma oranı (0..1, yumuşatılmış) */
 	static void tik(float dt, float disari) {
 		long simdi = System.nanoTime();
-		String istenen = secili();
+		// Yeni Esc açılışı (kamera dışarı çıkmaya başladı): el sallamayla baştan başlar
+		if (sonDisari <= 0.001f && disari > 0.001f) {
+			oturumBas = simdi;
+			bekleme = java.util.concurrent.ThreadLocalRandom.current().nextBoolean() ? "dans" : "otur";
+			aktif = onceki = istenen(simdi);
+			aktifBas = oncekiBas = simdi;
+			gecis = 1f;
+		}
+		sonDisari = disari;
+		String istenen = istenen(simdi);
 		if (!istenen.equals(aktif)) {
 			// Yarım kalmış geçişte yeni poz gelirse: ekranda ağırlığı fazla olan önceki sayılır
 			if (gecis >= 0.5f || onceki.equals(istenen)) {
@@ -70,11 +87,6 @@ public final class Poz {
 		Player o = Minecraft.getInstance().player;
 		float hedef = o != null && uygun(o) ? 1f : 0f;
 		uygunluk += (hedef - uygunluk) * (1f - (float) Math.exp(-dt * 10));
-		// Esc açılınca dans/selam baştan başlasın
-		if (ag <= 0.001f && disari > 0.001f) {
-			aktifBas = simdi;
-			oncekiBas = simdi;
-		}
 		ag = disari * uygunluk;
 	}
 
@@ -241,15 +253,5 @@ public final class Poz {
 		if (!var()) return 0f;
 		hesapla();
 		return karistir(0f, EK_A[2], EK_B[2], yumusak(gecis), ag);
-	}
-
-	/** Pozun adı (Esc paneli) */
-	public static String ad(String poz) {
-		return switch (poz) {
-			case "selam" -> Dil.t("Selam");
-			case "otur" -> Dil.t("Otur");
-			case "dans" -> Dil.t("Dans");
-			default -> Dil.t("Normal");
-		};
 	}
 }

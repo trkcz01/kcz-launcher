@@ -12,7 +12,7 @@ import com.kcz.client.EscKamera;
 import com.kcz.client.Poz;
 
 /**
- * Esc kamerası açıkken kendi karakterinin kafası imleci takip eder ve seçili pozu verir (el sallama, oturma, dans).
+ * Esc kamerası açıkken kendi karakterinin kafası imleci takip eder ve pozu verir (açılışta el sallama, uzun beklemede oturma/dans).
  * Sadece çizim; gerçek bakış değişmez. Eski sürümler (zırh bu açıları oyuncu modelinden kopyalar).
  */
 @Mixin(HumanoidModel.class)

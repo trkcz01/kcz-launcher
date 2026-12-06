@@ -45,7 +45,7 @@ final class EscTema {
 		return Ayar.get().yaziTipi ? Uyum.yaziTipi(c.copy(), f) : c;
 	}
 
-	private enum Tur { DON, KCZ, ARKADAS, LAUNCHER, AYAR, BASARIM, ISTATISTIK, DUNYA, EKSTRA, CIP, HESAP, KES, FOTO, HARITA, POZ }
+	private enum Tur { DON, KCZ, ARKADAS, LAUNCHER, AYAR, BASARIM, ISTATISTIK, DUNYA, EKSTRA, CIP, HESAP, KES, FOTO }
 
 	private static final class Satir {
 		final AbstractWidget w;
@@ -57,9 +57,6 @@ final class EscTema {
 		/** Üstüne gelme animasyonu (0..1, yumuşak) ve üstüne gelindiği an (ışık geçişi için) */
 		float h = 0f;
 		long hBas = 0L;
-		/** Poz seçeneği: hangi poz ve seçili olma animasyonu (0..1) */
-		String poz;
-		float sec = 0f;
 
 		Satir(AbstractWidget w, Tur tur, String yazi, String[] ikon) {
 			this.w = w;
@@ -109,12 +106,6 @@ final class EscTema {
 	private static final String[] I_LAUNCHER = { "ooooooo", "ooooooo", "o.....o", "o.....o", "o.....o", "o.....o", "ooooooo" };
 	/** Fotoğraf makinesi */
 	private static final String[] I_FOTO = { "..ooo..", "ooooooo", "oo...oo", "o..o..o", "oo...oo", "ooooooo", "......." };
-	/** Harita: konum iğnesi */
-	private static final String[] I_HARITA = { "..ooo..", ".o...o.", ".o.o.o.", ".o...o.", "..o.o..", "...o...", "......." };
-	/** Pusula oku (kuzey) */
-	private static final String[] I_KUZEY = { "...o...", "..ooo..", ".ooooo.", "ooooooo", "...o...", "...o...", "...o..." };
-	/** Poz: el sallayan çöp adam */
-	private static final String[] I_POZ = { "...o..o", "..ooo.o", ".o.o.o.", "o..o...", "...o...", "..o.o..", ".o...o." };
 	/** Satırın sağında üstüne gelince çıkan küçük ok (3x5) */
 	private static final String[] I_SAG = { "o..", ".o.", "..o", ".o.", "o.." };
 
@@ -206,23 +197,13 @@ final class EscTema {
 		ws.add(ark.w);
 		ws.add(launcher.w);
 		ws.add(hesap.w);
-		// Esc kamerası açıksa: Fotoğraf (panel gizlenir, karakter objektife bakar) ve Harita (tepeden)
+		// Esc kamerası açıksa: Fotoğraf (panel gizlenir, karakter objektife bakar)
+		// (Karakter pozu düğmesi yok: Esc açılınca el sallar, uzun beklemede oturur/dans eder; bkz. Poz)
 		boolean kamera = !"kapali".equals(EscKamera.stil());
-		Satir foto = null, harita = null;
-		// Karakter pozu: Selam / Otur / Dans (seçiliye tekrar basınca normale döner)
-		List<Satir> pozlar = new ArrayList<>();
+		Satir foto = null;
 		if (kamera) {
 			foto = new Satir(Button.builder(Component.empty(), b -> EscKamera.fotoCek()).build(), Tur.FOTO, Dil.t("Fotoğraf"), I_FOTO);
-			harita = new Satir(Button.builder(Component.empty(), b -> EscKamera.haritaDugmesi()).build(), Tur.HARITA, Dil.t("Harita"), I_HARITA);
 			ws.add(foto.w);
-			ws.add(harita.w);
-			for (String p : Poz.POZLAR) {
-				Satir s = new Satir(Button.builder(Component.empty(), b -> Poz.sec(p)).build(), Tur.POZ, Poz.ad(p), I_POZ);
-				s.poz = p;
-				s.sec = p.equals(Poz.secili()) ? 1f : 0f;
-				pozlar.add(s);
-				ws.add(s.w);
-			}
 		}
 
 		// Sıra: Oyuna dön | KCZ Menü, Arkadaşlar, Launcher, Ayarlar, Başarımlar+İstatistik, dünya, ekstra | hesap + simgeler | çıkış
@@ -238,7 +219,7 @@ final class EscTema {
 		String t = Ayar.get().tema.ad;
 		boolean sinema = "sinema".equals(t);
 		int pad = 11, bas = sinema ? 50 : 40, buyuk = 24, ara = 3, satirH = 19;
-		int satirSayisi = liste.size() + (ciftSatir ? 1 : 0) + (kamera ? 2 : 0);
+		int satirSayisi = liste.size() + (ciftSatir ? 1 : 0) + (kamera ? 1 : 0);
 		// Sığmazsa sırayla küçült: satırlar, "Oyuna dön", aralıklar, başlık (sinema şeritleri de hesaba katılır)
 		int serit = sinema ? Math.max(12, yuk / 16) : 0;
 		int alan = yuk - 10 - 2 * serit;
@@ -271,18 +252,7 @@ final class EscTema {
 			y += satirH + ara;
 		}
 		if (kamera) {
-			int yarim = (w - ara) / 2;
-			yerlestir(foto.w, x, y, yarim, satirH);
-			yerlestir(harita.w, x + yarim + ara, y, w - yarim - ara, satirH);
-			y += satirH + ara;
-			// Poz sırası: solda simge + "Poz" (çizici yazar), sağda eşit seçenekler
-			int etiket = pozEtiketi(mc.font);
-			int n = pozlar.size(), sx = x + etiket;
-			int sw = (w - etiket - (n - 1) * 2) / n;
-			for (int i = 0; i < n; i++) {
-				yerlestir(pozlar.get(i).w, sx, y, i == n - 1 ? x + w - sx : sw, satirH);
-				sx += sw + 2;
-			}
+			yerlestir(foto.w, x, y, w, satirH);
 			y += satirH + ara;
 		}
 		y += 7 - ara;
@@ -307,11 +277,7 @@ final class EscTema {
 		hepsi.addAll(liste);
 		if (basarim != null) hepsi.add(basarim);
 		if (istat != null) hepsi.add(istat);
-		if (kamera) {
-			hepsi.add(foto);
-			hepsi.add(harita);
-			hepsi.addAll(pozlar);
-		}
+		if (kamera) hepsi.add(foto);
 		hepsi.add(hesap);
 		hepsi.addAll(cipler);
 		if (kes != null) hepsi.add(kes);
@@ -327,11 +293,6 @@ final class EscTema {
 	/** Panelin toplam yüksekliği: başlık + "Oyuna dön" + satırlar + hesap sırası + çıkış */
 	private static int panelBoyu(int pad, int bas, int buyuk, int ara, int satirH, int satirSayisi) {
 		return pad + bas + buyuk + 7 + satirSayisi * (satirH + ara) + 7 + satirH + ara + satirH + pad;
-	}
-
-	/** Poz sırasının solundaki simge + "Poz" yazısının genişliği */
-	private static int pozEtiketi(Font font) {
-		return Math.max(34, 5 + 7 + 5 + font.width(yz(Dil.t("Poz"), YAZI)) + 7);
 	}
 
 	private static void yerlestir(AbstractWidget w, int x, int y, int gen, int yuk) {
@@ -388,29 +349,24 @@ final class EscTema {
 			long simdi = System.currentTimeMillis();
 			float gir = Math.min(1f, (simdi - acilis) / 240f);
 			gir = 1 - (1 - gir) * (1 - gir) * (1 - gir);
-			// Haritada panel sola kayıp kaybolur, karartma ve sinema şeritleri de söner
-			float hg = EscKamera.haritaGorunur();
-			int kay = (int) ((1 - gir) * -16) - (int) ((px + pw + 40) * hg);
+			int kay = (int) ((1 - gir) * -16);
 			int gen = this.getWidth(), yuk = this.getHeight();
 			boolean sinema = "sinema".equals(tema), gece = "gece".equals(tema);
-			boolean haritaUygun = EscKamera.haritaUygun();
-			panelSag = gen > 0 ? (px + pw) / (float) gen * (1 - hg) : 0f;
+			panelSag = gen > 0 ? (px + pw) / (float) gen : 0f;
 			panelSagAn = simdi;
-			// Haritadayken panelin (görünmez) düğmeleri tıklanmasın, ipucu balonu çıkmasın
-			for (Satir r : satirlar) r.w.visible = r.gorunur && hg < 0.5f;
 
 			// Sol kenardan sağa doğru kararma (panelin arkası okunaklı olsun, sağdaki karakter net kalsın)
 			int kararmaW = Math.min(gen, px + pw + 130);
-			for (int i = 0; i < kararmaW && hg < 0.99f; i += 2) {
+			for (int i = 0; i < kararmaW; i += 2) {
 				float t = i / (float) kararmaW;
 				float a = t < 0.45f ? 1f : 1f - (t - 0.45f) / 0.55f;
-				g.fill(i, 0, i + 2, yuk, alfa(s.karart, (s.karart >>> 24) / 255f * a * a * gir * (1 - hg)));
+				g.fill(i, 0, i + 2, yuk, alfa(s.karart, (s.karart >>> 24) / 255f * a * a * gir));
 			}
-			if (sinema && hg < 0.99f) {
+			if (sinema) {
 				// Sinema şeritleri
 				int bant = Math.max(12, yuk / 16);
-				g.fill(0, 0, gen, bant, alfa(0xFF000000, 0.94f * (1 - hg)));
-				g.fill(0, yuk - bant, gen, yuk, alfa(0xFF000000, 0.94f * (1 - hg)));
+				g.fill(0, 0, gen, bant, alfa(0xFF000000, 0.94f));
+				g.fill(0, yuk - bant, gen, yuk, alfa(0xFF000000, 0.94f));
 			}
 
 			g.pose().pushMatrix();
@@ -475,13 +431,12 @@ final class EscTema {
 			son = simdi;
 			int vurgu = sinema ? s.v1 : s.v2;
 			int sira = 0;
-			boolean pozEtiket = false;
 			for (Satir r : satirlar) {
 				AbstractWidget w = r.w;
 				if (!r.gorunur) continue;
 				float gi = Math.max(0f, Math.min(1f, (simdi - acilis - 50 - sira++ * 22) / 260f));
 				gi = 1 - (1 - gi) * (1 - gi) * (1 - gi);
-				boolean ust = w.active && w.isHoveredOrFocused() && hg < 0.5f;
+				boolean ust = w.active && w.isHoveredOrFocused();
 				r.h += ((ust ? 1f : 0f) - r.h) * (1f - (float) Math.exp(-dts * 14));
 				if (ust && r.hBas == 0L) r.hBas = simdi;
 				else if (!ust) r.hBas = 0L;
@@ -552,23 +507,6 @@ final class EscTema {
 						int renk = w.active ? karistir(karistir(s.yazi, s.soluk, 0.15f), 0xFFFFFFFF, t) : alfa(s.soluk, 0.5f);
 						g.text(font, yz(kirp(font, r.yazi, ww - 24, YAZI), YAZI), x + 18, ty, al(renk), false);
 					}
-					case POZ -> {
-						// Seçili poz vurgu rengiyle dolar (yumuşak); diğerleri üstüne gelince aydınlanır
-						r.sec += ((r.poz.equals(Poz.secili()) ? 1f : 0f) - r.sec) * (1f - (float) Math.exp(-dts * 12));
-						float sc = r.sec;
-						if (!pozEtiket) {
-							pozEtiket = true;
-							int lx = px + pad;
-							ikon(g, I_POZ, lx + 5, y + (h - 7) / 2, al(vurgu));
-							g.text(font, yz(Dil.t("Poz"), YAZI), lx + 17, ty, al(s.soluk), false);
-						}
-						kutu(g, x, y, ww, h, al(karistir(karistir(s.cip, Ayar.ac(s.cip, 0.12f), t), s.v1, sc)));
-						if (sc < 0.99f) cerceve(g, x, y, ww, h, al(alfa(vurgu, 0.6f * t * (1 - sc))));
-						if (sc > 0.01f) g.fill(x + 1, y, x + ww - 1, y + 1, al(alfa(0xFFFFFFFF, 0.25f * sc)));
-						Component c = yz(kirp(font, r.yazi, ww - 6, YAZI), YAZI);
-						int renk = karistir(karistir(s.soluk, s.yazi, 0.5f + 0.5f * t), s.vurguYazi, sc);
-						g.text(font, c, x + (ww - font.width(c)) / 2, ty, al(renk), false);
-					}
 					default -> {
 						if (t > 0.01f) {
 							// Zemin: sinemada soldan sağa sönen turuncu ışık, diğerlerinde yumuşak kutu
@@ -580,8 +518,7 @@ final class EscTema {
 								else g.fillGradient(x, by0, x + 2, by0 + bh, al(s.v1), al(s.v3));
 							}
 						}
-						// Harita: gökyüzü kapalıysa soluk (tıklanınca nedenini söyler)
-						boolean soluk = !w.active || (r.tur == Tur.HARITA && !haritaUygun);
+						boolean soluk = !w.active;
 						int sag = r.tur == Tur.ARKADAS ? rozet(g, font, x + ww - 4, y, h) : 0;
 						int ikonRenk = soluk ? alfa(s.soluk, 0.45f) : karistir(s.soluk, vurgu, t);
 						int renk = soluk ? alfa(s.soluk, 0.5f) : karistir(karistir(s.yazi, s.soluk, 0.15f), 0xFFFFFFFF, t);
@@ -612,72 +549,20 @@ final class EscTema {
 					+ java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), INCE);
 			int dw = font.width(durum);
 			int dy = sinema ? yuk - Math.max(12, yuk / 16) / 2 - 4 : yuk - 14;
-			if (!sinema || hg > 0.5f) kutu(g, gen - dw - 16, dy - 4, dw + 10, 15, alfa(s.cip, 0.75f));
+			if (!sinema) kutu(g, gen - dw - 16, dy - 4, dw + 10, 15, alfa(s.cip, 0.75f));
 			g.text(font, durum, gen - dw - 11, dy, sinema ? 0xFFD9BBA6 : s.soluk, false);
 
-			if (hg > 0.02f) haritaUstu(g, font, gen, yuk, hg);
-
 			// Altta, karakterin hizasında kısa yazı: fotoğraf kaydedildi > uyarı > "Sürükle: çevir..." ipucu
-			int cx = hg > 0.5f ? gen / 2 : (int) ((panelSag + 1) / 2 * gen);
+			int cx = (int) ((panelSag + 1) / 2 * gen);
 			String uyari = EscKamera.uyari();
 			if (EscKamera.fotoYeni()) hap(g, font, Dil.t("Fotoğraf kaydedildi"), cx, yuk - 40, 1f, s.v1, s.vurguYazi);
 			else if (uyari != null) hap(g, font, uyari, cx, yuk - 40, 1f, alfa(s.cip, 0.92f), 0xFFFCA5A5);
-			else if (hg < 0.01f && EscKamera.ipucu() > 0.05f) {
-				hap(g, font, Dil.t("Sürükle: çevir · Tekerlek: yakın / uzak / harita"), cx, yuk - 40, EscKamera.ipucu(), alfa(s.cip, 0.85f), s.soluk);
+			else if (EscKamera.ipucu() > 0.05f) {
+				hap(g, font, Dil.t("Sürükle: çevir · Tekerlek: yakın / uzak"), cx, yuk - 40, EscKamera.ipucu(), alfa(s.cip, 0.85f), s.soluk);
 			}
 			// Fotoğraf parlaması
 			float fl = EscKamera.flas();
 			if (fl > 0.02f) g.fill(0, 0, gen, yuk, alfa(0xFFFFFFFF, 0.75f * fl));
-		}
-
-		/** Haritanın üstü: pusula (kuzey yukarıda), karakterin yeri ve yönü, koordinat ve kısa yardım */
-		private void haritaUstu(Ciz g, Font font, int gen, int yuk, float hg) {
-			float a = Math.min(1f, (hg - 0.6f) / 0.4f);
-			if (a < 0.05f) return;
-			int cx = gen / 2;
-			// Pusula: ok + "K" (kuzey) yan yana
-			Component k = yz(Dil.t("K"), YAZI);
-			int pw2 = 7 + 5 + font.width(k) + 14;
-			kutu(g, cx - pw2 / 2, 6, pw2, 17, alfa(s.cip, 0.85f * a));
-			ikon(g, I_KUZEY, cx - pw2 / 2 + 7, 11, alfa(s.v1, a));
-			g.text(font, k, cx - pw2 / 2 + 7 + 7 + 5, 11, alfa(s.yazi, a), false);
-			// Karakter: bakış yönünü gösteren ok (gölgeli)
-			float[] p = EscKamera.haritaIsareti(gen, yuk);
-			if (p != null) {
-				float nabiz = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0));
-				g.pose().pushMatrix();
-				g.pose().translate(p[0], p[1]);
-				kutu(g, -9, -9, 18, 18, alfa(s.v1, (0.12f + 0.16f * nabiz) * a));
-				g.pose().rotate((float) (Math.PI + Math.toRadians(p[2])));
-				ok(g, 7, alfa(0xFF000000, 0.6f * a), 1);
-				ok(g, 6, alfa(s.v1, a), 0);
-				g.pose().popMatrix();
-			}
-			// Altta: koordinat ve yardım
-			int[] b = EscKamera.haritaBilgi();
-			Component c1 = yz("X " + b[0] + "   Y " + b[1] + "   Z " + b[2] + "   ·   " + b[3] + Dil.t(" blok yukarıdan"), YAZI);
-			Component c2 = yz(Dil.t("Sürükle: kaydır · Tekerlek: yakın / uzak · Sağ tık: geri"), INCE);
-			int w = Math.max(font.width(c1), font.width(c2)) + 20;
-			int by = yuk - 50;
-			kutu(g, cx - w / 2, by, w, 30, alfa(s.cip, 0.88f * a));
-			g.text(font, c1, cx - font.width(c1) / 2, by + 6, alfa(s.yazi, a), false);
-			g.text(font, c2, cx - font.width(c2) / 2, by + 18, alfa(s.soluk, a), false);
-		}
-
-		/** Yukarı bakan ok (merkez 0,0): döndürülmüş pozda çizilir; kalin = gölge için 1 piksel geniş */
-		private static void ok(Ciz g, int boy, int renk, int kalin) {
-			for (int j = 0; j < 2 * boy; j++) {
-				int yarim = j / 2 + kalin;
-				int y = j - boy;
-				if (j > boy * 1.3f) {
-					// Okun altındaki çentik
-					int bosluk = (int) (j - boy * 1.3f);
-					g.fill(-yarim, y, -bosluk, y + 1, renk);
-					g.fill(bosluk + 1, y, yarim + 1, y + 1, renk);
-				} else {
-					g.fill(-yarim, y, yarim + 1, y + 1, renk);
-				}
-			}
 		}
 
 		/** Ortalı küçük kutu yazı (a: saydamlık) */

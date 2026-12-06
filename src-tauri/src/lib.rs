@@ -171,7 +171,29 @@ fn uyandir(app: &AppHandle) {
 static OYUN_BASLADI_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 pub fn oyun_durumu(mut veri: Value) {
+    // Kaç oyun açık ("+ Bir oyun daha aç"): arayüz düğmeyi ve sayıyı buna göre gösterir
+    veri["adet"] = json!(oyun::acik_oyun_sayisi());
+    veri["hesaplar"] = json!(oyun::acik_hesaplar());
+    let ek = veri["ek"].as_bool().unwrap_or(false);
+    let kalan = veri["kalan"].as_u64().unwrap_or(0);
+    let tur = veri["tur"].as_str().unwrap_or("").to_string();
+    // İkinci oyun açıldı (süre, Discord, launcher'ı gizleme ilk oyunla zaten yapıldı) ya da bir oyun kapandı
+    // ama başkası hâlâ açık (süre, Discord, oyun sonu özeti ve launcher'ın geri gelmesi son oyun kapanınca)
+    let yan_oyun = (tur == "acik" && ek) || (tur == "kapandi" && kalan > 0);
     match veri["tur"].as_str() {
+        _ if yan_oyun => {
+            // Kapanan oyun çöktüyse sadece onun çökmesine bak
+            let kod = veri["kod"].as_i64().unwrap_or(0);
+            if tur == "kapandi" && kod != 0 && kod != 130 && kod != 143 {
+                veri["cokme"] = cokme::incele(kod as i32);
+            }
+            // Launcher uyuyorsa: uyanınca güncel oyun sayısıyla "oyun açık" görünsün
+            if UYUYOR.load(std::sync::atomic::Ordering::SeqCst) {
+                *SON_DURUM.lock().unwrap() = Some(json!({
+                    "tur": "acik", "sessiz": true, "surum": veri["surum"], "adet": veri["adet"], "hesaplar": veri["hesaplar"]
+                }));
+            }
+        }
         Some("acik") => {
             let simdi = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
             OYUN_BASLADI_MS.store(simdi, std::sync::atomic::Ordering::SeqCst);
@@ -1143,12 +1165,45 @@ async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil
         mod_sunucusu: mod_anahtari,
         yetki,
         modsuz: modsuz.unwrap_or(false),
+        ek: false,
     })
     .await;
     match sonuc {
         Ok(()) => json!({ "ok": true }),
         Err(e) => {
             log(format!("HATA: {e}"));
+            json!({ "ok": false, "hata": e })
+        }
+    }
+}
+
+/// "+ Bir oyun daha aç": oyun açıkken seçilen hesapla (aynı hesap da olur) aynı profilden bir oyun daha.
+/// Launcher'ın açık hesabı değişmez.
+#[tauri::command]
+async fn ek_oyun_ac(uuid: String) -> Value {
+    if oyun::acik_oyun_sayisi() == 0 {
+        return json!({ "ok": false, "hata": "Açık oyun yok; Oyna ile aç." });
+    }
+    let yetki = match hesap::hesap_yetkisi(&uuid).await {
+        Ok(o) => o,
+        Err(e) => return json!({ "ok": false, "hata": e }),
+    };
+    let Some(s) = oyun::ek_oyun_sablonu(&yetki.uuid) else {
+        return json!({ "ok": false, "hata": "Açık oyun kalmadı; Oyna ile aç." });
+    };
+    let sonuc = oyun::baslat(oyun::Acilis {
+        ayarlar: s.ayarlar,
+        hedef_sunucu: s.hedef_sunucu,
+        mod_sunucusu: s.mod_sunucusu,
+        yetki,
+        modsuz: s.modsuz,
+        ek: true,
+    })
+    .await;
+    match sonuc {
+        Ok(()) => json!({ "ok": true }),
+        Err(e) => {
+            log(format!("HATA (bir oyun daha): {e}"));
             json!({ "ok": false, "hata": e })
         }
     }
@@ -1359,6 +1414,7 @@ pub fn run() {
             surum_yukle,
             surum_sil,
             oyun_baslat,
+            ek_oyun_ac,
             oyun_klasor_ac,
             sistem_tara,
             performans_uygula,

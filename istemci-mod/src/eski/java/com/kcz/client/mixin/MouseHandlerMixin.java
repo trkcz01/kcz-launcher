@@ -44,14 +44,14 @@ public class MouseHandlerMixin {
 		}
 	}
 
-	/** Esc kamerası: boş yeri sürükle = çevir (haritada kaydır), sağ tık = haritadan karaktere dön */
+	/** Esc kamerası: boş yeri sürükle = çevir */
 	@Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
 	private void kcz$escFare(long pencere, int tus, int eylem, int degistirici, CallbackInfo ci) {
 		if (pencere != Minecraft.getInstance().getWindow().getWindow()) return;
 		if (EscKamera.fareTusu(tus, eylem)) ci.cancel();
 	}
 
-	/** Esc kamerası: tekerlek = yakın / uzak / harita */
+	/** Esc kamerası: tekerlek = yakın / uzak */
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void kcz$escTekerlek(long pencere, double yatay, double dikey, CallbackInfo ci) {
 		if (pencere != Minecraft.getInstance().getWindow().getWindow()) return;

@@ -22,6 +22,7 @@
     panoyaYaz: (metin) => navigator.clipboard.writeText(String(metin || '')).catch(() => {}),
     cikisYap: () => cagir('hesap_cikis'),
     hesapListesi: () => cagir('hesap_listesi'),
+  ekOyunAc: (uuid) => cagir('ek_oyun_ac', { uuid: String(uuid || '') }),
     hesapGec: (uuid) => cagir('hesap_gec', { uuid: String(uuid || '') }),
     hesapUnut: (uuid) => cagir('hesap_unut', { uuid: String(uuid || '') }),
     cevrimdisiGiris: (ad) => cagir('hesap_cevrimdisi_giris', { ad: String(ad || '') }),

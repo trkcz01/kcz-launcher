@@ -93,6 +93,8 @@ public final class Ses {
 	}
 
 	public static void tick(Minecraft mc) {
+		// İkinci oyun: sesli sohbet ilk oyunda (kcz-ses.json'a iki oyun birden yazmasın, silmesin de)
+		if (KczClient.EK_OYUN) return;
 		Ayar a = Ayar.get();
 		boolean ekran = ekranAcik();
 		if (!ekran) deneme = false;

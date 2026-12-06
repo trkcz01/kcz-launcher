@@ -71,8 +71,6 @@ public class Ayar {
 	 * 2 = eski stiller yenilere çevrildi (360 → kuş bakışı, önden → F5)
 	 */
 	public int escKameraGocu = 0;
-	/** Esc'de karakterin pozu (sadece kendi ekranında): "yok", "selam" (el sallar), "otur", "dans" */
-	public String escPoz = "yok";
 	/** Esc menüsü solda KCZ paneli olsun (her temada; kapalıysa oyunun kendi menüsü + KCZ düğmeleri) */
 	public boolean escTasarim = true;
 	/** Esc panelinde yeni yazı tipleri (başlık Exo 2, düğmeler Montserrat) */
@@ -256,7 +254,6 @@ public class Ayar {
 						a.escKameraGocu = 2;
 					}
 					if (!"f5".equals(a.escKamera) && !"kapali".equals(a.escKamera)) a.escKamera = "kus";
-					if (!java.util.List.of("selam", "otur", "dans").contains(a.escPoz)) a.escPoz = "yok";
 					if (!"ses".equals(a.sesMod)) a.sesMod = "bas";
 					a.sesEsik = sinir(a.sesEsik, 0.05f, 0.95f, 0.45f);
 					a.mikKazanc = sinir(a.mikKazanc, 0f, 2f, 1f);

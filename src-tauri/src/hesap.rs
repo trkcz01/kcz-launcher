@@ -539,6 +539,28 @@ pub async fn oturumu_yenile() -> Value {
     if k.yenileme.is_empty() {
         return json!({ "girisli": false });
     }
+    let sonuc = ms_yenile(&k).await.map(|(o, yeni)| {
+        kaydet(&yeni);
+        o
+    });
+    match sonuc {
+        Ok(o) => {
+            oturum_ayarla(&o);
+            profil_json(&o)
+        }
+        Err(e) => {
+            // Yenilenemedi ama eldeki Minecraft anahtarı hâlâ geçerli: onunla devam (oyun açılsın)
+            if let Some(o) = mevcut.filter(|o| o.yas() < SON_KULLANIM) {
+                log(format!("Hesap yenilenemedi ({e}); geçerli oturumla devam ediliyor."));
+                return profil_json(&o);
+            }
+            json!({ "girisli": false, "hata": e })
+        }
+    }
+}
+
+/// Microsoft yenileme anahtarıyla taze Minecraft oturumu. Dönen Kayit: saklanacak (yenilenmiş) anahtar.
+async fn ms_yenile(k: &Kayit) -> Sonuc<(Oturum, Kayit)> {
     let istemci = if k.yontem == "pencere" { PENCERE_ISTEMCI } else { CIHAZ_ISTEMCI };
     let zincir = async {
         let mut alanlar = vec![
@@ -557,31 +579,59 @@ pub async fn oturumu_yenile() -> Value {
         }
         let o = msden_minecrafta(&erisim).await?;
         let yeni = metin(&j, "refresh_token");
-        kaydet(&Kayit {
+        let kayit = Kayit {
             yontem: k.yontem.clone(),
             yenileme: if yeni.is_empty() { k.yenileme.clone() } else { yeni },
-        });
-        Ok::<Oturum, String>(o)
+        };
+        Ok::<(Oturum, Kayit), String>((o, kayit))
     };
     // Takılan bir istek OYNA'yı dakikalarca bekletmesin: zincirin tamamına üst sınır
-    let sonuc: Sonuc<Oturum> = match tokio::time::timeout(ZINCIR_SINIRI, zincir).await {
+    match tokio::time::timeout(ZINCIR_SINIRI, zincir).await {
         Ok(s) => s,
         Err(_) => Err("Microsoft girişi zamanında cevap vermedi.".into()),
-    };
-    match sonuc {
-        Ok(o) => {
-            oturum_ayarla(&o);
-            profil_json(&o)
-        }
-        Err(e) => {
-            // Yenilenemedi ama eldeki Minecraft anahtarı hâlâ geçerli: onunla devam (oyun açılsın)
-            if let Some(o) = mevcut.filter(|o| o.yas() < SON_KULLANIM) {
-                log(format!("Hesap yenilenemedi ({e}); geçerli oturumla devam ediliyor."));
-                return profil_json(&o);
-            }
-            json!({ "girisli": false, "hata": e })
-        }
     }
+}
+
+/* ---------- İkinci oyun: başka bir kayıtlı hesabın oturumu ----------
+"+ Bir oyun daha aç": launcher'ın açık hesabı değişmez; seçilen hesabın anahtarı kendi kasasından yenilenir
+(yenilenen anahtar yine o hesabın kasasına yazılır). Aynı hesap ikinci kez de açılabilir. */
+static EK_OTURUMLAR: LazyLock<Mutex<std::collections::HashMap<String, Oturum>>> = LazyLock::new(|| Mutex::new(Default::default()));
+
+pub async fn hesap_yetkisi(uuid: &str) -> Sonuc<Oturum> {
+    let l = liste_oku();
+    let acik = OTURUM.lock().unwrap().as_ref().is_some_and(|o| o.uuid == uuid);
+    if acik || l.aktif == uuid {
+        return yetki().await.ok_or_else(|| "Hesabın girişi yenilenemedi, launcher'da tekrar giriş yap.".to_string());
+    }
+    let Some(h) = l.liste.iter().find(|x| x.uuid == uuid) else {
+        return Err("Bu hesap launcher'da kayıtlı değil.".into());
+    };
+    if h.cevrimdisi {
+        return Ok(Oturum {
+            ad: h.ad.clone(),
+            uuid: crate::cevrimdisi::uuid_hesapla(&h.ad),
+            erisim: String::new(),
+            zaman: SystemTime::now(),
+        });
+    }
+    if let Some(o) = EK_OTURUMLAR.lock().unwrap().get(uuid).filter(|o| o.yas() < TAZE_SURE).cloned() {
+        return Ok(o);
+    }
+    let kasa = hesap_kasasi(uuid);
+    let m = kasa
+        .as_ref()
+        .and_then(|e| e.get_password().ok())
+        .ok_or("Bu hesabın girişi bulunamadı, hesabı tekrar ekle.")?;
+    let k: Kayit = serde_json::from_str(&m).map_err(|_| "Bu hesabın girişi bozuk, hesabı tekrar ekle.".to_string())?;
+    if k.yenileme.is_empty() {
+        return Err("Bu hesabın girişi bulunamadı, hesabı tekrar ekle.".into());
+    }
+    let (o, yeni) = ms_yenile(&k).await?;
+    if let (Some(e), Ok(m)) = (kasa, serde_json::to_string(&yeni)) {
+        let _ = e.set_password(&m);
+    }
+    EK_OTURUMLAR.lock().unwrap().insert(uuid.to_string(), o.clone());
+    Ok(o)
 }
 
 /// Oyunu başlatmak ve skin işlemleri için geçerli oturum

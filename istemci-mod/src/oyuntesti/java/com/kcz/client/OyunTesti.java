@@ -51,7 +51,8 @@ public final class OyunTesti {
 			adim(7.7, "ust-kes-tam", () -> foto(mc));
 		}
 		if (senaryo.contains("poz")) {
-			// Karakter pozları: selam (iki an), otur, dans (üç an), fotoğraf modunda dans, kapatınca normal
+			// Karakter pozları: Esc açılınca kendiliğinden selam (iki an), sonra normal; uzun bekleme pozları
+			// (otur, dans) 1 dk beklememek için elle verilir; en sonda yine kendiliğinden (normal)
 			adim(3, "poz-esc-ac", () -> Uyum.ekranAc(new PauseScreen(true)));
 			// Kamera öne dönsün ve yaklaşsın (yüz ve kollar net görünsün)
 			adim(3.6, "poz-one-don", () -> {
@@ -59,21 +60,20 @@ public final class OyunTesti {
 				if ("f5".equals(EscKamera.stil())) EscKamera.surukleIs(720, 30);
 				for (int i = 0; i < 4; i++) EscKamera.tekerlekIs(1);
 			});
-			adim(4.6, "poz-normal", () -> foto(mc));
-			adim(4.7, "poz-selam", () -> Poz.sec("selam"));
-			adim(5.6, "poz-selam-1", () -> foto(mc));
-			adim(5.75, "poz-selam-2", () -> foto(mc));
-			adim(6.0, "poz-otur", () -> Poz.sec("otur"));
-			adim(7.0, "poz-otur-foto", () -> foto(mc));
-			adim(7.2, "poz-dans", () -> Poz.sec("dans"));
-			adim(8.1, "poz-dans-1", () -> foto(mc));
-			adim(8.35, "poz-dans-2", () -> foto(mc));
-			adim(8.6, "poz-dans-3", () -> foto(mc));
-			adim(12.6, "poz-dans-disko", () -> foto(mc));
-			adim(12.9, "poz-dans-disko-2", () -> foto(mc));
-			adim(13.2, "poz-kapat", () -> Poz.sec("dans"));
-			adim(14.0, "poz-kapali", () -> foto(mc));
-			adim(14.2, "poz-esc-kapat", () -> Uyum.ekranAc(null));
+			adim(4.6, "poz-selam-1", () -> foto(mc));
+			adim(4.75, "poz-selam-2", () -> foto(mc));
+			adim(6.9, "poz-normal", () -> foto(mc));
+			adim(7.0, "poz-otur", () -> Poz.zorla("otur"));
+			adim(8.0, "poz-otur-foto", () -> foto(mc));
+			adim(8.2, "poz-dans", () -> Poz.zorla("dans"));
+			adim(9.1, "poz-dans-1", () -> foto(mc));
+			adim(9.35, "poz-dans-2", () -> foto(mc));
+			adim(9.6, "poz-dans-3", () -> foto(mc));
+			adim(13.6, "poz-dans-disko", () -> foto(mc));
+			adim(13.9, "poz-dans-disko-2", () -> foto(mc));
+			adim(14.2, "poz-kapat", () -> Poz.zorla(null));
+			adim(15.0, "poz-kapali", () -> foto(mc));
+			adim(15.2, "poz-esc-kapat", () -> Uyum.ekranAc(null));
 		}
 		if (senaryo.equals("hud")) {
 			adim(3, "hud-ac", () -> Uyum.ekranAc(new HudDuzenleEkrani(null)));
@@ -153,7 +153,7 @@ public final class OyunTesti {
 			son = 12;
 		}
 		if (senaryo.contains("vitrin")) {
-			// Karakter vitrini: imleç takibi, sürükleme, tekerlekle harita, haritada kaydırma, fotoğraf düğmesi
+			// Karakter vitrini: imleç takibi, sürükleme, tekerlekle uzaklaşma (harita yok), fotoğraf düğmesi
 			adim(3, "vitrin-ac", () -> Uyum.ekranAc(new PauseScreen(true)));
 			adim(4.6, "vitrin-acildi", () -> foto(mc));
 			adim(4.7, "foto-onden", EscKamera::fotoCek);
@@ -163,12 +163,11 @@ public final class OyunTesti {
 			adim(7.2, "surukle-sonra", () -> foto(mc));
 			adim(7.4, "uzaklas", () -> {
 				for (int i = 0; i < 9; i++) EscKamera.tekerlekIs(-1);
-				KczClient.LOG.info("KCZ TEST: harita uygun={} gorunur={}", EscKamera.haritaUygun(), EscKamera.haritaGorunur());
 			});
-			adim(9.2, "harita", () -> foto(mc));
-			adim(9.4, "harita-kaydir", () -> EscKamera.surukleIs(-300, 120));
-			adim(10.6, "harita-kaydirildi", () -> foto(mc));
-			adim(10.8, "harita-kapat", () -> KczClient.LOG.info("KCZ TEST: sag tik tutuldu={}", EscKamera.fareTusu(1, 1)));
+			adim(9.2, "en-uzak", () -> foto(mc));
+			adim(9.4, "yaklas", () -> {
+				for (int i = 0; i < 9; i++) EscKamera.tekerlekIs(1);
+			});
 			adim(12.4, "vitrine-dondu", () -> foto(mc));
 			adim(12.6, "foto-dugmesi", EscKamera::fotoCek);
 			adim(13.4, "foto-sonra", () -> foto(mc));

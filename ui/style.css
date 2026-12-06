@@ -995,6 +995,18 @@ body:not([data-saydam="0"]) { --taban: 6, 7, 10; }
 }
 .uygun-surum:hover:not(:disabled) { background: color-mix(in srgb, var(--v) 30%, transparent); transform: translateY(-1px); }
 .uygun-surum svg { width: 10px; height: 10px; fill: currentColor; stroke: none; }
+/* "+ Bir oyun daha aç" ve hesap seçimi (Oyna bloğunun üstünde açılır) */
+/* Açık renkli arka planlarda da okunsun: koyu zemin */
+.ek-oyun-btn { background: rgba(15, 17, 22, .62); border-color: rgba(255, 255, 255, .22); backdrop-filter: blur(8px); }
+.ek-oyun-btn:hover:not(:disabled) { background: rgba(15, 17, 22, .8); }
+.ek-oyun-btn:disabled { opacity: .75; cursor: default; }
+/* Arkasındaki sunucu adı içinden görünmesin: tam dolu zemin */
+.ek-oyun-menu { max-height: 320px; overflow-y: auto; background: rgba(20, 22, 28, .97); backdrop-filter: blur(14px); }
+.ek-oyun-baslik { padding: 2px 6px 4px; font-size: 11px; font-weight: 700; color: var(--soluk); }
+.ek-oyun-not { padding: 6px 6px 2px; font-size: 10.5px; line-height: 1.4; color: var(--cok-soluk); }
+.ek-oyun-menu .hesap-satir.oyunda small { color: var(--yesil); }
+/* Gece: sunucu adı Oyna bloğunun hemen üstünde; düğme görününce adı bir satır yukarı al */
+body[data-tema="gece"]:has(#ekOyunBtn:not([hidden])) .sahne-bilgi { bottom: 168px; }
 
 /* Sunucu kartı: "Sunucu ekle" satırıyla aynı sade görünüm */
 .sk {

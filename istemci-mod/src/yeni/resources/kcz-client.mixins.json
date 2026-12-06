@@ -3,6 +3,7 @@
 	"package": "com.kcz.client.mixin",
 	"compatibilityLevel": "JAVA_${java}",
 	"client": [
+		"BaslikMixin",
 		"CameraMixin",
 		"ChatScreenErisim",
 		"EditBoxErisim",
