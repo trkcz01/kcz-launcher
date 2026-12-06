@@ -1292,8 +1292,10 @@ body.boyutlaniyor, body.boyutlaniyor * { user-select: none; }
 .yp-yonetici { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13px; border-top: 1px solid rgba(255, 255, 255, .06); }
 .yp-yonetici small { color: var(--cok-soluk); font-size: 11px; }
 
-/* Oyun açıkken launcher'daki bütün animasyonlar dursun (işlemci ve ekran kartı oyuna kalsın) */
-body.oyun-acik *, body.oyun-acik *::before, body.oyun-acik *::after { animation-play-state: paused !important; }
+/* Oyun açıkken launcher'daki bütün animasyonlar dursun (işlemci ve ekran kartı oyuna kalsın).
+   Eksi gecikme: beliren şeyler (sayfa, düğme, menü, bildirim, pencere) donmadan önce sonuna atlar.
+   Yoksa saydam ilk karede donup görünmez kalıyordu (oyun açıkken sayfa değiştirince sahne boştu). */
+body.oyun-acik *, body.oyun-acik *::before, body.oyun-acik *::after { animation-play-state: paused !important; animation-delay: -60s !important; }
 
 /* Duyuru şeridi */
 .ust-duyuru { position: absolute; top: 16px; right: 16px; z-index: 12; display: flex; align-items: flex-start; gap: 10px; max-width: min(380px, 45%); padding: 10px 10px 10px 14px; border-radius: 14px; animation: sayfa .4s var(--egri); }
