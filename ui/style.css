@@ -451,7 +451,16 @@ body[data-tema="end"] .sahne-dekor::before {
 }
 body[data-tema="end"] .sahne-dekor::after { left: 15%; right: 15%; bottom: -40px; height: 130px; border-radius: 50%; background: radial-gradient(ellipse, rgba(231, 227, 168, .4), rgba(231, 227, 168, .1) 55%, transparent 70%); }
 /* Siyah: tam karanlık, tek beyaz halka */
-body[data-tema="siyah"] .sahne { background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--v) 18%, transparent), transparent 55%), rgba(0, 0, 0, calc(var(--a-sahne) + .2)); }
+body[data-tema="siyah"] .sahne { background: radial-gradient(ellipse at 70% 100%, color-mix(in srgb, var(--v) 18%, transparent), transparent 55%), rgba(var(--ton, 0, 0, 0), calc(var(--a-sahne) + .2)); }
+/* Siyah (ve Gri tema rengi): karakter Sinema'daki gibi sağda, ışıklı kaidenin üstünde; yanındaki skinler
+   gizli (seçim alttaki kafalardan). Başlık solda kalır. */
+body:is([data-tema="siyah"], [data-tema="gri"]) .sahne { --vitrin-olcek: .84; }
+body:is([data-tema="siyah"], [data-tema="gri"]) .vitrin { left: 40%; }
+body:is([data-tema="siyah"], [data-tema="gri"]) .skin-alt { left: 40%; }
+body:is([data-tema="siyah"], [data-tema="gri"]) .isik { left: 70%; }
+body:is([data-tema="siyah"], [data-tema="gri"]) .zemin { left: 70%; background: radial-gradient(ellipse, color-mix(in srgb, var(--v) 30%, transparent), color-mix(in srgb, var(--v) 8%, transparent) 45%, transparent 70%); }
+body:is([data-tema="siyah"], [data-tema="gri"]) .skin-yer:not(.on) { visibility: hidden; pointer-events: none; }
+body:is([data-tema="siyah"], [data-tema="gri"]) .skin-yer.on .kaide { background: radial-gradient(circle, rgba(255, 255, 255, .2) 0 38%, color-mix(in srgb, var(--v) 62%, transparent) 39% 41%, rgba(255, 255, 255, .05) 42% 62%, transparent 63%); box-shadow: 0 0 60px color-mix(in srgb, var(--v) 40%, transparent); }
 
 .dev-yazi {
   position: absolute; left: 0; right: 0; top: 34px;
@@ -1005,8 +1014,6 @@ body:not([data-saydam="0"]) { --taban: 6, 7, 10; }
 .ek-oyun-baslik { padding: 2px 6px 4px; font-size: 11px; font-weight: 700; color: var(--soluk); }
 .ek-oyun-not { padding: 6px 6px 2px; font-size: 10.5px; line-height: 1.4; color: var(--cok-soluk); }
 .ek-oyun-menu .hesap-satir.oyunda small { color: var(--yesil); }
-/* Gece: sunucu adı Oyna bloğunun hemen üstünde; düğme görününce adı bir satır yukarı al */
-body[data-tema="gece"]:has(#ekOyunBtn:not([hidden])) .sahne-bilgi { bottom: 168px; }
 
 /* Sunucu kartı: "Sunucu ekle" satırıyla aynı sade görünüm */
 .sk {
@@ -1764,6 +1771,10 @@ mark.ara-isaret { background: color-mix(in srgb, var(--v) 40%, transparent); col
 .renk-satir .renk { width: 26px; height: 26px; }
 .renk-satir .ozel-renk { padding: 4px 10px 4px 4px; gap: 8px; border: 1px solid rgba(255, 255, 255, .08); }
 .renk-satir .ozel-renk input { width: 26px; height: 26px; }
+/* Siyah'ın tema rengi düğmeleri: koyu renkler seçilebilsin diye canlı tondan koyuya geçişli, ince çerçeveli */
+.renk.ton { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.renk.ton.secili { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 0 0 2px #0b0d10, 0 0 0 4px #fff; }
+.ton-ad { margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--v); background: color-mix(in srgb, var(--v) 14%, transparent); }
 
 /* Tema kartları: daha büyük önizleme, maskotlu */
 #sayfa-ayarlar .tema-izgara { gap: 10px; margin-bottom: 2px; }
@@ -2288,7 +2299,8 @@ body[data-tema="gece"] .dunya-arka::before { background-image: url(dunya/gece.we
 @keyframes manzara-kb { from { transform: scale(1.02); } to { transform: scale(1.09) translate(-1.2%, -.8%); } }
 body[data-tema="cam"] .dunya-arka::after { background: linear-gradient(90deg, rgba(6, 8, 12, .55) 0, rgba(6, 8, 12, .5) 40%, rgba(6, 8, 12, .08) 72%), linear-gradient(0deg, rgba(6, 8, 12, .55) 0, transparent 34%), linear-gradient(180deg, rgba(6, 8, 12, .35) 0, transparent 16%); }
 body[data-tema="sinema"] .dunya-arka::after { background: linear-gradient(90deg, rgba(10, 6, 20, .78) 0, rgba(10, 6, 20, .55) 42%, rgba(10, 6, 20, .05) 72%), linear-gradient(0deg, rgba(10, 6, 20, .7) 0, transparent 36%), linear-gradient(180deg, rgba(10, 6, 20, .45) 0, transparent 16%); }
-body[data-tema="gece"] .dunya-arka::after { background: radial-gradient(ellipse 46% 60% at 62% 44%, rgba(4, 6, 26, 0), rgba(4, 6, 26, .5) 100%), linear-gradient(0deg, rgba(4, 6, 26, .85) 0, transparent 40%), linear-gradient(180deg, rgba(4, 6, 26, .5) 0, transparent 16%); }
+/* Gece: Sinema gibi solu koyu (büyük başlık ve OYNA okunsun), sağ taraf manzara */
+body[data-tema="gece"] .dunya-arka::after { background: linear-gradient(90deg, rgba(4, 6, 26, .8) 0, rgba(4, 6, 26, .55) 42%, rgba(4, 6, 26, .05) 72%), linear-gradient(0deg, rgba(4, 6, 26, .72) 0, transparent 36%), linear-gradient(180deg, rgba(4, 6, 26, .45) 0, transparent 16%); }
 
 /* Pencere opak (manzara arkada), saydamlık ve lekeler yok */
 body.manzara .pencere { background: var(--zb) !important; }
@@ -2361,40 +2373,34 @@ body[data-tema="sinema"] .zemin { left: 72%; background: radial-gradient(ellipse
 body[data-tema="sinema"] .skin-alt { left: 40%; }
 body[data-tema="sinema"] .skin-yer.on .kaide { background: radial-gradient(circle, rgba(255, 200, 150, .18) 0 38%, rgba(255, 122, 26, .5) 39% 41%, rgba(255, 255, 255, .05) 42% 62%, transparent 63%); }
 
-/* ---------- 3 · GECE ---------- */
-body[data-tema="gece"] .skin-yer { bottom: 232px; }
-body[data-tema="gece"] .skin-yer .kaide { display: none; }
-body[data-tema="gece"] .golge3d { display: none; }
-body[data-tema="gece"] .isik {
-  display: block; left: 50%; top: auto; bottom: 200px; width: 420px; height: 420px; margin-left: -210px; clip-path: none; filter: none; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(139, 92, 246, .42), rgba(34, 211, 238, .1) 60%, transparent); animation: gece-nefes 4.5s ease-in-out infinite;
+/* ---------- 3 · GECE (12-07: Sinema'nın düzeni, Gece'nin renkleri) ---------- */
+body[data-tema="gece"] .sahne-bilgi { left: 30px; top: 70px; right: auto; width: 54%; gap: 6px; }
+body[data-tema="gece"] .ust-etiket { font-size: 11.5px; font-weight: 800; letter-spacing: .3em; color: #67e8f9; }
+body[data-tema="gece"] .sahne-bilgi b {
+  font-family: 'KCZ Anton', 'Segoe UI', sans-serif; font-weight: 400; font-size: 78px; line-height: .95; letter-spacing: .01em; text-transform: uppercase;
+  background: linear-gradient(180deg, #fff 30%, #c4b5fd 72%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .5)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-@keyframes gece-nefes { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
-body[data-tema="gece"] .zemin {
-  bottom: 200px; width: 290px; height: 60px; margin-left: -145px; border: 2px solid rgba(196, 181, 253, .85);
-  background: radial-gradient(ellipse, rgba(139, 92, 246, .45), transparent 70%);
-  box-shadow: 0 0 24px rgba(139, 92, 246, .9), 0 0 60px rgba(139, 92, 246, .45), inset 0 0 22px rgba(34, 211, 238, .55);
-  animation: gece-halka 3s ease-in-out infinite;
-}
-@keyframes gece-halka { 50% { box-shadow: 0 0 34px rgba(139, 92, 246, 1), 0 0 90px rgba(139, 92, 246, .6), inset 0 0 30px rgba(34, 211, 238, .7); } }
-body[data-tema="gece"] .sahne-bilgi { left: 0; right: 0; top: auto; bottom: 138px; align-items: center; text-align: center; gap: 4px; }
-body[data-tema="gece"] .ust-etiket { color: #67e8f9; letter-spacing: .28em; }
-body[data-tema="gece"] .sahne-bilgi b { font-size: 32px; font-weight: 800; background: linear-gradient(90deg, #67e8f9, #c4b5fd, #f9a8d4); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 20px rgba(0, 0, 0, .6)); max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body[data-tema="gece"] .sahne-bilgi span:last-child { font-size: 13px; color: #c7d2fe; }
-body[data-tema="gece"] .sahne > .oyna-blok { left: 50%; bottom: 22px; width: 320px; transform: translateX(-50%); align-items: stretch; }
+body[data-tema="gece"] .sahne-bilgi span:last-child { font-size: 14px; color: #c7d2fe; }
+body[data-tema="gece"] .sahne > .oyna-blok { left: 30px; bottom: 30px; width: 300px; }
 body[data-tema="gece"] .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) {
   background: linear-gradient(90deg, #06b6d4, #7c3aed 55%, #db2777); color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 0 30px rgba(124, 58, 237, .75), 0 0 60px rgba(34, 211, 238, .3);
+  font-family: 'KCZ Anton', 'Segoe UI', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: .12em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 18px 44px -14px rgba(124, 58, 237, .9), 0 0 40px rgba(34, 211, 238, .25);
   animation: gece-oyna 2.6s ease-in-out infinite;
 }
-@keyframes gece-oyna { 50% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 0 44px rgba(124, 58, 237, .95), 0 0 80px rgba(34, 211, 238, .45); } }
-body[data-tema="gece"] .sahne > .oyna-blok .oyna-alt, body[data-tema="gece"] .sahne > .oyna-blok .surum-satir { color: #c7d2fe; }
-body[data-tema="gece"] .sahne > .surum-acilir { left: 50%; bottom: 150px; transform: translateX(-50%); }
-body[data-tema="gece"] .skin-alt { top: 12px; bottom: auto; opacity: .55; transition: opacity .25s; }
-body[data-tema="gece"] .skin-alt:hover { opacity: 1; }
-body[data-tema="gece"] .skin-ad, body[data-tema="gece"] .skin-alt-yazi { display: none; }
-body[data-tema="gece"] .skin-alt .skin-kontrol { order: -1; }
-body[data-tema="gece"] .skin-ekle { bottom: auto; top: 66px; }
+@keyframes gece-oyna { 50% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 18px 54px -12px rgba(124, 58, 237, 1), 0 0 60px rgba(34, 211, 238, .4); } }
+body[data-tema="gece"] .sahne > .oyna-blok .oyna-alt, body[data-tema="gece"] .sahne > .oyna-blok .surum-satir { text-align: left; padding-left: 6px; color: #c7d2fe; }
+/* Karakter sağda: mor ışıklı kaide, arkasında nefes alan mor ışık */
+body[data-tema="gece"] .vitrin { left: 44%; }
+body[data-tema="gece"] .skin-alt { left: 40%; }
+body[data-tema="gece"] .zemin { left: 72%; background: radial-gradient(ellipse, rgba(139, 92, 246, .34), rgba(34, 211, 238, .08) 45%, transparent 70%); }
+body[data-tema="gece"] .skin-yer.on .kaide { background: radial-gradient(circle, rgba(196, 181, 253, .2) 0 38%, rgba(139, 92, 246, .7) 39% 41%, rgba(34, 211, 238, .08) 42% 62%, transparent 63%); box-shadow: 0 0 50px rgba(139, 92, 246, .55); }
+body[data-tema="gece"] .isik {
+  display: block; left: 72%; top: auto; bottom: 90px; width: 440px; height: 440px; margin-left: -220px; clip-path: none; filter: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(139, 92, 246, .3), rgba(34, 211, 238, .07) 60%, transparent); animation: gece-nefes 4.5s ease-in-out infinite;
+}
+@keyframes gece-nefes { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
 body[data-tema="gece"] .dunya-sus.atesbocegi { background: #ffe39a; box-shadow: 0 0 10px 4px rgba(255, 200, 90, .55); }
 
 /* Tema kartı önizlemeleri */

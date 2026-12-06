@@ -1,6 +1,18 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Tema rengi": "Tema rəngi",
+  "Siyah temanın arka planı ve panelleri bu renge bürünür. Gri, eski Gri teması gibidir.": "Qara temanın arxa planı və panelləri bu rəngə bürünür. Boz, köhnə Boz teması kimidir.",
+  "Koyu · Tema rengi seçilir": "Tünd · Tema rəngi seçilir",
+  "Lacivert": "Tünd göy",
+  "Gece mavisi": "Gecə mavisi",
+  "Petrol": "Neft yaşılı",
+  "Orman": "Meşə",
+  "Gül": "Gül",
+  "Bordo": "Tünd qırmızı",
+  "Kızıl": "Qızılı-qırmızı",
+  "Kahve": "Qəhvəyi",
+  "Kehribar": "Kəhrəba",
   "Bir oyun daha aç": "Daha bir oyun aç",
   "Hangi hesapla açılsın?": "Hansı hesabla açılsın?",
   "Aynı hesap iki kez açılırsa aynı sunucuya ikisi birden giremez (sunucu ilkini atar). İkinci oyuna daha az bellek verilir; sesli sohbet ilk oyunda kalır.": "Eyni hesab iki dəfə açılsa, ikisi birdən eyni serverə girə bilməz (server birincini atır). İkinci oyuna daha az yaddaş verilir; səsli söhbət birinci oyunda qalır.",

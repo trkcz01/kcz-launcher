@@ -190,6 +190,9 @@ pub struct Ayarlar {
     pub saydamlik: u32,
     /// Sol üstteki tema maskotu (Enderman, Ghast, Creeper, yarasa, kedi); oyun içi menüde de görünür
     pub maskot: bool,
+    /// Siyah temanın arka plan rengi ("Tema rengi"): siyah, gri (eski Gri teması görünümü), lacivert…
+    /// Boşsa duzelt() karar verir (eski ayarlarda alan yok: Gri teması seçenler gri, diğerleri siyah)
+    pub tema_rengi: String,
     pub secili_sunucu: String,
     pub skinler: Vec<Skin>,
     /// Vitrinden kaldırılan skinler (hesap geçmişi, Minecraft Launcher kütüphanesi, hazır KCZ skinleri)
@@ -257,10 +260,13 @@ impl Default for Ayarlar {
             ram: 4,
             yukleyici: "fabric".into(),
             oyun_acilinca_gizle: true,
+            // "gri" artık ayrı tema değil: duzelt() yeni kurulumu da Siyah + gri tema rengine çevirir
+            // (eski varsayılan görünüm aynen kalır)
             tema: "gri".into(),
             vurgu: "#a1a1aa".into(),
             saydamlik: 1,
             maskot: true,
+            tema_rengi: String::new(),
             secili_sunucu: String::new(),
             skinler: vec![],
             gizli_skinler: vec![],
@@ -309,6 +315,23 @@ const IKONLAR: [&str; 18] = [
 
 static SURUM_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,40}$").unwrap());
 static RENK_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^#[0-9a-fA-F]{6}$").unwrap());
+
+/// Siyah temanın "Tema rengi" seçenekleri: (kimlik, oyun içi menü zemini, zemin2). Arayüzdeki
+/// TEMA_RENKLERI ile aynı sırada ve aynı renklerde. "gri" = eski Gri teması (oyuna "gri" diye gider).
+pub const TEMA_RENKLERI: &[(&str, &str, &str)] = &[
+    ("siyah", "#0a0a0a", "#000000"),
+    ("gri", "#232328", "#0d0d10"),
+    ("lacivert", "#151b42", "#05071a"),
+    ("mavi", "#0e2a4d", "#030c19"),
+    ("petrol", "#0c3034", "#021214"),
+    ("yesil", "#13321f", "#04120a"),
+    ("mor", "#281444", "#0b0517"),
+    ("gul", "#3b1131", "#140410"),
+    ("bordo", "#3e0e19", "#140306"),
+    ("kizil", "#430d0b", "#160302"),
+    ("kahve", "#352310", "#120a04"),
+    ("kehribar", "#3d2a08", "#140d02"),
+];
 static SKIN_URL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^https?://textures\.minecraft\.net/texture/[0-9a-f]+$").unwrap());
 static SKIN_DOSYA_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{16}\.png$").unwrap());
 
@@ -361,8 +384,19 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
             t.vurgu = yeni_vurgu.into();
         }
     }
-    if !["gri", "siyah", "performans", "sade", "cam", "sinema", "gece"].contains(&t.tema.as_str()) {
-        t.tema = "gri".into();
+    // 12-07: Gri teması kalktı → Siyah + "gri" tema rengi (görünüm aynı: kedi, yağmur, gri vurgu)
+    if t.tema == "gri" {
+        t.tema = "siyah".into();
+        if t.tema_rengi.is_empty() {
+            t.tema_rengi = "gri".into();
+        }
+    }
+    if !["siyah", "performans", "sade", "cam", "sinema", "gece"].contains(&t.tema.as_str()) {
+        t.tema = "siyah".into();
+        t.tema_rengi = "gri".into();
+    }
+    if !TEMA_RENKLERI.iter().any(|(id, ..)| *id == t.tema_rengi) {
+        t.tema_rengi = "siyah".into();
     }
     t.vurgu = if RENK_RE.is_match(&t.vurgu) {
         t.vurgu.to_lowercase()

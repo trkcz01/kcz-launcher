@@ -53,8 +53,8 @@ function bildirim(metin, hata = false) {
    TEMA, RENK, SAYDAMLIK
    ========================================================= */
 const TEMALAR = {
-  gri: { ad: 'Gri', alt: 'Ana tema · Kedi', v: '#a1a1aa', v2: '#e4e4e7' },
-  siyah: { ad: 'Siyah', alt: 'Tam karanlık · Yarasa', v: '#fafafa', v2: '#737373' },
+  // Gri ayrı tema değil (12-07): Siyah'ın "Tema rengi" seçeneği (eski ayar launcher'da çevrilir)
+  siyah: { ad: 'Siyah', alt: 'Koyu · Tema rengi seçilir', v: '#fafafa', v2: '#737373' },
   // Manzara temaları: arka planda çizilmiş blok dünyası, OYNA ana alanda (body.manzara).
   // Eski End / Nether / Normal Dünya temaları kalktı; karakterleri buraya taşındı (ayarlar.rs eski seçimi çevirir).
   cam: { ad: 'Cam', alt: 'Gündüz manzarası · Creeper', v: '#fbd786', v2: '#f7797d', manzara: true },
@@ -64,7 +64,33 @@ const TEMALAR = {
   // Sade: ayrı kart değil, Performans'ın alt seçeneği (Performans seçiliyken altta "Sade görünüm")
   sade: { ad: 'Sade', alt: 'Sadece OYNA, en sade', v: '#fafafa', v2: '#a1a1aa', kartYok: true }
 };
-const RENKLER = [['Gri', '#a1a1aa'], ['Beyaz', '#fafafa'], ['Mor', '#8b5cf6'], ['Mavi', '#3b82f6'], ['Turkuaz', '#06b6d4'],
+// Siyah temanın arka plan rengi ("Tema rengi"). taban: paneller (r, g, b), za/zb: pencere, canli: seçim
+// düğmesinin rengi, vurgu: bu renge geçince (vurgu hâlâ öncekinin kendi rengiyse) gelen vurgu rengi.
+// gri = eski Gri teması (kedi, yağmur, taş tuğla). Rust'taki ayarlar::TEMA_RENKLERI ile aynı kimlikler.
+const TEMA_RENKLERI = [
+  { id: 'siyah', ad: 'Siyah', taban: '0, 0, 0', za: '#050505', zb: '#000000', canli: '#000000', vurgu: '#fafafa' },
+  { id: 'gri', ad: 'Gri', taban: '24, 24, 27', za: '#232328', zb: '#0d0d10', canli: '#71717a', vurgu: '#a1a1aa' },
+  { id: 'lacivert', ad: 'Lacivert', taban: '12, 16, 40', za: '#151b42', zb: '#05071a', canli: '#1e3a8a', vurgu: '#fafafa' },
+  { id: 'mavi', ad: 'Gece mavisi', taban: '8, 24, 46', za: '#0e2a4d', zb: '#030c19', canli: '#2563eb', vurgu: '#fafafa' },
+  { id: 'petrol', ad: 'Petrol', taban: '6, 30, 34', za: '#0c3034', zb: '#021214', canli: '#0e7490', vurgu: '#fafafa' },
+  { id: 'yesil', ad: 'Orman', taban: '10, 30, 18', za: '#13321f', zb: '#04120a', canli: '#15803d', vurgu: '#fafafa' },
+  { id: 'mor', ad: 'Mor', taban: '26, 12, 44', za: '#281444', zb: '#0b0517', canli: '#7e22ce', vurgu: '#fafafa' },
+  { id: 'gul', ad: 'Gül', taban: '40, 10, 30', za: '#3b1131', zb: '#140410', canli: '#be185d', vurgu: '#fafafa' },
+  { id: 'bordo', ad: 'Bordo', taban: '42, 8, 16', za: '#3e0e19', zb: '#140306', canli: '#9f1239', vurgu: '#fafafa' },
+  { id: 'kizil', ad: 'Kızıl', taban: '46, 8, 8', za: '#430d0b', zb: '#160302', canli: '#dc2626', vurgu: '#fafafa' },
+  { id: 'kahve', ad: 'Kahve', taban: '34, 22, 12', za: '#352310', zb: '#120a04', canli: '#92400e', vurgu: '#fafafa' },
+  { id: 'kehribar', ad: 'Kehribar', taban: '40, 28, 6', za: '#3d2a08', zb: '#140d02', canli: '#d97706', vurgu: '#fafafa' },
+];
+function temaRengi() {
+  return TEMA_RENKLERI.find((r) => r.id === ayarlar.temaRengi) || TEMA_RENKLERI[0];
+}
+/** Ekranda görünen tema: Siyah + gri tema rengi eski Gri teması gibi (süsler, kedi, OYNA renkleri) */
+function gorunenTema() {
+  const t = ayarlar.tema || 'siyah';
+  if (t === 'gri') return 'gri'; // launcher eski ayarı henüz çevirmediyse
+  return t === 'siyah' && ayarlar.temaRengi === 'gri' ? 'gri' : t;
+}
+const RENKLER = [['Gri', '#a1a1aa'],['Beyaz', '#fafafa'], ['Mor', '#8b5cf6'], ['Mavi', '#3b82f6'], ['Turkuaz', '#06b6d4'],
   ['Yeşil', '#22c55e'], ['Sarı', '#eab308'], ['Turuncu', '#f97316'], ['Kırmızı', '#ef4444'], ['Pembe', '#ec4899']];
 const SAYDAMLIK = [
   ['Opak', 'Pencere tamamen kapalı, arkası görünmez.'],
@@ -131,7 +157,7 @@ function hafifUygula() {
   }
   hafifOnceki = h;
   // Tema maskotu (sol üst) ve sahne süsleri: hafif modda ve "Tema maskotu" kapalıyken yok
-  if (window.kczMaskot) window.kczMaskot.uygula(ayarlar.tema || 'gri', ayarlar.maskot !== false, h);
+  if (window.kczMaskot) window.kczMaskot.uygula(gorunenTema(), ayarlar.maskot !== false, h);
   if (h) { try { vitrinGuncelle(); } catch { /* vitrin henüz kurulmadı */ } }
   if (h) document.querySelectorAll('.model3d').forEach((m) => {
     m.classList.remove('takip'); delete m.dataset.emote;
@@ -140,16 +166,30 @@ function hafifUygula() {
 }
 
 function temaUygula() {
-  const t = TEMALAR[ayarlar.tema] || TEMALAR.gri;
+  const t = TEMALAR[ayarlar.tema] || TEMALAR.siyah;
   const v = ayarlar.vurgu || t.v;
-  document.body.dataset.tema = ayarlar.tema || 'gri';
+  document.body.dataset.tema = gorunenTema();
+  // Siyah'ın tema rengi: paneller, pencere ve sahne o renge bürünür (gri: eski Gri temasının kendi kuralları)
+  const ton = ayarlar.tema === 'siyah' ? temaRengi() : null;
+  const bs = document.body.style;
+  if (ton && !['siyah', 'gri'].includes(ton.id)) {
+    bs.setProperty('--taban', ton.taban);
+    bs.setProperty('--cam', ton.taban);
+    bs.setProperty('--ton', ton.taban);
+    bs.setProperty('--za', ton.za);
+    bs.setProperty('--zb', ton.zb);
+  } else {
+    ['--taban', '--cam', '--ton', '--za', '--zb'].forEach((x) => bs.removeProperty(x));
+  }
   manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t);
+  // Karakterin boyu temaya göre değişebilir (Siyah'ta küçük)
+  try { if (skinler.length) vitrinGuncelle(); } catch { /* vitrin henüz kurulmadı */ }
   // Performans teması: saydamlık ve efektler kapalı (en az işlemci ve ekran kartı kullanımı)
   document.body.dataset.saydam = ayarlar.tema === 'performans' ? '0' : String(ayarlar.saydamlik ?? 1);
   hafifUygula();
   const kok = document.documentElement.style;
   kok.setProperty('--v', v);
-  kok.setProperty('--v2', v.toLowerCase() === t.v ? t.v2 : kaydir(v, 50));
+  kok.setProperty('--v2', v.toLowerCase() === t.v ? t.v2 : v.toLowerCase() === '#a1a1aa' ? '#e4e4e7' : kaydir(v, 50));
   kok.setProperty('--vy', acikMi(v) ? '#0b0d10' : '#ffffff');
   temaPaneliCiz();
 }
@@ -206,10 +246,26 @@ function temaPaneliCiz() {
       }
       b.append(on, el('b', '', t.ad), el('small', '', t.alt));
       b.addEventListener('click', () => {
-        if (id === 'sade' && ayarlar.tema !== 'sade') try { localStorage.setItem('sadeOncekiTema', ayarlar.tema || 'gri'); } catch { /* yok */ }
-        temaKaydet({ tema: id, vurgu: t.v });
+        if (id === 'sade' && ayarlar.tema !== 'sade') try { localStorage.setItem('sadeOncekiTema', ayarlar.tema || 'siyah'); } catch { /* yok */ }
+        // Siyah: seçili tema renginin vurgusuyla (gri tema rengi = gri vurgu)
+        temaKaydet({ tema: id, vurgu: id === 'siyah' ? temaRengi().vurgu : t.v });
       });
       tk.append(b);
+    }
+    // Siyah'ın tema rengi: seçince arka plan o renge bürünür; vurgu hâlâ önceki rengin kendi vurgusuysa o da değişir
+    for (const r of TEMA_RENKLERI) {
+      const b = el('button', 'renk ton');
+      b.title = r.ad;
+      b.setAttribute('aria-label', r.ad);
+      b.dataset.ton = r.id;
+      b.style.background = `radial-gradient(circle at 32% 28%, ${r.canli}, ${r.za} 78%)`;
+      b.addEventListener('click', () => {
+        const onceki = temaRengi();
+        const degisim = { temaRengi: r.id };
+        if ((ayarlar.vurgu || '').toLowerCase() === onceki.vurgu) degisim.vurgu = r.vurgu;
+        temaKaydet(degisim);
+      });
+      $('temaRenkleri').append(b);
     }
     for (const [ad, h] of RENKLER) {
       const b = el('button', 'renk');
@@ -232,13 +288,15 @@ function temaPaneliCiz() {
     // Performans > Sade görünüm: açınca Sade tema, kapatınca önceki tema (bu bilgisayarda hatırlanır)
     const sadeDegis = (e) => {
       if (e.target.checked) {
-        if (ayarlar.tema !== 'sade') try { localStorage.setItem('sadeOncekiTema', ayarlar.tema || 'gri'); } catch { /* yok */ }
+        if (ayarlar.tema !== 'sade') try { localStorage.setItem('sadeOncekiTema', ayarlar.tema || 'siyah'); } catch { /* yok */ }
         temaKaydet({ tema: 'sade', vurgu: TEMALAR.sade.v });
       } else {
-        let onceki = 'gri';
-        try { onceki = localStorage.getItem('sadeOncekiTema') || 'gri'; } catch { /* yok */ }
-        if (!TEMALAR[onceki] || onceki === 'sade') onceki = 'gri';
-        temaKaydet({ tema: onceki, vurgu: TEMALAR[onceki].v });
+        let onceki = 'siyah';
+        try { onceki = localStorage.getItem('sadeOncekiTema') || 'siyah'; } catch { /* yok */ }
+        // Eski "gri" = Siyah + gri tema rengi
+        if (onceki === 'gri') { temaKaydet({ tema: 'siyah', temaRengi: 'gri', vurgu: '#a1a1aa' }); return; }
+        if (!TEMALAR[onceki] || onceki === 'sade') onceki = 'siyah';
+        temaKaydet({ tema: onceki, vurgu: onceki === 'siyah' ? temaRengi().vurgu : TEMALAR[onceki].v });
       }
     };
     $('sadeSec').addEventListener('change', sadeDegis);
@@ -249,7 +307,14 @@ function temaPaneliCiz() {
   document.querySelectorAll('.tema').forEach((b) => b.classList.toggle('aktif', b.dataset.tema === ayarlar.tema || (b.dataset.tema === 'performans' && ayarlar.tema === 'sade')));
   $('sadeAltKart').hidden = !['performans', 'sade'].includes(ayarlar.tema);
   $('sadeSec2').checked = ayarlar.tema === 'sade';
-  document.querySelectorAll('.renk').forEach((b) => b.classList.toggle('secili', b.dataset.renk === ayarlar.vurgu));
+  document.querySelectorAll('.renk:not(.ton)').forEach((b) => b.classList.toggle('secili', b.dataset.renk === ayarlar.vurgu));
+  // Tema rengi sadece Siyah'ta; Siyah kartının önizlemesi seçili renkte
+  const ton = temaRengi();
+  $('temaRengiKart').hidden = ayarlar.tema !== 'siyah';
+  document.querySelectorAll('.renk.ton').forEach((b) => b.classList.toggle('secili', b.dataset.ton === ton.id));
+  yaz('temaRengiAd', ton.ad);
+  const siyahOn = document.querySelector('.tema[data-tema="siyah"] .tema-onizleme');
+  if (siyahOn) siyahOn.style.background = ton.id === 'siyah' ? '' : `linear-gradient(140deg, ${ton.za}, ${ton.zb})`;
   document.querySelectorAll('.saydam-btn').forEach((b) => b.classList.toggle('aktif', Number(b.dataset.s) === ayarlar.saydamlik));
   $('ozelRenk').value = ayarlar.vurgu || '#a1a1aa';
   yaz('renkKodu', ayarlar.vurgu || '');
@@ -1721,7 +1786,10 @@ function vitrinOlcegi() {
   const dolap = !!sahne && sahne.classList.contains('dolap-acik');
   if (dolap) w -= Math.min(440, w * 0.54) + 14;
   // Boyu esas al: pencere daralınca skin küçülmesin, sadece taşacak kadar dar olursa küçülsün
-  return Math.max(dolap ? 0.8 : 1, Math.min(2.2, Math.min(h / 470, w / 600) * (dolap ? 0.88 : 1)));
+  const olcek = Math.max(dolap ? 0.8 : 1, Math.min(2.2, Math.min(h / 470, w / 600) * (dolap ? 0.88 : 1)));
+  // Temanın çarpanı (Siyah: karakter Sinema'daki gibi sağda ve biraz küçük; dolapta çarpan yok)
+  const carpan = sahne && !dolap ? parseFloat(getComputedStyle(sahne).getPropertyValue('--vitrin-olcek')) || 1 : 1;
+  return olcek * carpan;
 }
 function yerDonusumu(o) {
   const [x, y, z, olc] = YERLER[o];

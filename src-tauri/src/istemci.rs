@@ -32,8 +32,22 @@ pub fn fabric_gerekli(a: &Ayarlar, mc: &str) -> bool {
     (i.acik && jar_bul(mc).is_some()) || i.sesli_sohbet || i.uzak_gorus || i.kayit || secili_shader(i).is_some()
 }
 
-/// Launcher temasının oyundaki menü renkleri
-fn tema_renkleri(tema: &str) -> (&'static str, &'static str) {
+/// Oyun içi menünün gördüğü tema: Siyah + gri tema rengi eski Gri teması gibi görünür (kedi, taş tuğla)
+fn oyun_temasi(a: &Ayarlar) -> &str {
+    if a.tema == "siyah" && a.tema_rengi == "gri" {
+        "gri"
+    } else {
+        &a.tema
+    }
+}
+
+/// Launcher temasının oyundaki menü renkleri (Siyah'ta seçilen tema rengiyle)
+fn tema_renkleri(tema: &str, tema_rengi: &str) -> (&'static str, &'static str) {
+    if tema == "siyah" {
+        if let Some((_, z, z2)) = crate::ayarlar::TEMA_RENKLERI.iter().find(|(id, ..)| *id == tema_rengi) {
+            return (z, z2);
+        }
+    }
     match tema {
         "siyah" => ("#0a0a0a", "#000000"),
         "performans" => ("#141416", "#0a0a0b"),
@@ -58,7 +72,8 @@ pub fn ayar_yaz(a: &Ayarlar) {
         .filter(|v: &Value| v.is_object())
         .unwrap_or_else(|| json!({}));
     let i = &a.istemci;
-    let (zemin, zemin2) = tema_renkleri(&a.tema);
+    let (zemin, zemin2) = tema_renkleri(&a.tema, &a.tema_rengi);
+    let tema_adi = oyun_temasi(a);
     for (k, v) in [
         ("zoom", json!(i.zoom)),
         ("zoomKat", json!(i.zoom_kat)),
@@ -109,7 +124,7 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ),
         ("dil", json!(if ["en", "az", "de"].contains(&a.dil.as_str()) { a.dil.as_str() } else { "tr" })),
         // ad: temanın adı (oyun içi menüdeki maskot ve süsler için), maskot: kapalıysa çizilmez
-        ("tema", json!({ "zemin": zemin, "zemin2": zemin2, "vurgu": a.vurgu, "ad": a.tema, "maskot": a.maskot })),
+        ("tema", json!({ "zemin": zemin, "zemin2": zemin2, "vurgu": a.vurgu, "ad": tema_adi, "maskot": a.maskot })),
     ] {
         j[k] = v;
     }

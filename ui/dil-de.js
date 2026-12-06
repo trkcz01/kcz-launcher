@@ -1,6 +1,18 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Tema rengi": "Themenfarbe",
+  "Siyah temanın arka planı ve panelleri bu renge bürünür. Gri, eski Gri teması gibidir.": "Hintergrund und Panels des Schwarz-Themas nehmen diese Farbe an. Grau sieht aus wie das alte Grau-Thema.",
+  "Koyu · Tema rengi seçilir": "Dunkel · Themenfarbe wählbar",
+  "Lacivert": "Marineblau",
+  "Gece mavisi": "Mitternachtsblau",
+  "Petrol": "Petrol",
+  "Orman": "Wald",
+  "Gül": "Rosé",
+  "Bordo": "Bordeaux",
+  "Kızıl": "Karmesin",
+  "Kahve": "Braun",
+  "Kehribar": "Bernstein",
   "Bir oyun daha aç": "Noch ein Spiel öffnen",
   "Hangi hesapla açılsın?": "Mit welchem Konto?",
   "Aynı hesap iki kez açılırsa aynı sunucuya ikisi birden giremez (sunucu ilkini atar). İkinci oyuna daha az bellek verilir; sesli sohbet ilk oyunda kalır.": "Wird dasselbe Konto zweimal geöffnet, können nicht beide auf denselben Server (der Server wirft das erste hinaus). Das zweite Spiel bekommt weniger Arbeitsspeicher; der Sprachchat bleibt im ersten Spiel.",
