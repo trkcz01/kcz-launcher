@@ -1,7 +1,8 @@
 // Klip kaydı için oyun sesi (sadece Windows).
 // Önce Windows'un "tek uygulamanın sesini yakala" özelliğiyle yalnızca oyunun (ve alt süreçlerinin)
 // sesi alınır (Windows 10 2004 ve sonrası): Discord konuşmaları, müzik çalar vb. klibe girmez.
-// Olmazsa hoparlöre giden bütün ses alınır. Son ~75 sn bellekte tutulur (48 kHz stereo 16 bit ≈ 14 MB).
+// Olmazsa hoparlöre giden bütün ses alınır. Mikrofon ayrı bir kayıtla tutulur (SesKaydi::mikrofon).
+// Son ~135 sn bellekte tutulur (48 kHz stereo 16 bit ≈ 26 MB kayıt başına).
 //
 // Zaman: her ses paketinin yeri "1970'ten beri mikrosaniye" saatine göre bulunur; FFmpeg'in RTCTIME'ı
 // da aynı saat olduğu için görüntüyle hizalı kalır. Sessizlikte Windows paket göndermez, aradaki
@@ -13,7 +14,32 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const HIZ: u32 = 48_000;
 const KANAL: usize = 2;
-const SAKLA_KARE: usize = HIZ as usize * 75;
+/// En uzun klip 120 sn + kaydederken bekleme payı
+const SAKLA_KARE: usize = HIZ as usize * 135;
+
+/// Neyin sesi alınıyor
+#[derive(Clone)]
+enum Hedef {
+    /// Bir sürecin (ve alt süreçlerinin) sesi; olmazsa hoparlöre giden bütün ses
+    Surec(Option<u32>),
+    /// Mikrofon (Windows aygıt kimliği; boş = varsayılan mikrofon)
+    Mikrofon(String),
+}
+
+/// Bilgisayardaki mikrofonlar: (kimlik, ad)
+pub fn mikrofonlar() -> Vec<(String, String)> {
+    use wasapi::*;
+    let _ = initialize_mta();
+    let Ok(e) = DeviceEnumerator::new() else { return vec![] };
+    let Ok(liste) = e.get_device_collection(Direction::Capture) else { return vec![] };
+    let n = liste.get_nbr_devices().unwrap_or(0);
+    (0..n)
+        .filter_map(|i| {
+            let a = liste.get_device_at_index(i).ok()?;
+            Some((a.get_id().ok()?, a.get_friendlyname().unwrap_or_else(|_| "Mikrofon".into())))
+        })
+        .collect()
+}
 /// Beklenen yerden bu kadar (µs) sapan paket boşluk/taşma sayılır ve düzeltilir
 const SAPMA_US: i64 = 40_000;
 
@@ -125,13 +151,22 @@ pub fn wav_yap(ornek: &[i16]) -> Vec<u8> {
 pub struct SesKaydi {
     dur: Arc<AtomicBool>,
     tampon: Arc<Mutex<Tampon>>,
-    /// "oyun" (sadece oyunun sesi), "sistem" (bütün ses) ya da "" (henüz başlamadı / yok)
+    /// "oyun" (sadece oyunun sesi), "sistem" (bütün ses), "mikrofon" ya da "" (henüz başlamadı / yok)
     kaynak: Arc<Mutex<&'static str>>,
 }
 
 impl SesKaydi {
-    /// pid: oyunun süreci (None ise doğrudan bütün ses)
+    /// pid: sesi alınacak süreç, alt süreçleriyle birlikte (None ise doğrudan bütün ses)
     pub fn baslat(pid: Option<u32>) -> SesKaydi {
+        Self::kur(Hedef::Surec(pid))
+    }
+
+    /// Mikrofon (boş kimlik = Windows'un varsayılan mikrofonu)
+    pub fn mikrofon(cihaz: &str) -> SesKaydi {
+        Self::kur(Hedef::Mikrofon(cihaz.to_string()))
+    }
+
+    fn kur(hedef: Hedef) -> SesKaydi {
         let dur = Arc::new(AtomicBool::new(false));
         let tampon = Arc::new(Mutex::new(Tampon::default()));
         let kaynak = Arc::new(Mutex::new(""));
@@ -139,7 +174,7 @@ impl SesKaydi {
         let _ = std::thread::Builder::new().name("klip-ses".into()).spawn(move || {
             let mut hata_sayisi = 0u32;
             while !d.load(Ordering::SeqCst) {
-                match yakala(pid, &d, &t, &k) {
+                match yakala(&hedef, &d, &t, &k) {
                     Ok(()) => break,
                     Err(e) => {
                         hata_sayisi += 1;
@@ -183,7 +218,7 @@ impl Drop for SesKaydi {
 }
 
 /// Yakalama döngüsü: durdurulunca Ok, aygıt hatasında Err (dışarıdaki döngü yeniden dener)
-fn yakala(pid: Option<u32>, dur: &AtomicBool, tampon: &Mutex<Tampon>, kaynak: &Mutex<&'static str>) -> Result<(), String> {
+fn yakala(hedef: &Hedef, dur: &AtomicBool, tampon: &Mutex<Tampon>, kaynak: &Mutex<&'static str>) -> Result<(), String> {
     use wasapi::*;
     let _ = initialize_mta();
     let bicim = WaveFormat::new(32, 32, SampleType::Float, HIZ as usize, KANAL, None);
@@ -192,22 +227,35 @@ fn yakala(pid: Option<u32>, dur: &AtomicBool, tampon: &Mutex<Tampon>, kaynak: &M
         istemci.initialize_client(&bicim, Direction::Capture, kip, None).map_err(|e| e.to_string())?;
         Ok(istemci)
     };
-    // 1) Sadece oyunun sesi
-    let mut secilen: Option<(AudioClient, &'static str)> = None;
-    if let Some(p) = pid {
-        match AudioClient::new_application_loopback_client(p, true).map_err(|e| e.to_string()).and_then(kur) {
-            Ok(i) => secilen = Some((i, "oyun")),
-            Err(e) => crate::ortak::log(format!("Klip: sadece oyun sesi alınamadı ({e}), bütün ses kaydedilecek.")),
+    let (istemci, tur) = match hedef {
+        Hedef::Mikrofon(cihaz) => {
+            let e = DeviceEnumerator::new().map_err(|e| e.to_string())?;
+            // Seçilen mikrofon takılı değilse varsayılan
+            let aygit = match (!cihaz.is_empty()).then(|| e.get_device(cihaz)) {
+                Some(Ok(a)) => a,
+                _ => e.get_default_device(Direction::Capture).map_err(|e| e.to_string())?,
+            };
+            (kur(aygit.get_iaudioclient().map_err(|e| e.to_string())?)?, "mikrofon")
         }
-    }
-    // 2) Hoparlöre giden bütün ses
-    let (istemci, tur) = match secilen {
-        Some(s) => s,
-        None => {
-            let aygit = DeviceEnumerator::new()
-                .and_then(|e| e.get_default_device(Direction::Render))
-                .map_err(|e| e.to_string())?;
-            (kur(aygit.get_iaudioclient().map_err(|e| e.to_string())?)?, "sistem")
+        Hedef::Surec(pid) => {
+            // 1) Sadece o sürecin (oyunun) sesi
+            let mut secilen: Option<(AudioClient, &'static str)> = None;
+            if let Some(p) = pid {
+                match AudioClient::new_application_loopback_client(*p, true).map_err(|e| e.to_string()).and_then(kur) {
+                    Ok(i) => secilen = Some((i, "oyun")),
+                    Err(e) => crate::ortak::log(format!("Klip: sadece oyun sesi alınamadı ({e}), bütün ses kaydedilecek.")),
+                }
+            }
+            // 2) Hoparlöre giden bütün ses
+            match secilen {
+                Some(s) => s,
+                None => {
+                    let aygit = DeviceEnumerator::new()
+                        .and_then(|e| e.get_default_device(Direction::Render))
+                        .map_err(|e| e.to_string())?;
+                    (kur(aygit.get_iaudioclient().map_err(|e| e.to_string())?)?, "sistem")
+                }
+            }
         }
     };
     let olay = istemci.set_get_eventhandle().map_err(|e| e.to_string())?;
@@ -216,7 +264,11 @@ fn yakala(pid: Option<u32>, dur: &AtomicBool, tampon: &Mutex<Tampon>, kaynak: &M
     *kaynak.lock().unwrap() = tur;
     crate::ortak::log(format!(
         "Klip sesi: {}",
-        if tur == "oyun" { "sadece oyunun sesi kaydediliyor" } else { "bilgisayarın bütün sesi kaydediliyor" }
+        match tur {
+            "oyun" => "sadece oyunun sesi kaydediliyor",
+            "mikrofon" => "mikrofon kaydediliyor",
+            _ => "bilgisayarın bütün sesi kaydediliyor",
+        }
     ));
     let bayt_kare = 4 * KANAL;
     let mut kuyruk: VecDeque<u8> = VecDeque::new();
@@ -305,13 +357,13 @@ mod testler {
     fn eski_ses_atilir() {
         let mut t = Tampon::default();
         let sn = HIZ as usize;
-        for i in 0..80 {
+        for i in 0..140 {
             t.ekle(i as i64 * 1_000_000, &paket(sn, i as i16));
         }
         assert_eq!(t.ornek.len() / KANAL, SAKLA_KARE);
-        // En eski 5 sn atıldı: 79. saniye hâlâ var, 2. saniye yok
-        let s = t.aralik(79_000_000, 79_500_000);
-        assert_eq!(s[0], 79);
+        // En eski 5 sn atıldı: 139. saniye hâlâ var, 2. saniye yok
+        let s = t.aralik(139_000_000, 139_500_000);
+        assert_eq!(s[0], 139);
         let eski = t.aralik(2_000_000, 2_100_000);
         assert!(eski.iter().all(|x| *x == 0));
     }

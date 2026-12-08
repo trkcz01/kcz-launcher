@@ -663,18 +663,44 @@
 
             <h4 class="alt-baslik">Klip kaydı</h4>
             <div class="ayar-grup">
-              <label class="ayar-kart" data-ara="klip clip video kayıt kaydet record aufnahme f8 editör">
-                <div class="ayar-yazi"><b>Klip kaydı</b><small>Oyunda F8'e basınca son anlar video olarak kaydedilir. Ekran kartıyla kaydeder, FPS'e etkisi çok az.</small></div>
+              <label class="ayar-kart" data-ara="klip clip video kayıt kaydet record aufnahme f8 f9 editör geçmiş replay">
+                <div class="ayar-yazi"><b>Geçmiş kaydı</b><small id="klipAciklama">Oyun açıkken son anlar hep tutulur; oyunda F8'e basınca video olarak kaydedilir. Ekran kartıyla kaydeder, FPS'e etkisi çok az. Oyunda F9: Kayıt menüsü.</small></div>
                 <input id="klipSec" type="checkbox" class="anahtar">
               </label>
               <div class="ayar-kart">
-                <div class="ayar-yazi"><b>Klip uzunluğu</b><small>F8'e basınca geriye doğru bu kadarı kaydedilir</small></div>
-                <select class="secim kucuk-secim" id="klipSureSec"><option value="15">15 sn</option><option value="30">30 sn</option><option value="60">60 sn</option></select>
+                <div class="ayar-yazi"><b>Klip uzunluğu</b><small>F8'e basınca geriye doğru bu kadarı kaydedilir (120 sn sadece Yüksek seviyede)</small></div>
+                <select class="secim kucuk-secim" id="klipSureSec"><option value="15">15 sn</option><option value="30">30 sn</option><option value="60">60 sn</option><option value="120">120 sn</option></select>
               </div>
-              <label class="ayar-kart">
-                <div class="ayar-yazi"><b>Oyunun sesini de kaydet</b><small>Sadece oyunun sesi: Discord konuşmaları ve müzik klibe girmez</small></div>
+              <div class="ayar-kart" data-ara="klip kalite quality bit hızı boyut mb">
+                <div class="ayar-yazi"><b>Kalite</b><small id="klipKaliteYazi">Dosya boyutu: Küçük ~45, Normal ~90, Yüksek ~180 MB/dk (1080p 60 FPS)</small></div>
+                <select class="secim kucuk-secim" id="klipKaliteSec"><option value="kucuk">Küçük dosya</option><option value="normal">Normal</option><option value="yuksek">Yüksek</option></select>
+              </div>
+              <div class="ayar-kart" data-ara="klip fps kare hızı framerate">
+                <div class="ayar-yazi"><b>FPS</b><small>Videonun saniyedeki kare sayısı</small></div>
+                <select class="secim kucuk-secim" id="klipFpsSec"><option value="30">30 FPS</option><option value="60">60 FPS</option></select>
+              </div>
+              <div class="ayar-kart" data-ara="klip çözünürlük resolution 1080p 720p boyut">
+                <div class="ayar-yazi"><b>Boyut</b><small>Ekranın kendi çözünürlüğü ya da küçültülmüş (daha küçük dosya)</small></div>
+                <select class="secim kucuk-secim" id="klipBoyutSec"><option value="ekran">Ekran</option><option value="1080">1080p</option><option value="720">720p</option></select>
+              </div>
+              <div class="ayar-kart" data-ara="klip ses oyun sesi audio">
+                <div class="ayar-yazi"><b>Oyun sesi</b><small>Sadece oyunun sesi: Discord konuşmaları ve müzik klibe girmez</small></div>
+                <div class="ram-kap klip-seviye"><input id="klipOyunSeviye" type="range" min="0" max="200" step="5"><b id="klipOyunSeviyeYazi">%100</b></div>
                 <input id="klipSesSec" type="checkbox" class="anahtar">
+              </div>
+              <label class="ayar-kart" data-ara="klip arkadaş sesli sohbet voice">
+                <div class="ayar-yazi"><b>Arkadaşların sesi</b><small>KCZ sesli sohbetinde konuşan arkadaşların sesi de klibe girer</small></div>
+                <input id="klipArkadasSec" type="checkbox" class="anahtar">
               </label>
+              <div class="ayar-kart" data-ara="klip mikrofon mic microphone">
+                <div class="ayar-yazi"><b>Mikrofon</b><small>Kendi sesin de klibe girer</small></div>
+                <div class="ram-kap klip-seviye"><input id="klipMikSeviye" type="range" min="0" max="200" step="5"><b id="klipMikSeviyeYazi">%100</b></div>
+                <input id="klipMikSec" type="checkbox" class="anahtar">
+              </div>
+              <div class="ayar-kart" id="klipMikCihazKart" data-ara="klip mikrofon cihaz device">
+                <div class="ayar-yazi"><b>Mikrofon cihazı</b><small>Kayıtta kullanılacak mikrofon</small></div>
+                <select class="secim" id="klipMikCihazSec"><option value="">Varsayılan mikrofon</option></select>
+              </div>
               <div class="ayar-kart">
                 <div class="ayar-yazi"><b>Durum</b><small id="klipDurumYazi">…</small></div>
                 <button type="button" class="ikincil kucuk" id="klipKlasorBtn">Klipler klasörü</button>
@@ -799,6 +825,70 @@
         <button class="ikincil kucuk" id="galeriKopyala">Kopyala</button>
         <button class="ikincil kucuk" id="galeriSil">Sil</button>
         <button class="mini-ikon" id="galeriKapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+
+    <!-- KLİP DÜZENLE: kes, dikey / kare, Discord'a sığdır, TikTok; yeni dosya olarak kaydeder -->
+    <div class="perde klip-duzen-perde" id="klipDuzenPerde" hidden>
+      <div class="klip-duzen cam">
+        <div class="klip-duzen-ust">
+          <div><b>Klibi düzenle</b><small class="soluk" id="klipDuzenAd"></small></div>
+          <button class="mini-ikon" id="klipDuzenKapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="klip-duzen-govde">
+          <div class="klip-duzen-sol">
+            <div class="klip-duzen-sahne" id="klipDuzenSahne">
+              <video id="klipDuzenVideo" preload="auto" playsinline></video>
+              <div class="klip-duzen-cerceve" id="klipDuzenCerceve" hidden><span></span></div>
+            </div>
+            <div class="klip-duzen-zaman">
+              <button class="mini-ikon" id="klipDuzenOynat" aria-label="Oynat"></button>
+              <div class="klip-duzen-serit" id="klipDuzenSerit">
+                <div class="klip-duzen-secim" id="klipDuzenSecim"></div>
+                <div class="klip-duzen-tutamak" id="klipDuzenBas" title="Başlangıç"></div>
+                <div class="klip-duzen-tutamak" id="klipDuzenBit" title="Bitiş"></div>
+                <div class="klip-duzen-imlec" id="klipDuzenImlec"></div>
+              </div>
+              <span class="klip-duzen-sure" id="klipDuzenSure"></span>
+            </div>
+          </div>
+          <div class="klip-duzen-sag">
+            <div class="klip-duzen-baslik">Biçim</div>
+            <div class="filtreler" id="klipDuzenBicim">
+              <button class="filtre aktif" data-bicim="yatay">Yatay</button>
+              <button class="filtre" data-bicim="dikey">Dikey 9:16</button>
+              <button class="filtre" data-bicim="dikey_bulanik">Dikey · bulanık kenar</button>
+              <button class="filtre" data-bicim="kare">Kare</button>
+            </div>
+            <label class="klip-duzen-konum" id="klipDuzenKonumKap" hidden>
+              <span>Kırpma yeri</span>
+              <input id="klipDuzenKonum" type="range" min="0" max="100" step="1" value="50">
+            </label>
+            <div class="klip-duzen-baslik">Nereye</div>
+            <div class="filtreler" id="klipDuzenHedef">
+              <button class="filtre aktif" data-hedef="orijinal">Orijinal kalite</button>
+              <button class="filtre" data-hedef="discord">Discord'a sığdır (10 MB)</button>
+              <button class="filtre" data-hedef="tiktok">TikTok / Shorts</button>
+            </div>
+            <small class="soluk klip-duzen-not" id="klipDuzenNot"></small>
+            <label class="klip-duzen-ses"><span>Ses</span><input id="klipDuzenSes" type="checkbox" class="anahtar" checked></label>
+            <div class="klip-duzen-alt">
+              <div class="klip-duzen-ilerleme" id="klipDuzenIlerleme" hidden><div></div><span></span></div>
+              <div class="klip-duzen-dugmeler">
+                <button class="ikincil kucuk" id="klipDuzenIptal" hidden>İptal</button>
+                <button class="birincil" id="klipDuzenKaydet">Yeni dosya olarak kaydet</button>
+              </div>
+              <div class="klip-duzen-sonuc" id="klipDuzenSonuc" hidden>
+                <span id="klipDuzenSonucYazi"></span>
+                <div class="klip-duzen-dugmeler">
+                  <button class="birincil kucuk" id="klipDuzenDiscord">Discord'a gönder</button>
+                  <button class="ikincil kucuk" id="klipDuzenIzle">İzle</button>
+                  <button class="ikincil kucuk" id="klipDuzenKlasor">Klasörde göster</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

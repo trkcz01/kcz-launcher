@@ -41,8 +41,10 @@ public class KczClient implements ClientModInitializer {
 	/** Ses ayarları ekranı: V (Simple Voice Chat kuruluysa onun V'siyle çakışmasın diye J) */
 	public static final KeyMapping SES_MENU = Uyum.tus("key.kcz-client.sesMenu",
 			net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("voicechat") ? InputConstants.KEY_J : InputConstants.KEY_V);
-	/** Klip: launcher son 15/30/60 sn'yi video olarak kaydeder (Ayarlar > Oyun > Klip kaydı açıksa) */
+	/** Klip: launcher son 15/30/60/120 sn'yi video olarak kaydeder (geçmiş kaydı açıksa) */
 	public static final KeyMapping KLIP = Uyum.tus("key.kcz-client.klip", InputConstants.KEY_F8);
+	/** Kayıt menüsü (KayitEkrani): geçmiş kaydı ayarları ve son klipler; tuşu menünün içinden de değişir */
+	public static final KeyMapping KAYIT_MENU = Uyum.tus("key.kcz-client.kayitMenu", InputConstants.KEY_F9);
 	private static long sonKlip = 0L;
 
 	private static volatile boolean zoomda = false;
@@ -71,6 +73,7 @@ public class KczClient implements ClientModInitializer {
 		Uyum.tusKaydet(SES_MENU);
 		Uyum.tusKaydet(FOTO);
 		Uyum.tusKaydet(KLIP);
+		Uyum.tusKaydet(KAYIT_MENU);
 		Sifreler.baslat();
 		Uyum.hudEkle("hud", Hud::ciz);
 		Uyum.hudEkle("ses", Ses::ciz);
@@ -136,6 +139,9 @@ public class KczClient implements ClientModInitializer {
 			while (KLIP.consumeClick()) {
 				klipKaydet(mc);
 			}
+			while (KAYIT_MENU.consumeClick()) {
+				if (Uyum.ekran() == null) Uyum.ekranAc(new KayitEkrani(null));
+			}
 			while (SES_MENU.consumeClick()) {
 				if (EK_OYUN) Arkadaslar.bildir(mc, Dil.t("Sesli sohbet"), Dil.t("Sesli sohbet ilk açılan oyunda çalışır"));
 				else if (Uyum.ekran() == null) Uyum.ekranAc(new SesEkrani(null));
@@ -167,13 +173,29 @@ public class KczClient implements ClientModInitializer {
 	}
 
 	/** Launcher'dan klip iste; sonucu (kaydedildi / kapalı / hata) launcher bildirim olarak gönderir */
-	private static void klipKaydet(Minecraft mc) {
+	static void klipKaydet(Minecraft mc) {
 		long simdi = System.currentTimeMillis();
 		if (simdi - sonKlip < 1500) return;
 		sonKlip = simdi;
+		// Launcher yeni sürümse durumu biliyoruz: kapalıysa hemen söyle (menü tuşunun adıyla)
+		if (Klip.bagli()) {
+			if (Klip.kilitli()) {
+				Arkadaslar.bildir(mc, Dil.t("Geçmiş kaydı kapalı"), Dil.t("Bu bilgisayar Düşük seviyede"));
+				return;
+			}
+			if (!Klip.dogru("acik")) {
+				String tus = KAYIT_MENU.getTranslatedKeyMessage().getString();
+				Arkadaslar.bildir(mc, Dil.t("Geçmiş kaydı kapalı"), Dil.t("{tus} ile Kayıt menüsünü açıp aç").replace("{tus}", tus));
+				return;
+			}
+		}
 		JsonObject o = new JsonObject();
 		o.addProperty("tur", "klip");
-		if (Arkadaslar.istekBirak(mc, o)) Arkadaslar.bildir(mc, "KCZ", Dil.t("Klip kaydediliyor…"));
+		if (Arkadaslar.istekBirak(mc, o)) {
+			Arkadaslar.bildir(mc, "KCZ", Dil.t("Klip kaydediliyor…"));
+			mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
+					.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.6f, 0.4f));
+		}
 	}
 
 	public static boolean zoomdaMi() {

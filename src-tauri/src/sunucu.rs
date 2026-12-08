@@ -555,6 +555,10 @@ pub fn oyun_kopru_baslat() {
                         "klip" => {
                             tauri::async_runtime::spawn(crate::klip::oyundan_kaydet());
                         }
+                        // Oyundaki Kayıt menüsü (F9): ayar değişti / klibi launcher'da göster / klasörü aç
+                        "klip_ayar" => crate::klip::oyundan_ayar(d),
+                        "klip_goster" => crate::klip::oyundan_goster(&ad),
+                        "klip_klasor" => crate::klip::oyundan_klasor(&ad),
                         // Sunucu şifresi: oyunda /login ile girildi → sakla; sunucuya girildi → varsa ver
                         "sifre_kaydet" => {
                             if crate::ayarlar::getir().istemci.sifre_hatirla {
@@ -793,6 +797,8 @@ pub fn oyun_kopru_baslat() {
                 "hesapGiris": hesap_giris,
                 "hesapSonuc": hesap_sonuc,
                 "kczOyuncular": kcz_oyuncular,
+                // Oyundaki Kayıt menüsü: geçmiş kaydının durumu, ayarları, mikrofonlar, son klipler
+                "klip": crate::klip::kopru_json(),
             });
             let gecici = config.join("kcz-arkadaslar.json.tmp");
             if std::fs::write(&gecici, veri.to_string()).is_ok() {

@@ -152,6 +152,23 @@ public final class OyunTesti {
 			adim(10.8, "ses-kapat", () -> Uyum.ekranAc(null));
 			son = 12;
 		}
+		if (senaryo.contains("kayit")) {
+			// Kayıt menüsü (F9): launcher yerine sahte köprü (klip durumu + son klipler); Yüksek, mikrofon açık, Düşük kilitli
+			adim(2.5, "kayit-hazirla", () -> kayitKoprusu("yuksek", true, true));
+			adim(5.0, "kayit-ac", () -> Uyum.ekranAc(new KayitEkrani(null)));
+			adim(6.0, "kayit-yuksek", () -> foto(mc));
+			adim(6.2, "kayit-sure-degis", () -> Klip.yerel("sure", new com.google.gson.JsonPrimitive(120)));
+			adim(6.3, "kayit-imlec", () -> imlec(mc, 0.30, 0.42));
+			adim(7.0, "kayit-yuksek-120", () -> foto(mc));
+			adim(7.2, "kayit-orta-kapali", () -> kayitKoprusu("orta", false, false));
+			adim(9.8, "kayit-orta", () -> foto(mc));
+			adim(10.0, "kayit-dusuk", () -> kayitKoprusu("dusuk", false, false));
+			adim(12.6, "kayit-dusuk-foto", () -> foto(mc));
+			adim(12.8, "kayit-kapat", () -> Uyum.ekranAc(null));
+			adim(13.0, "kayit-f8-dusuk", () -> KczClient.klipKaydet(mc));
+			adim(13.6, "kayit-f8-dusuk-foto", () -> foto(mc));
+			son = Math.max(son, 15);
+		}
 		if (senaryo.contains("vitrin")) {
 			// Karakter vitrini: imleç takibi, sürükleme, tekerlekle uzaklaşma (harita yok), fotoğraf düğmesi
 			adim(3, "vitrin-ac", () -> Uyum.ekranAc(new PauseScreen(true)));
@@ -261,6 +278,27 @@ public final class OyunTesti {
 					+ "\"cikislar\":[{\"id\":\"b\",\"ad\":\"Hoparlör (Realtek(R) Audio)\"}]}", java.nio.charset.StandardCharsets.UTF_8);
 		} catch (Exception e) {
 			KczClient.LOG.error("KCZ TEST: ses durumu yazılamadı", e);
+		}
+	}
+
+	/** Launcher yerine sahte köprü: klip durumu (seviye, açık mı, mikrofon) + 3 son klip; Arkadaslar 2 sn içinde okur */
+	private static void kayitKoprusu(String seviye, boolean acik, boolean mik) {
+		try {
+			var d = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kcz-arkadaslar.json");
+			long t = System.currentTimeMillis();
+			String son = "[{\"ad\":\"KCZ-2026-12-08_01-12-40.mp4\",\"zaman\":" + (t - 60_000) + ",\"sure\":30.0,\"boyut\":48234496},"
+					+ "{\"ad\":\"KCZ-2026-12-08_00-55-02.mp4\",\"zaman\":" + (t - 1_200_000) + ",\"sure\":60.2,\"boyut\":101711872},"
+					+ "{\"ad\":\"KCZ-2026-12-07_22-10-11.mp4\",\"zaman\":" + (t - 86_400_000L - 3_600_000) + ",\"sure\":15.1,\"boyut\":21495808}]";
+			String klip = "{\"destek\":true,\"seviye\":\"" + seviye + "\",\"acik\":" + acik + ",\"calisiyor\":" + acik
+					+ ",\"kodlayici\":\"NVIDIA (NVENC)\",\"boyut\":\"1920×1080\",\"hata\":null,\"indiriliyor\":false,\"yuzde\":0,"
+					+ "\"sure\":30,\"kalite\":\"normal\",\"fps\":60,\"boyutAyar\":\"ekran\",\"oyunSes\":true,\"oyunSeviye\":1.0,"
+					+ "\"mikAcik\":" + mik + ",\"mikSeviye\":0.8,\"mikCihaz\":\"\",\"arkadas\":true,"
+					+ "\"mikler\":[{\"id\":\"m1\",\"ad\":\"Mikrofon (HyperX Cloud II)\"},{\"id\":\"m2\",\"ad\":\"Mikrofon (Realtek(R) Audio)\"}],"
+					+ "\"son\":" + (seviye.equals("dusuk") ? "[]" : son) + "}";
+			java.nio.file.Files.writeString(d, "{\"arkadaslar\":[],\"davetler\":[],\"klip\":" + klip + "}", java.nio.charset.StandardCharsets.UTF_8);
+			KczClient.LOG.info("KCZ TEST: kayit koprusu {} acik={} mik={}", seviye, acik, mik);
+		} catch (Exception e) {
+			KczClient.LOG.error("KCZ TEST: kayit koprusu yazilamadi", e);
 		}
 	}
 

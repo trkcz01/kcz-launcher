@@ -345,6 +345,13 @@ pub async fn sistem_tara() -> Value {
     }
     let sonuc = analiz(&h);
     *TARAMA.lock().unwrap() = Some(sonuc.clone());
+    // Klip kaydı hazır ayar seçilmemişse bu seviyeye göre karar verir (ayarlar::klip_seviye)
+    if let Some(s) = sonuc["seviye"].as_str() {
+        if ayarlar::getir().sistem_seviye != s {
+            ayarlar::kaydet(&json!({ "sistemSeviye": s }));
+            crate::klip::ayar_degisti();
+        }
+    }
     sonuc
 }
 

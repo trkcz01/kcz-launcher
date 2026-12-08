@@ -1388,6 +1388,54 @@ body.oyun-acik .ust-duyuru { display: none; }
 .klip-dugmeler { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; }
 .klip-dugmeler .birincil { flex: 1; }
 .klip-sil.emin { background: #e11d48; color: #fff; }
+/* Oyundan "Launcher'da düzenle" ile gelinen klip */
+.klip-oge.vurgulu { outline: 2px solid var(--v); outline-offset: 2px; animation: klipVurgu 1.4s ease-out 2; }
+@keyframes klipVurgu { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--v) 60%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+/* Ayarlar > Klip kaydı: ses seviyesi sürgüsü anahtarın yanında */
+/* Klip düzenle */
+.klip-duzen-perde { padding: 22px; }
+.klip-duzen { width: min(1040px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; border-radius: 18px; overflow: auto; }
+.klip-duzen-ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.klip-duzen-ust > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.klip-duzen-ust small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.klip-duzen-govde { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; min-height: 0; }
+.klip-duzen-sol { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.klip-duzen-sahne { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.klip-duzen-sahne video { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+.klip-duzen-cerceve { position: absolute; top: 0; bottom: 0; pointer-events: none; outline: 2px solid var(--v); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62); transition: left .12s, width .12s; }
+.klip-duzen-cerceve span { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px; background: var(--v); color: var(--vy); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.klip-duzen-zaman { display: flex; align-items: center; gap: 10px; }
+.klip-duzen-zaman .mini-ikon svg { fill: currentColor; stroke: none; }
+.klip-duzen-serit { position: relative; flex: 1; height: 38px; border-radius: 9px; background: rgba(255, 255, 255, .06); cursor: pointer; touch-action: none; }
+.klip-duzen-secim { position: absolute; top: 0; bottom: 0; border-radius: 9px; background: color-mix(in srgb, var(--v) 28%, transparent); outline: 2px solid var(--v); outline-offset: -2px; }
+.klip-duzen-tutamak { position: absolute; top: -3px; bottom: -3px; width: 12px; margin-left: -6px; border-radius: 6px; background: var(--v); cursor: ew-resize; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+.klip-duzen-tutamak::after { content: ''; position: absolute; left: 5px; top: 30%; bottom: 30%; width: 2px; border-radius: 1px; background: var(--vy); opacity: .7; }
+.klip-duzen-imlec { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; pointer-events: none; box-shadow: 0 0 6px rgba(0, 0, 0, .6); }
+.klip-duzen-sure { min-width: 140px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--soluk); }
+.klip-duzen-sag { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.klip-duzen-baslik { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cok-soluk); margin-top: 4px; }
+.klip-duzen-konum { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--soluk); }
+.klip-duzen-konum[hidden] { display: none; }
+.klip-duzen-konum input { flex: 1; accent-color: var(--v); }
+.klip-duzen-sonuc .klip-duzen-dugmeler button { white-space: nowrap; }
+.klip-duzen-sonuc .klip-duzen-dugmeler .birincil { flex: 1 0 100%; }
+.klip-duzen-not { font-size: 11.5px; line-height: 1.45; min-height: 1em; }
+.klip-duzen-ses { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 2px; font-size: 13px; }
+.klip-duzen-alt { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.klip-duzen-dugmeler { display: flex; gap: 8px; flex-wrap: wrap; }
+.klip-duzen-dugmeler .birincil { flex: 1; }
+.klip-duzen-ilerleme { position: relative; height: 26px; border-radius: 8px; overflow: hidden; background: rgba(255, 255, 255, .06); }
+.klip-duzen-ilerleme[hidden], .klip-duzen-sonuc[hidden] { display: none; }
+.klip-duzen-ilerleme div { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--v); transition: width .3s; }
+.klip-duzen-ilerleme span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; mix-blend-mode: difference; color: #fff; }
+.klip-duzen-sonuc { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(34, 197, 94, .1); font-size: 12.5px; }
+.klip-dugmeler .ikincil.kucuk { padding-left: 10px; padding-right: 10px; }
+@media (max-width: 900px) { .klip-duzen-govde { grid-template-columns: 1fr; } }
+.klip-seviye { margin-right: 10px; }
+.klip-seviye input { width: 130px; }
+.klip-seviye.kapali { opacity: .4; pointer-events: none; }
+#klipMikCihazSec { max-width: 260px; }
+.ayar-kart.kilitli { opacity: .5; pointer-events: none; }
 
 /* Pelerinler */
 .pelerinler { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; }

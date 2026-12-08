@@ -143,6 +143,7 @@ public final class Arkadaslar {
 			JsonObject k = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject();
 			Hesaplar.oku(k);
 			KczOyunculari.oku(k);
+			Klip.oku(k);
 			List<Arkadas> a = new ArrayList<>();
 			JsonArray ka = k.has("arkadaslar") ? k.getAsJsonArray("arkadaslar") : new JsonArray();
 			for (JsonElement e : ka) {

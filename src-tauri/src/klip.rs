@@ -1,7 +1,10 @@
-// Klip kaydı (Windows): oyun açıkken ekran, ekran kartının kodlayıcısıyla (NVIDIA NVENC / AMD AMF;
-// yoksa Windows'un kodlayıcısı ya da işlemci) 2 sn'lik parçalar halinde diske yazılır, en eskisinin
-// üstüne yazılarak hep son ~N sn tutulur. Oyunda F8 (KCZ Client) ya da launcher'daki düğme son N sn'yi
-// tek mp4 yapar ve oyunun sesini (klip_ses.rs) ekler. Klipler: Videolar\KCZ Klipler.
+// Klip kaydı / geçmiş kaydı (Windows): oyun açıkken oyunun olduğu monitör, ekran kartının kodlayıcısıyla
+// (NVIDIA NVENC / AMD AMF; yoksa Windows'un kodlayıcısı ya da işlemci) 2 sn'lik parçalar halinde diske
+// yazılır, en eskisinin üstüne yazılarak hep son ~N sn tutulur. Oyunda F8 (KCZ Client) ya da launcher'daki
+// düğme son N sn'yi tek mp4 yapar; oyunun sesi (arkadaşların sesli sohbetiyle) ve mikrofon (klip_ses.rs)
+// ayarlanan seviyelerde karıştırılır. Klipler: Videolar\KCZ Klipler.
+// Ayarlar (kalite, FPS, boyut, ses) launcher'dan ya da oyundaki Kayıt menüsünden (F9) gelir; oyuna durum
+// köprü dosyasıyla gider (kopru_json). Kim açabilir: ayarlar::klip_seviye (Düşük'te kilitli).
 //
 // Zaman: FFmpeg kare zamanlarını "RTCTIME - K" yapar (K = FFmpeg'in başlatıldığı an, µs). Parça listesindeki
 // (liste.csv) başlangıç/bitiş saniyeleri bu yüzden K'ya göredir; ses de aynı saatle tutulur.
@@ -21,6 +24,9 @@ static DONGU: AtomicBool = AtomicBool::new(false);
 /// Oyuna gösterilecek bildirimler (köprü alır)
 static BILDIRIMLER: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(vec![]));
 static KAYDEDILIYOR: AtomicBool = AtomicBool::new(false);
+/// FFmpeg indiriliyor (ve yüzdesi): oyundaki menü de gösterir
+static INDIRILIYOR: AtomicBool = AtomicBool::new(false);
+static INDIRME_YUZDE: AtomicU32 = AtomicU32::new(0);
 
 const PARCA_SN: u32 = 2;
 
@@ -36,8 +42,16 @@ struct Durum {
     klasor: PathBuf,
     kodlayici: String,
     sure: u32,
+    /// Kaydedilen görüntünün boyutu (ör. "1920×1080")
+    boyut: String,
+    /// Oyunun sesi (arkadaşlar açıksa launcher'ın sesli sohbetiyle birlikte)
     #[cfg(windows)]
     ses: Option<crate::klip_ses::SesKaydi>,
+    #[cfg(windows)]
+    mik: Option<crate::klip_ses::SesKaydi>,
+    /// Ses kayıtları hangi ayarla kuruldu (değişince yeniden kurulur, görüntü kaydı sürer)
+    ses_imza: String,
+    mik_imza: String,
     hata: String,
 }
 
@@ -48,7 +62,7 @@ fn tampon_klasoru() -> PathBuf {
     ana_klasor().join("klip-tampon")
 }
 
-fn resim_klasoru() -> PathBuf {
+pub(crate) fn resim_klasoru() -> PathBuf {
     ana_klasor().join("klip-resim")
 }
 
@@ -124,7 +138,57 @@ pub fn ffmpeg_yolu() -> Option<PathBuf> {
 }
 
 fn ilerleme_gonder(yuzde: u64, metin: &str) {
+    INDIRME_YUZDE.store(yuzde.min(100) as u32, Ordering::SeqCst);
     gonder("klip-ilerleme", json!({ "yuzde": yuzde, "metin": metin }));
+}
+
+/// FFmpeg'i indirir (aynı anda tek indirme). Hata metni ya da yol döner.
+async fn ffmpeg_indir_tek() -> Sonuc<PathBuf> {
+    if INDIRILIYOR.swap(true, Ordering::SeqCst) {
+        return Err("FFmpeg zaten indiriliyor, biraz bekle.".into());
+    }
+    INDIRME_YUZDE.store(0, Ordering::SeqCst);
+    let s = ffmpeg_hazirla().await;
+    INDIRILIYOR.store(false, Ordering::SeqCst);
+    if let Err(e) = &s {
+        log(format!("Klip kaydı için FFmpeg indirilemedi: {e}"));
+        DURUM.lock().unwrap().hata = format!("Kayıt aracı (FFmpeg) indirilemedi: {e}");
+    }
+    gonder("klip-durum", durum_json());
+    s
+}
+
+/// Klip kaydı açık ama FFmpeg yoksa arka planda indir, bitince kaydı başlat
+fn ffmpeg_gerekirse_indir() {
+    if !cfg!(windows) || INDIRILIYOR.load(Ordering::SeqCst) || ffmpeg_yolu().is_some() {
+        return;
+    }
+    tauri::async_runtime::spawn(async {
+        if ffmpeg_indir_tek().await.is_ok() {
+            uygula();
+        }
+    });
+}
+
+/// GPU'da küçültme (scale_d3d11, FFmpeg 8+) var mı
+fn gpu_olcek_var(ffmpeg: &Path) -> bool {
+    static BILINEN: LazyLock<Mutex<std::collections::HashMap<PathBuf, bool>>> = LazyLock::new(Default::default);
+    if let Some(v) = BILINEN.lock().unwrap().get(ffmpeg) {
+        return *v;
+    }
+    let mut k = std::process::Command::new(ffmpeg);
+    k.args(["-hide_banner", "-h", "filter=scale_d3d11"]).stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        k.creation_flags(PENCERESIZ);
+    }
+    let var = k
+        .output()
+        .map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).contains("Direct3D11"))
+        .unwrap_or(false);
+    BILINEN.lock().unwrap().insert(ffmpeg.to_path_buf(), var);
+    var
 }
 
 /// FFmpeg yoksa indirir (BtbN derlemesi, ~85 MB, sadece bir kere)
@@ -199,59 +263,128 @@ fn bin_ac(zip: &Path, hedef: &Path) -> Sonuc<()> {
 /* ---------- Kodlayıcılar ---------- */
 struct Kodlayici {
     ad: &'static str,
-    fps: u32,
-    /// ddagrab'dan sonra eklenecek süzgeçler (ekran kartı belleğinden indirme vb.)
-    suzgec: &'static str,
-    arg: &'static [&'static str],
+    /// Bu kodlayıcının en fazla FPS'i (işlemcide 30)
+    en_fps: u32,
+    /// Ekran kartı belleğindeki (D3D11) kareyi doğrudan alır mı; almıyorsa önce indirilir
+    gpu_girdi: bool,
 }
 
 const KODLAYICILAR: &[Kodlayici] = &[
-    Kodlayici {
-        ad: "NVIDIA NVENC",
-        fps: 60,
-        suzgec: "",
-        arg: &[
-            "-c:v", "h264_nvenc", "-preset", "p4", "-tune", "ll", "-rc", "vbr", "-cq", "23", "-b:v", "0", "-maxrate", "30M",
-            "-bufsize", "60M", "-bf", "0", "-forced-idr", "1",
-        ],
-    },
-    Kodlayici {
-        ad: "AMD AMF",
-        fps: 60,
-        suzgec: "",
-        arg: &["-c:v", "h264_amf", "-usage", "lowlatency", "-quality", "speed", "-rc", "cqp", "-qp_i", "21", "-qp_p", "23", "-bf", "0"],
-    },
-    Kodlayici {
-        ad: "Windows (Media Foundation)",
-        fps: 60,
-        suzgec: ",hwdownload,format=bgra",
-        arg: &["-c:v", "h264_mf", "-hw_encoding", "1", "-b:v", "16M", "-pix_fmt", "nv12"],
-    },
-    Kodlayici {
-        ad: "işlemci (x264)",
-        fps: 30,
-        suzgec: ",hwdownload,format=bgra",
-        arg: &["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", "23", "-pix_fmt", "yuv420p"],
-    },
+    Kodlayici { ad: "NVIDIA NVENC", en_fps: 60, gpu_girdi: true },
+    Kodlayici { ad: "AMD AMF", en_fps: 60, gpu_girdi: true },
+    Kodlayici { ad: "Windows (Media Foundation)", en_fps: 60, gpu_girdi: false },
+    Kodlayici { ad: "işlemci (x264)", en_fps: 30, gpu_girdi: false },
 ];
+
+/// Kaydın görüntü ayarı (değişince FFmpeg yeniden başlar)
+#[derive(Clone, PartialEq, Debug)]
+struct VideoAyar {
+    sure: u32,
+    fps: u32,
+    kalite: String,
+    /// Yakalanan monitör: (DXGI çıkış sırası, genişlik, yükseklik); bilinmiyorsa 0. çıkış
+    ekran: Option<(u32, u32, u32)>,
+    /// Küçültülecekse hedef boyut
+    olcek: Option<(u32, u32)>,
+}
+
+impl VideoAyar {
+    fn simdiki() -> VideoAyar {
+        let a = crate::ayarlar::getir();
+        let ekran = oyun_ekrani(OYUN_PID.load(Ordering::SeqCst));
+        let hedef_h = match a.klip_boyut.as_str() {
+            "1080" => 1080,
+            "720" => 720,
+            _ => 0,
+        };
+        let olcek = ekran.and_then(|(_, w, h)| {
+            (hedef_h > 0 && h > hedef_h && w > 0).then(|| {
+                // Çift sayı olmalı (H.264)
+                let yeni_w = ((w as u64 * hedef_h as u64 / h as u64) / 2 * 2) as u32;
+                (yeni_w.max(2), hedef_h)
+            })
+        });
+        VideoAyar { sure: a.klip_sure, fps: a.klip_fps, kalite: a.klip_kalite.clone(), ekran, olcek }
+    }
+
+    /// Kaydedilen boyut (bilinmiyorsa boş)
+    fn boyut(&self) -> String {
+        match (self.olcek, self.ekran) {
+            (Some((w, h)), _) | (None, Some((_, w, h))) => format!("{w}×{h}"),
+            _ => String::new(),
+        }
+    }
+}
+
+/// Kaliteye ve boyuta göre hedef bit hızı (kbit/sn). 1080p60'ta: Küçük 6, Normal 12, Yüksek 24 Mbit
+/// (dakikada ~45 / 90 / 180 MB); başka boyut ve FPS'te piksel sayısına göre azalır/artar.
+fn bit_hizi(kalite: &str, w: u32, h: u32, fps: u32) -> u32 {
+    let taban = match kalite {
+        "kucuk" => 6000.0,
+        "yuksek" => 24000.0,
+        _ => 12000.0,
+    };
+    let oran = (w.max(1) as f64 * h.max(1) as f64 * fps.max(1) as f64) / (1920.0 * 1080.0 * 60.0);
+    (taban * oran.powf(0.75)).clamp(1500.0, 80000.0) as u32
+}
+
+fn kodlayici_argumanlari(i: usize, kalite: &str, kbps: u32) -> Vec<String> {
+    let b = format!("{kbps}k");
+    let tepe = format!("{}k", kbps * 3 / 2);
+    let tampon = format!("{}k", kbps * 2);
+    let crf = match kalite {
+        "kucuk" => "28",
+        "yuksek" => "20",
+        _ => "23",
+    };
+    let v: Vec<&str> = match i {
+        0 => vec![
+            "-c:v", "h264_nvenc", "-preset", "p4", "-tune", "ll", "-rc", "vbr", "-b:v", &b, "-maxrate", &tepe, "-bufsize", &tampon, "-bf", "0",
+            "-forced-idr", "1",
+        ],
+        1 => vec![
+            "-c:v", "h264_amf", "-usage", "lowlatency", "-quality", "speed", "-rc", "vbr_peak", "-b:v", &b, "-maxrate", &tepe, "-bf", "0",
+        ],
+        2 => vec!["-c:v", "h264_mf", "-hw_encoding", "1", "-b:v", &b, "-pix_fmt", "nv12"],
+        _ => vec![
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", crf, "-maxrate", &tepe, "-bufsize", &tampon, "-pix_fmt",
+            "yuv420p",
+        ],
+    };
+    v.into_iter().map(String::from).collect()
+}
 
 fn parca_sayisi(sure: u32) -> u32 {
     sure / PARCA_SN + 8
 }
 
-fn ffmpeg_argumanlari(kod: &Kodlayici, k_us: i64, sure: u32) -> Vec<String> {
-    let girdi = format!("ddagrab=output_idx=0:framerate={}{},setpts=RTCTIME-{k_us}", kod.fps, kod.suzgec);
-    let parca = parca_sayisi(sure).to_string();
+fn ffmpeg_argumanlari(ffmpeg: &Path, i: usize, v: &VideoAyar, k_us: i64) -> Vec<String> {
+    let kod = &KODLAYICILAR[i];
+    let fps = v.fps.min(kod.en_fps);
+    let cikis = v.ekran.map(|e| e.0).unwrap_or(0);
+    // ddagrab ekran kartı belleğinde kare verir: küçültme mümkünse orada (scale_d3d11), değilse işlemcide
+    let suzgec = match (v.olcek, gpu_olcek_var(ffmpeg), kod.gpu_girdi) {
+        (Some((w, h)), true, true) => format!(",scale_d3d11=width={w}:height={h}:format=nv12"),
+        (Some((w, h)), true, false) => format!(",scale_d3d11=width={w}:height={h}:format=nv12,hwdownload,format=nv12"),
+        (Some((w, h)), false, true) => format!(",hwdownload,format=bgra,scale={w}:{h}:flags=bilinear,format=nv12"),
+        (Some((w, h)), false, false) => format!(",hwdownload,format=bgra,scale={w}:{h}:flags=bilinear"),
+        (None, _, true) => String::new(),
+        (None, _, false) => ",hwdownload,format=bgra".into(),
+    };
+    let girdi = format!("ddagrab=output_idx={cikis}:framerate={fps}{suzgec},setpts=RTCTIME-{k_us}");
+    let (w, h) = v.olcek.or(v.ekran.map(|e| (e.1, e.2))).unwrap_or((1920, 1080));
+    let kbps = bit_hizi(&v.kalite, w, h, fps);
+    let parca = parca_sayisi(v.sure).to_string();
     let mut a: Vec<String> = ["-hide_banner", "-nostats", "-loglevel", "error", "-copyts", "-f", "lavfi", "-i"]
         .iter()
         .map(|s| s.to_string())
         .collect();
     a.push(girdi);
-    a.extend(kod.arg.iter().map(|s| s.to_string()));
+    a.extend(kodlayici_argumanlari(i, &v.kalite, kbps));
     a.extend(
         [
             "-g".to_string(),
-            (kod.fps * PARCA_SN).to_string(),
+            (fps * PARCA_SN).to_string(),
             "-force_key_frames".into(),
             format!("expr:gte(t,n_forced*{PARCA_SN})"),
             "-f".into(),
@@ -312,13 +445,14 @@ fn klasoru_temizle(k: &Path) {
 }
 
 /// FFmpeg'i başlatır; ilk parça yazılmaya başladıysa çalışan süreci döner
-fn ffmpeg_baslat(ffmpeg: &Path, kod: &Kodlayici, sure: u32, klasor: &Path) -> Result<(std::process::Child, i64), String> {
+fn ffmpeg_baslat(ffmpeg: &Path, i: usize, v: &VideoAyar, klasor: &Path) -> Result<(std::process::Child, i64), String> {
     use std::process::Stdio;
+    let kod = &KODLAYICILAR[i];
     klasoru_temizle(klasor);
     let kayit = std::fs::File::create(klasor.join("ffmpeg.log")).h()?;
     let k_us = simdi_us();
     let mut k = std::process::Command::new(ffmpeg);
-    k.args(ffmpeg_argumanlari(kod, k_us, sure))
+    k.args(ffmpeg_argumanlari(ffmpeg, i, v, k_us))
         .current_dir(klasor)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -382,12 +516,13 @@ fn dongu() {
             let mut yeniden = 0u32;
             while ISTENEN.load(Ordering::SeqCst) {
                 let Some(ffmpeg) = ffmpeg_yolu() else {
-                    DURUM.lock().unwrap().hata = "FFmpeg yok: Ayarlar > Oyun > Klip kaydı'ndan indir.".into();
-                    log("Klip kaydı başlamadı: FFmpeg bulunamadı.");
+                    DURUM.lock().unwrap().hata = "Kayıt aracı (FFmpeg) indiriliyor…".into();
+                    log("Klip kaydı başlamadı: FFmpeg bulunamadı, indiriliyor.");
+                    ffmpeg_gerekirse_indir();
                     break;
                 };
-                let a = crate::ayarlar::getir();
-                let sure = a.klip_sure;
+                let v = VideoAyar::simdiki();
+                let sure = v.sure;
                 // Önce daha önce çalışan kodlayıcı, yoksa sırayla hepsi
                 let sira: Vec<usize> = match secili {
                     Some(i) => vec![i],
@@ -396,7 +531,7 @@ fn dongu() {
                 let mut calisan = None;
                 let mut hatalar = vec![];
                 for i in sira {
-                    match ffmpeg_baslat(&ffmpeg, &KODLAYICILAR[i], sure, &klasor) {
+                    match ffmpeg_baslat(&ffmpeg, i, &v, &klasor) {
                         Ok(c) => {
                             calisan = Some((i, c));
                             break;
@@ -417,14 +552,14 @@ fn dongu() {
                     break;
                 };
                 secili = Some(i);
-                log(format!("Klip kaydı başladı ({}, son {sure} sn tutuluyor).", KODLAYICILAR[i].ad));
-                #[cfg(windows)]
-                let ses = if a.klip_ses {
-                    let pid = OYUN_PID.load(Ordering::SeqCst);
-                    Some(crate::klip_ses::SesKaydi::baslat((pid != 0).then_some(pid)))
-                } else {
-                    None
-                };
+                log(format!(
+                    "Klip kaydı başladı ({}, {} {} FPS, {} kalite, monitör {}, son {sure} sn tutuluyor).",
+                    KODLAYICILAR[i].ad,
+                    v.boyut(),
+                    v.fps.min(KODLAYICILAR[i].en_fps),
+                    v.kalite,
+                    v.ekran.map(|e| e.0 + 1).unwrap_or(1)
+                ));
                 {
                     let mut d = DURUM.lock().unwrap();
                     d.calisiyor = true;
@@ -432,30 +567,33 @@ fn dongu() {
                     d.klasor = klasor.clone();
                     d.kodlayici = KODLAYICILAR[i].ad.to_string();
                     d.sure = sure;
+                    d.boyut = v.boyut();
                     d.hata.clear();
-                    #[cfg(windows)]
-                    {
-                        d.ses = ses;
-                    }
                 }
+                sesleri_kur();
                 gonder("klip-durum", durum_json());
                 let mut cocuk = cocuk;
                 let mut kapandi = false;
+                let mut son_ekran = Instant::now();
                 while ISTENEN.load(Ordering::SeqCst) {
                     std::thread::sleep(Duration::from_millis(500));
                     if let Ok(Some(_)) = cocuk.try_wait() {
                         kapandi = true;
                         break;
                     }
-                    // Ayarda süre ya da ses değiştiyse yeniden kur
+                    // Ses ayarı değiştiyse sadece ses kayıtları yeniden kurulur (geçmiş görüntü kaybolmaz)
+                    sesleri_kur();
+                    // Görüntü ayarı değiştiyse ya da oyun başka monitöre geçtiyse FFmpeg yeniden başlar
                     let y = crate::ayarlar::getir();
-                    let d = DURUM.lock().unwrap();
-                    #[cfg(windows)]
-                    let ses_farkli = y.klip_ses != d.ses.is_some();
-                    #[cfg(not(windows))]
-                    let ses_farkli = false;
-                    if y.klip_sure != d.sure || ses_farkli {
-                        break;
+                    let ekran_bak = son_ekran.elapsed() > Duration::from_secs(3);
+                    if y.klip_sure != v.sure || y.klip_fps != v.fps || y.klip_kalite != v.kalite || ekran_bak {
+                        if ekran_bak {
+                            son_ekran = Instant::now();
+                        }
+                        if VideoAyar::simdiki() != v {
+                            log("Klip kaydı: ayar ya da monitör değişti, kayıt yeniden kuruluyor.");
+                            break;
+                        }
                     }
                 }
                 // Kaydetme sürerken parçalar silinmesin
@@ -465,10 +603,6 @@ fn dongu() {
                 {
                     let mut d = DURUM.lock().unwrap();
                     d.calisiyor = false;
-                    #[cfg(windows)]
-                    {
-                        d.ses = None;
-                    }
                 }
                 if kapandi {
                     let neden = std::fs::read_to_string(klasor.join("ffmpeg.log")).unwrap_or_default();
@@ -489,7 +623,10 @@ fn dongu() {
                 #[cfg(windows)]
                 {
                     d.ses = None;
+                    d.mik = None;
                 }
+                d.ses_imza.clear();
+                d.mik_imza.clear();
             }
             klasoru_temizle(&klasor);
             DONGU.store(false, Ordering::SeqCst);
@@ -502,13 +639,143 @@ fn dongu() {
         .ok();
 }
 
+/* ---------- Ses kayıtları ---------- */
+/// Oyun sesi ve mikrofon kayıtlarını ayara göre kurar; ayar aynıysa dokunmaz.
+/// Arkadaşların sesi: KCZ sesli sohbeti launcher'ın içinde (WebView) çalıyor ve oyun da launcher'ın alt
+/// süreci; launcher'ın süreç ağacının sesi alınınca oyun + arkadaşlar birlikte gelir.
+fn sesleri_kur() {
+    #[cfg(windows)]
+    {
+        let a = crate::ayarlar::getir();
+        let oyun_pid = OYUN_PID.load(Ordering::SeqCst);
+        // Sesli sohbet kapalıysa launcher'ın ağacında oyundan başka ses yok: yine doğru
+        let hedef_pid = if a.klip_arkadas { std::process::id() } else { oyun_pid };
+        let ses_imza = if a.klip_ses { format!("pid:{hedef_pid}") } else { "-".into() };
+        let mik_imza = if a.klip_mik { format!("mik:{}", a.klip_mik_cihaz) } else { "-".into() };
+        let mut d = DURUM.lock().unwrap();
+        // Sadece değişen kurulur (değişmeyenin birikmiş sesi kaybolmasın)
+        if d.ses_imza != ses_imza {
+            d.ses = a.klip_ses.then(|| crate::klip_ses::SesKaydi::baslat((hedef_pid != 0).then_some(hedef_pid)));
+            d.ses_imza = ses_imza;
+        }
+        if d.mik_imza != mik_imza {
+            d.mik = a.klip_mik.then(|| crate::klip_ses::SesKaydi::mikrofon(&a.klip_mik_cihaz));
+            d.mik_imza = mik_imza;
+        }
+    }
+}
+
+/* ---------- Oyunun monitörü ---------- */
+/// Oyun penceresinin olduğu monitör: (ddagrab çıkış sırası, genişlik, yükseklik).
+/// Pencere yoksa ya da simge durumundaysa son bilinen monitör (yoksa ilk monitör).
+#[cfg(windows)]
+fn oyun_ekrani(pid: u32) -> Option<(u32, u32, u32)> {
+    use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
+    use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+    use windows::Win32::UI::WindowsAndMessaging::IsIconic;
+    static SON: LazyLock<Mutex<Option<(u32, u32, u32)>>> = LazyLock::new(|| Mutex::new(None));
+    let pencere = (pid != 0).then(|| oyun_penceresi(pid)).flatten().filter(|h| unsafe { !IsIconic(*h).as_bool() });
+    let son = *SON.lock().unwrap();
+    if pencere.is_none() && son.is_some() {
+        return son;
+    }
+    let monitor = pencere.map(|h| unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) });
+    // ddagrab varsayılan ekran kartının çıkışlarını sırayla sayar (output_idx)
+    let bulunan = unsafe {
+        let fabrika: IDXGIFactory1 = CreateDXGIFactory1().ok()?;
+        let kart = fabrika.EnumAdapters1(0).ok()?;
+        let mut ilk = None;
+        let mut sonuc = None;
+        let mut i = 0u32;
+        while let Ok(cikis) = kart.EnumOutputs(i) {
+            if let Ok(t) = cikis.GetDesc() {
+                let r = t.DesktopCoordinates;
+                let e = (i, (r.right - r.left).max(0) as u32, (r.bottom - r.top).max(0) as u32);
+                if ilk.is_none() {
+                    ilk = Some(e);
+                }
+                if monitor.is_some_and(|m| m == t.Monitor) {
+                    sonuc = Some(e);
+                    break;
+                }
+            }
+            i += 1;
+        }
+        sonuc.or(ilk)
+    };
+    if pencere.is_some() && bulunan.is_some() {
+        *SON.lock().unwrap() = bulunan;
+    }
+    bulunan.or(son)
+}
+
+#[cfg(not(windows))]
+fn oyun_ekrani(_pid: u32) -> Option<(u32, u32, u32)> {
+    None
+}
+
+/// Oyunun (java) görünen en büyük ana penceresi
+#[cfg(windows)]
+fn oyun_penceresi(pid: u32) -> Option<windows::Win32::Foundation::HWND> {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, GW_OWNER};
+    struct Ara {
+        pid: u32,
+        bulunan: Option<HWND>,
+        alan: i64,
+    }
+    unsafe extern "system" fn bak(h: HWND, l: LPARAM) -> BOOL {
+        let a = &mut *(l.0 as *mut Ara);
+        let mut p = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut p));
+        let sahipsiz = GetWindow(h, GW_OWNER).map(|o| o.is_invalid()).unwrap_or(true);
+        if p == a.pid && IsWindowVisible(h).as_bool() && sahipsiz {
+            let mut r = RECT::default();
+            if GetWindowRect(h, &mut r).is_ok() {
+                let alan = (r.right - r.left) as i64 * (r.bottom - r.top) as i64;
+                if alan > a.alan {
+                    a.alan = alan;
+                    a.bulunan = Some(h);
+                }
+            }
+        }
+        BOOL::from(true)
+    }
+    let mut a = Ara { pid, bulunan: None, alan: 0 };
+    unsafe {
+        let _ = EnumWindows(Some(bak), LPARAM(&mut a as *mut Ara as isize));
+    }
+    a.bulunan
+}
+
 /* ---------- Oyun ve ayar olayları ---------- */
 fn uygula() {
-    let istenen = cfg!(windows) && OYUN_ACIK.load(Ordering::SeqCst) && crate::ayarlar::getir().klip;
+    let a = crate::ayarlar::getir();
+    let istenen = cfg!(windows) && OYUN_ACIK.load(Ordering::SeqCst) && a.klip;
     ISTENEN.store(istenen, Ordering::SeqCst);
     if istenen {
+        if ffmpeg_yolu().is_none() {
+            // İlk kez: kayıt aracı indirilir, bitince kayıt kendiliğinden başlar
+            ffmpeg_gerekirse_indir();
+            return;
+        }
         dongu();
+    } else if a.klip && cfg!(windows) {
+        // Oyun kapalıyken: açık geldiyse (Yüksek seviye) aracı şimdiden indir ki ilk oyunda hazır olsun
+        ffmpeg_gerekirse_indir();
     }
+}
+
+/// Launcher açılışında: klip kaydı açıksa kayıt aracını hazırla (biraz bekleyip, açılışı yavaşlatmasın)
+pub fn baslangic() {
+    if !cfg!(windows) {
+        return;
+    }
+    tauri::async_runtime::spawn(async {
+        tokio::time::sleep(Duration::from_secs(40)).await;
+        uygula();
+    });
 }
 
 pub fn oyun_acildi() {
@@ -551,23 +818,33 @@ fn dilde(tr: String, en: String, az: String, de: String) -> String {
 
 /// Oyundaki F8: kaydeder ve sonucu oyuna bildirir
 pub async fn oyundan_kaydet() {
-    if !crate::ayarlar::getir().klip {
-        bildir(dilde(
-            "Klip kaydı kapalı. Launcher'da Ayarlar > Oyun > Klip kaydı'nı aç.".into(),
-            "Clip recording is off. Turn it on in the launcher: Settings > Game > Clip recording.".into(),
-            "Klip yazısı bağlıdır. Launcher-də Ayarlar > Oyun > Klip yazısı-nı aç.".into(),
-            "Clip-Aufnahme ist aus. Im Launcher einschalten: Einstellungen > Spiel > Clip-Aufnahme.".into(),
-        ));
+    let a = crate::ayarlar::getir();
+    if !a.klip {
+        if a.klip_seviye() == "dusuk" {
+            bildir(dilde(
+                "Geçmiş kaydı bu bilgisayarda kapalı (Düşük seviye).".into(),
+                "Instant replay is off on this PC (Low level).".into(),
+                "Keçmiş yazısı bu kompüterdə bağlıdır (Aşağı səviyyə).".into(),
+                "Rückblick-Aufnahme ist auf diesem PC aus (Niedrige Stufe).".into(),
+            ));
+        } else {
+            bildir(dilde(
+                "Geçmiş kaydı kapalı. Kayıt menüsünden (F9) aç.".into(),
+                "Instant replay is off. Turn it on in the Recording menu (F9).".into(),
+                "Keçmiş yazısı bağlıdır. Yazı menyusundan (F9) aç.".into(),
+                "Rückblick-Aufnahme ist aus. Im Aufnahme-Menü (F9) einschalten.".into(),
+            ));
+        }
         return;
     }
     match kaydet().await {
         Ok(v) => {
             let sn = v["sure"].as_f64().unwrap_or(0.0).round() as u64;
             bildir(dilde(
-                format!("Klip kaydedildi ({sn} sn). Launcher'da: Ekran görüntüleri > Klipler"),
-                format!("Clip saved ({sn} s). In the launcher: Screenshots > Clips"),
-                format!("Klip yazıldı ({sn} san). Launcher-də: Ekran görüntüləri > Kliplər"),
-                format!("Clip gespeichert ({sn} s). Im Launcher: Screenshots > Clips"),
+                format!("Klip kaydedildi ({sn} sn) ✓"),
+                format!("Clip saved ({sn} s) ✓"),
+                format!("Klip yazıldı ({sn} san) ✓"),
+                format!("Clip gespeichert ({sn} s) ✓"),
             ));
             gonder("klip-yeni", v);
         }
@@ -656,30 +933,47 @@ pub async fn kaydet() -> Sonuc<Value> {
         liste.push_str(&format!("file '{}'\n", hedef.display().to_string().replace('\\', "/").replace('\'', "'\\''")));
     }
     std::fs::write(gecici.join("liste.txt"), liste).h()?;
-    // Ses (aynı aralık)
+    // Sesler (aynı aralık): oyun (+ arkadaşlar) ve mikrofon, ayardaki seviyelerle
+    let ayar = crate::ayarlar::getir();
+    let mut sesler: Vec<(PathBuf, f32)> = vec![];
     #[cfg(windows)]
-    let ses_var = {
-        let d = DURUM.lock().unwrap();
-        match &d.ses {
-            Some(s) if !s.kaynak().is_empty() => {
-                let wav = s.wav(k_us + (s0 * 1e6) as i64, k_us + (s1 * 1e6) as i64);
-                drop(d);
-                std::fs::write(gecici.join("ses.wav"), wav).is_ok()
+    {
+        let (bas, bit) = (k_us + (s0 * 1e6) as i64, k_us + (s1 * 1e6) as i64);
+        let (oyun, mik) = {
+            let d = DURUM.lock().unwrap();
+            let al = |s: &Option<crate::klip_ses::SesKaydi>| s.as_ref().filter(|s| !s.kaynak().is_empty()).map(|s| s.wav(bas, bit));
+            (al(&d.ses), al(&d.mik))
+        };
+        for (ad, wav, seviye) in [("oyun.wav", oyun, ayar.klip_oyun_ses), ("mik.wav", mik, ayar.klip_mik_ses)] {
+            if let Some(w) = wav {
+                let y = gecici.join(ad);
+                if seviye > 0.0 && std::fs::write(&y, w).is_ok() {
+                    sesler.push((y, seviye));
+                }
             }
-            _ => false,
         }
-    };
-    #[cfg(not(windows))]
-    let ses_var = false;
+    }
+    let ses_var = !sesler.is_empty();
 
     let ad = format!("KCZ klip {}.mp4", chrono::Local::now().format("%Y-%m-%d %H.%M.%S"));
     let cikti = klip_klasoru().join(&ad);
     let mut arg: Vec<String> = ["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i"].iter().map(|s| s.to_string()).collect();
     arg.push(gecici.join("liste.txt").display().to_string());
-    if ses_var {
+    for (y, _) in &sesler {
         arg.push("-i".into());
-        arg.push(gecici.join("ses.wav").display().to_string());
-        arg.extend(["-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k"].iter().map(|s| s.to_string()));
+        arg.push(y.display().to_string());
+    }
+    if ses_var {
+        // [1:a]volume=…[s0];[2:a]volume=…[s1];[s0][s1]amix=…[ses]
+        let mut suzgec: Vec<String> = sesler.iter().enumerate().map(|(i, (_, s))| format!("[{}:a]volume={s:.2}[s{i}]", i + 1)).collect();
+        if sesler.len() > 1 {
+            let girdiler: String = (0..sesler.len()).map(|i| format!("[s{i}]")).collect();
+            suzgec.push(format!("{girdiler}amix=inputs={}:duration=longest:normalize=0[ses]", sesler.len()));
+        } else {
+            suzgec[0] = suzgec[0].replace("[s0]", "[ses]");
+        }
+        arg.extend(["-filter_complex".to_string(), suzgec.join(";")]);
+        arg.extend(["-map", "0:v:0", "-map", "[ses]", "-c:a", "aac", "-b:a", "192k"].iter().map(|s| s.to_string()));
     } else {
         arg.extend(["-map", "0:v:0"].iter().map(|s| s.to_string()));
     }
@@ -768,7 +1062,7 @@ fn editor_bul() -> Option<(PathBuf, bool)> {
 }
 
 /// Klip adından güvenli yol (sadece klip klasöründeki .mp4)
-fn klip_yolu(ad: &str) -> Sonuc<PathBuf> {
+pub(crate) fn klip_yolu(ad: &str) -> Sonuc<PathBuf> {
     if ad.is_empty() || ad.contains('/') || ad.contains('\\') || ad.contains("..") || !ad.to_lowercase().ends_with(".mp4") {
         return Err("Geçersiz dosya adı.".into());
     }
@@ -781,7 +1075,7 @@ fn klip_yolu(ad: &str) -> Sonuc<PathBuf> {
 }
 
 /// mp4'ün süresi (moov > mvhd); okunamazsa 0
-fn mp4_suresi(yol: &Path) -> f64 {
+pub(crate) fn mp4_suresi(yol: &Path) -> f64 {
     use std::io::{Read, Seek, SeekFrom};
     fn kutu(f: &mut std::fs::File, bas: u64, bit: u64, ad: &[u8; 4]) -> Option<(u64, u64)> {
         let mut konum = bas;
@@ -830,21 +1124,153 @@ fn mp4_suresi(yol: &Path) -> f64 {
 }
 
 fn durum_json() -> Value {
-    let d = DURUM.lock().unwrap();
-    #[cfg(windows)]
-    let ses = d.ses.as_ref().map(|s| s.kaynak()).unwrap_or("");
-    #[cfg(not(windows))]
-    let ses = "";
+    let (calisiyor, kodlayici, boyut, ses, mik, hata) = {
+        let d = DURUM.lock().unwrap();
+        #[cfg(windows)]
+        let (ses, mik) = (d.ses.as_ref().map(|s| s.kaynak()).unwrap_or(""), d.mik.as_ref().map(|s| s.kaynak()).unwrap_or(""));
+        #[cfg(not(windows))]
+        let (ses, mik) = ("", "");
+        (d.calisiyor, d.kodlayici.clone(), d.boyut.clone(), ses, mik, d.hata.clone())
+    };
     json!({
         "destek": cfg!(windows),
-        "calisiyor": d.calisiyor,
-        "kodlayici": d.kodlayici,
+        "seviye": crate::ayarlar::getir().klip_seviye(),
+        "calisiyor": calisiyor,
+        "kodlayici": kodlayici,
+        "boyut": boyut,
         "ses": ses,
-        "hata": d.hata,
+        "mik": mik,
+        "hata": hata,
         "ffmpeg": ffmpeg_yolu().is_some(),
+        "indiriliyor": INDIRILIYOR.load(Ordering::SeqCst),
+        "yuzde": INDIRME_YUZDE.load(Ordering::SeqCst),
         "editor": editor_bul().is_some(),
         "klasor": klip_klasoru().display().to_string(),
     })
+}
+
+/* ---------- Oyundaki Kayıt menüsü (F9) ---------- */
+/// Mikrofon listesi (30 sn'de bir arka planda yenilenir; köprüyü bekletmesin)
+fn mikrofon_listesi() -> Vec<(String, String)> {
+    static LISTE: LazyLock<Mutex<(Option<Instant>, Vec<(String, String)>)>> = LazyLock::new(|| Mutex::new((None, vec![])));
+    static YENILENIYOR: AtomicBool = AtomicBool::new(false);
+    let (zaman, l) = LISTE.lock().unwrap().clone();
+    #[cfg(windows)]
+    if zaman.is_none_or(|z| z.elapsed() > Duration::from_secs(30)) && !YENILENIYOR.swap(true, Ordering::SeqCst) {
+        let _ = std::thread::Builder::new().name("klip-mikler".into()).spawn(|| {
+            let yeni = crate::klip_ses::mikrofonlar();
+            *LISTE.lock().unwrap() = (Some(Instant::now()), yeni);
+            YENILENIYOR.store(false, Ordering::SeqCst);
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = (zaman, &YENILENIYOR);
+    l
+}
+
+/// En yeni n klip (ad, zaman, süre, boyut)
+fn son_klipler(n: usize) -> Vec<Value> {
+    let mut l: Vec<(u64, String, u64, PathBuf)> = vec![];
+    if let Ok(o) = std::fs::read_dir(klip_klasoru()) {
+        for g in o.flatten() {
+            let ad = g.file_name().to_string_lossy().to_string();
+            if !ad.to_lowercase().ends_with(".mp4") {
+                continue;
+            }
+            let Ok(m) = g.metadata() else { continue };
+            let z = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0);
+            l.push((z, ad, m.len(), g.path()));
+        }
+    }
+    l.sort_by(|a, b| b.0.cmp(&a.0));
+    l.into_iter()
+        .take(n)
+        .map(|(z, ad, boyut, yol)| json!({ "ad": ad, "zaman": z, "boyut": boyut, "sure": mp4_suresi(&yol) }))
+        .collect()
+}
+
+/// Oyuna giden klip durumu ve ayarları (köprü dosyasında "klip")
+pub fn kopru_json() -> Value {
+    let a = crate::ayarlar::getir();
+    let mut v = durum_json();
+    v["acik"] = json!(a.klip);
+    v["sure"] = json!(a.klip_sure);
+    v["kalite"] = json!(a.klip_kalite);
+    v["fps"] = json!(a.klip_fps);
+    v["boyutAyar"] = json!(a.klip_boyut);
+    v["oyunSes"] = json!(a.klip_ses);
+    v["oyunSeviye"] = json!(a.klip_oyun_ses);
+    v["mikAcik"] = json!(a.klip_mik);
+    v["mikSeviye"] = json!(a.klip_mik_ses);
+    v["mikCihaz"] = json!(a.klip_mik_cihaz);
+    v["arkadas"] = json!(a.klip_arkadas);
+    v["mikler"] = json!(mikrofon_listesi().into_iter().map(|(id, ad)| json!({ "id": id, "ad": ad })).collect::<Vec<_>>());
+    v["son"] = json!(son_klipler(6));
+    v
+}
+
+/// Oyundaki Kayıt menüsünden gelen ayar değişikliği (launcher ayarlarıyla aynı adlar)
+pub fn oyundan_ayar(d: &Value) {
+    const IZINLI: &[&str] = &[
+        "klip", "klipSure", "klipKalite", "klipFps", "klipBoyut", "klipSes", "klipOyunSes", "klipMik", "klipMikSes", "klipMikCihaz", "klipArkadas",
+    ];
+    let mut yeni = json!({});
+    for k in IZINLI {
+        if let Some(x) = d.get(*k) {
+            yeni[*k] = x.clone();
+        }
+    }
+    if yeni.as_object().is_none_or(|o| o.is_empty()) {
+        return;
+    }
+    if yeni.get("klip").is_some() {
+        yeni["klipSecim"] = json!(true);
+    }
+    let a = crate::ayarlar::kaydet(&yeni);
+    if yeni["klip"].as_bool() == Some(true) && !a.klip {
+        bildir(dilde(
+            "Geçmiş kaydı bu bilgisayarda kapalı (Düşük seviye).".into(),
+            "Instant replay is off on this PC (Low level).".into(),
+            "Keçmiş yazısı bu kompüterdə bağlıdır (Aşağı səviyyə).".into(),
+            "Rückblick-Aufnahme ist auf diesem PC aus (Niedrige Stufe).".into(),
+        ));
+    }
+    ayar_degisti();
+    // Launcher'daki Ayarlar sayfası da güncellensin
+    gonder("ayarlar-yenile", json!({}));
+    gonder("klip-durum", durum_json());
+}
+
+/// Oyundan "Launcher'da düzenle": launcher'ı açıp klibi Galeri > Klipler'de göster
+pub fn oyundan_goster(ad: &str) {
+    crate::launcher_goster();
+    gonder("klip-goster", json!({ "ad": ad }));
+}
+
+/// Oyundan "Klasörü aç": klibi Dosya Gezgini'nde seçili göster
+pub fn oyundan_klasor(ad: &str) {
+    #[cfg(windows)]
+    {
+        let mut k = std::process::Command::new("explorer.exe");
+        match klip_yolu(ad) {
+            Ok(y) => k.arg(format!("/select,{}", y.display())),
+            Err(_) => k.arg(klip_klasoru()),
+        };
+        let _ = k.spawn();
+    }
+    #[cfg(not(windows))]
+    let _ = ad;
+}
+
+#[tauri::command]
+pub async fn klip_mikrofonlar() -> Value {
+    #[cfg(windows)]
+    {
+        let l = tauri::async_runtime::spawn_blocking(crate::klip_ses::mikrofonlar).await.unwrap_or_default();
+        json!(l.into_iter().map(|(id, ad)| json!({ "id": id, "ad": ad })).collect::<Vec<_>>())
+    }
+    #[cfg(not(windows))]
+    json!([])
 }
 
 /* ---------- Arayüz komutları ---------- */
@@ -857,12 +1283,10 @@ pub async fn klip_durum() -> Value {
 /// Klip kaydı açılınca: FFmpeg yoksa indir
 #[tauri::command]
 pub async fn klip_hazirla() -> Value {
-    static INDIRILIYOR: AtomicBool = AtomicBool::new(false);
-    if INDIRILIYOR.swap(true, Ordering::SeqCst) {
-        return sonuc_json::<String>(Err("FFmpeg zaten indiriliyor, biraz bekle.".into()));
+    if let Some(y) = ffmpeg_yolu() {
+        return sonuc_json::<String>(Ok(y.display().to_string()));
     }
-    let s = ffmpeg_hazirla().await;
-    INDIRILIYOR.store(false, Ordering::SeqCst);
+    let s = ffmpeg_indir_tek().await;
     if s.is_ok() {
         uygula();
     }

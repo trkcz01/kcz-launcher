@@ -12,6 +12,7 @@ mod istemci;
 mod java;
 mod kisayol;
 mod klip;
+mod klip_duzen;
 #[cfg(windows)]
 mod klip_ses;
 mod sifre;
@@ -1243,6 +1244,10 @@ pub fn run() {
             std::thread::spawn(performans::guc_plani_geri);
             // Güncellemede adı değiştirilen eski exe'leri sil (kurulum-kancalari.nsh; hâlâ kilitliyse sonra)
             std::thread::spawn(eski_exeleri_sil);
+            // Geçmiş kaydı açıksa (Yüksek seviyede varsayılan) kayıt aracını önceden indir
+            klip::baslangic();
+            // Galeri › Klipler düzenleme önizlemesi: oynatıcı sadece klip klasörünü okuyabilir
+            let _ = app.asset_protocol_scope().allow_directory(klip::klip_klasoru(), false);
             sunucular::izle();
             // Masaüstü kısayoluyla açıldıysa pencere gösterilmez; arayüz oyunu doğrudan başlatır
             let kisayoldan = kisayol::argumandan(&std::env::args().collect::<Vec<_>>());
@@ -1364,6 +1369,11 @@ pub fn run() {
             klip::klip_oynat,
             klip::klip_klasor,
             klip::klip_editorde_ac,
+            klip::klip_mikrofonlar,
+            klip_duzen::klip_duzenle,
+            klip_duzen::klip_duzen_iptal,
+            klip_duzen::klip_yol,
+            klip_duzen::klip_panoya,
             klip::editor_kod_ac,
             sifre::sifre_listesi,
             sifre::sifre_sil,

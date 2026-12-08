@@ -245,12 +245,34 @@ pub struct Ayarlar {
     pub otomatik_ayar: bool,
     /// Otomatik ayarın hafızası: tavan görüş, son yazılan değerler, iyi oyun serisi, bekleme
     pub oto_durum: serde_json::Value,
-    /// Klip kaydı: oyun açıkken son N sn hep tutulur, oyunda F8 ile kaydedilir (klip.rs)
+    /// Klip kaydı (geçmiş kaydı): oyun açıkken son N sn hep tutulur, oyunda F8 ile kaydedilir (klip.rs).
+    /// Sistem seviyesine göre (klip_seviye): Yüksek'te varsayılan açık, Orta'da kapalı (açılabilir),
+    /// Düşük / Çok düşük'te kilitli kapalı. Kullanıcı kendisi seçtiyse (klip_secim) seçimi geçerli.
     pub klip: bool,
-    /// Kaç saniye (15 / 30 / 60)
+    /// Kullanıcı klip kaydını kendisi açtı/kapattı mı (yoksa seviyeye göre varsayılan uygulanır)
+    pub klip_secim: bool,
+    /// Kaç saniye (15 / 30 / 60; Yüksek seviyede 120 de)
     pub klip_sure: u32,
     /// Oyunun sesi de kaydedilsin
     pub klip_ses: bool,
+    /// Görüntü kalitesi: "kucuk", "normal", "yuksek"
+    pub klip_kalite: String,
+    /// 30 ya da 60
+    pub klip_fps: u32,
+    /// "ekran" (ekranın kendi çözünürlüğü), "1080", "720"
+    pub klip_boyut: String,
+    /// Oyun sesinin seviyesi (0..2, 1 = olduğu gibi)
+    pub klip_oyun_ses: f32,
+    /// Mikrofon da kaydedilsin
+    pub klip_mik: bool,
+    /// Mikrofonun seviyesi (0..2)
+    pub klip_mik_ses: f32,
+    /// Mikrofon (Windows ses aygıtı kimliği; boş = varsayılan mikrofon)
+    pub klip_mik_cihaz: String,
+    /// KCZ sesli sohbetinde konuşan arkadaşların sesi de klibe girsin
+    pub klip_arkadas: bool,
+    /// Sistem taramasının bulduğu seviye ("cokdusuk", "dusuk", "orta", "yuksek" ya da "")
+    pub sistem_seviye: String,
 }
 
 impl Default for Ayarlar {
@@ -301,8 +323,18 @@ impl Default for Ayarlar {
             otomatik_ayar: true,
             oto_durum: serde_json::Value::Null,
             klip: false,
+            klip_secim: false,
             klip_sure: 30,
             klip_ses: true,
+            klip_kalite: "normal".into(),
+            klip_fps: 60,
+            klip_boyut: "ekran".into(),
+            klip_oyun_ses: 1.0,
+            klip_mik: false,
+            klip_mik_ses: 1.0,
+            klip_mik_cihaz: String::new(),
+            klip_arkadas: true,
+            sistem_seviye: String::new(),
         }
     }
 }
@@ -364,9 +396,41 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
     if !["", "tr", "en", "az", "de"].contains(&t.dil.as_str()) {
         t.dil = String::new();
     }
-    if ![15, 30, 60].contains(&t.klip_sure) {
-        t.klip_sure = 30;
+    // 12-08: klip kaydı seviyeye göre varsayılan alır. Daha önce elle açılmışsa (eski varsayılan kapalıydı)
+    // kullanıcının seçimi sayılır (bir kere).
+    if t.launcher_gecis < 2 {
+        if t.klip {
+            t.klip_secim = true;
+        }
+        t.launcher_gecis = 2;
     }
+    if !["", "cokdusuk", "dusuk", "orta", "yuksek"].contains(&t.sistem_seviye.as_str()) {
+        t.sistem_seviye = String::new();
+    }
+    let seviye = t.klip_seviye();
+    if seviye == "dusuk" {
+        // Zayıf bilgisayarda geçmiş kaydı kilitli
+        t.klip = false;
+    } else if !t.klip_secim {
+        t.klip = seviye == "yuksek";
+    }
+    let sureler: &[u32] = if seviye == "yuksek" { &[15, 30, 60, 120] } else { &[15, 30, 60] };
+    if !sureler.contains(&t.klip_sure) {
+        t.klip_sure = if t.klip_sure > 60 { 60 } else { 30 };
+    }
+    if !["kucuk", "normal", "yuksek"].contains(&t.klip_kalite.as_str()) {
+        t.klip_kalite = "normal".into();
+    }
+    if t.klip_fps != 30 && t.klip_fps != 60 {
+        t.klip_fps = 60;
+    }
+    if !["ekran", "1080", "720"].contains(&t.klip_boyut.as_str()) {
+        t.klip_boyut = "ekran".into();
+    }
+    for s in [&mut t.klip_oyun_ses, &mut t.klip_mik_ses] {
+        *s = if s.is_finite() { s.clamp(0.0, 2.0) } else { 1.0 };
+    }
+    t.klip_mik_cihaz = kes(&t.klip_mik_cihaz, 300);
     if !["kapali", "hz", "pil"].contains(&t.istemci.akilli_fps.as_str()) {
         t.istemci.akilli_fps = "kapali".into();
     }
@@ -566,6 +630,25 @@ impl Ayarlar {
             || self.tema == "sade"
             || ["cokdusuk", "dusuk"].contains(&self.performans_seviye.as_str())
             || (self.performans_seviye.is_empty() && self.sistem_zayif == Some(true))
+    }
+
+    /// Klip (geçmiş) kaydı için bilgisayarın seviyesi: "yuksek", "orta" ya da "dusuk" (Çok düşük dahil).
+    /// Önce seçilen hazır ayar (Ayarlar > Performans), yoksa sistem taraması; ikisi de yoksa "orta".
+    pub fn klip_seviye(&self) -> &'static str {
+        let s = if !self.performans_seviye.is_empty() {
+            self.performans_seviye.as_str()
+        } else if !self.sistem_seviye.is_empty() {
+            self.sistem_seviye.as_str()
+        } else if self.sistem_zayif == Some(true) {
+            "dusuk"
+        } else {
+            "orta"
+        };
+        match s {
+            "yuksek" => "yuksek",
+            "cokdusuk" | "dusuk" => "dusuk",
+            _ => "orta",
+        }
     }
 }
 
