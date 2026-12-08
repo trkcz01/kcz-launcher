@@ -568,6 +568,8 @@ pub fn oyun_kopru_baslat() {
                                 }
                             }
                         }
+                        // Oyunda otomatik girilen kayıtlı şifreyi sunucu kabul etmedi: listede "tutmadı" göster
+                        "sifre_yanlis" => crate::sifre::yanlis_isaretle(&metin(d, "sunucu"), &metin(d, "oyuncu")),
                         "sifre_iste" => {
                             if crate::sifre::oyuna_ver(&config, &metin(d, "sunucu"), &metin(d, "oyuncu")) {
                                 sifre_zamani = Some(std::time::Instant::now());

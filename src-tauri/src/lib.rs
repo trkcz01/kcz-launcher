@@ -1376,6 +1376,8 @@ pub fn run() {
             klip_duzen::klip_panoya,
             klip::editor_kod_ac,
             sifre::sifre_listesi,
+            sifre::sifre_ekle,
+            sifre::sifre_goster,
             sifre::sifre_sil,
             sifre::sifre_hepsini_sil,
             cokme::cokme_raporu_ac,

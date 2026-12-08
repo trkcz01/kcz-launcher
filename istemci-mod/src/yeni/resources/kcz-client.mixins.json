@@ -7,9 +7,15 @@
 		"CameraMixin",
 		"ChatScreenErisim",
 		"EditBoxErisim",
+		"GirisPenceresiMixin",
+		"IndirilenPaketErisim",
+		"KomutMixin",
 		"MinecraftHesapErisim",
 		"MouseHandlerMixin",
+		"PaketVerisiErisim",
+		"PaketYoneticisiErisim",
 		"SkinMixin",
+		"SunucuPaketiMixin",
 		"TabSimgeMixin"
 	],
 	"injectors": {

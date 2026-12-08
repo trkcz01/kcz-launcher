@@ -508,5 +508,8 @@
  "İZLERKEN": "İZLƏYƏRKƏN",
  "İzle": "İzlə",
  "İzlemek için dünyadan çıkılacak · tekrar tıkla": "İzləmək üçün dünyadan çıxılacaq · yenə klik et",
- "İzlerken kayıt olmaz · videoya almak için F8": "İzləyərkən qeyd olmur · video üçün F8"
+ "İzlerken kayıt olmaz · videoya almak için F8": "İzləyərkən qeyd olmur · video üçün F8",
+ "Kayıtlı şifre tutmadı. Yeni şifreni yaz, KCZ kaydı günceller.": "Yadda saxlanılan şifrə uyğun gəlmədi. Yeni şifrəni yaz, KCZ qeydi yeniləyəcək.",
+ "Güçlü şifren kaydedildi. Launcher'da Ayarlar › Kayıtlı sunucu şifreleri'nden görebilirsin.": "Güclü şifrən yadda saxlanıldı. Launcher-də Ayarlar › Yadda saxlanılan server şifrələri bölməsində görə bilərsən.",
+ "Güçlü şifre": "Güclü şifrə"
 }

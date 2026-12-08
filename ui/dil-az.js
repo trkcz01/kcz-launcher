@@ -1,6 +1,23 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Oyunda /login ile ya da sunucunun giriş penceresine yazdığın şifre, sunucu kabul edince bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.": "Oyunda /login ilə və ya serverin giriş pəncərəsinə yazdığın şifrə server qəbul edəndə bu kompüterin şifrə anbarında saxlanılır; eyni serverə eyni adla girəndə avtomatik yazılır.",
+  "Sessiz giriş": "Səssiz giriş",
+  "Şifre kayıtlıysa sunucunun \"giriş yap\" mesajları ve penceresi görünmeden girilir.": "Şifrə yadda saxlanıbsa, serverin \"giriş et\" mesajları və pəncərəsi görünmədən daxil olursan.",
+  "Sunucu adresi (ör. play.oxesnetwork.com)": "Server ünvanı (məs. play.oxesnetwork.com)",
+  "Şifre": "Şifrə",
+  "Göster": "Göstər",
+  "Gizle": "Gizlət",
+  "Değiştir": "Dəyiş",
+  "Tutmadı": "Uyğun gəlmədi",
+  "+ Şifre ekle": "+ Şifrə əlavə et",
+  "Şifre okunamadı.": "Şifrə oxuna bilmədi.",
+  "Sunucu, oyuncu adı ve şifreyi yaz.": "Serveri, oyunçu adını və şifrəni yaz.",
+  "Şifre kaydedildi.": "Şifrə yadda saxlanıldı.",
+  "Sunucu adresini kontrol et (ör. play.oxesnetwork.com).": "Server ünvanını yoxla (məs. play.oxesnetwork.com).",
+  "Oyuncu adı sadece harf, rakam ve _ olabilir.": "Oyunçu adında yalnız hərf, rəqəm və _ ola bilər.",
+  "Şifrede boşluk olamaz.": "Şifrədə boşluq ola bilməz.",
+  "Geçersiz şifre bilgisi.": "Yanlış şifrə məlumatı.",
   "Tema rengi": "Tema rəngi",
   "Siyah temanın arka planı ve panelleri bu renge bürünür. Gri, eski Gri teması gibidir.": "Qara temanın arxa planı və panelləri bu rəngə bürünür. Boz, köhnə Boz teması kimidir.",
   "Koyu · Tema rengi seçilir": "Tünd · Tema rəngi seçilir",

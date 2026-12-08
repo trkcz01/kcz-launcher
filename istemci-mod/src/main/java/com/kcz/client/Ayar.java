@@ -158,6 +158,8 @@ public class Ayar {
 	public boolean arkadasBildirim = true;
 	/** Sunucu şifresi (/login) hatırlansın ve aynı sunucuda otomatik girilsin (Sifreler) */
 	public boolean sifreHatirla = true;
+	/** Sessiz giriş: şifre kayıtlıysa sunucunun giriş mesajları giriş bitene kadar gizlenir (Sifreler) */
+	public boolean sifreSessiz = true;
 	public boolean kayit = false;
 	/** KCZ Tekrar (3D tekrar): sürekli kayıt açık mı (son tekrarDakika dakika hep tutulur, F8 ile kaydedilir) */
 	public boolean tekrarHalka = false;

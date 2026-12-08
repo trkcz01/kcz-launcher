@@ -1,6 +1,23 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Oyunda /login ile ya da sunucunun giriş penceresine yazdığın şifre, sunucu kabul edince bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.": "The password you type with /login or in the server's login window is stored in this computer's password vault once the server accepts it; it's entered automatically when you join the same server with the same name.",
+  "Sessiz giriş": "Silent login",
+  "Şifre kayıtlıysa sunucunun \"giriş yap\" mesajları ve penceresi görünmeden girilir.": "If the password is saved, you log in without seeing the server's \"please log in\" messages and window.",
+  "Sunucu adresi (ör. play.oxesnetwork.com)": "Server address (e.g. play.oxesnetwork.com)",
+  "Şifre": "Password",
+  "Göster": "Show",
+  "Gizle": "Hide",
+  "Değiştir": "Change",
+  "Tutmadı": "Didn't work",
+  "+ Şifre ekle": "+ Add password",
+  "Şifre okunamadı.": "Couldn't read the password.",
+  "Sunucu, oyuncu adı ve şifreyi yaz.": "Enter the server, player name and password.",
+  "Şifre kaydedildi.": "Password saved.",
+  "Sunucu adresini kontrol et (ör. play.oxesnetwork.com).": "Check the server address (e.g. play.oxesnetwork.com).",
+  "Oyuncu adı sadece harf, rakam ve _ olabilir.": "The player name can only contain letters, numbers and _.",
+  "Şifrede boşluk olamaz.": "The password can't contain spaces.",
+  "Geçersiz şifre bilgisi.": "Invalid password details.",
   "Tema rengi": "Theme color",
   "Siyah temanın arka planı ve panelleri bu renge bürünür. Gri, eski Gri teması gibidir.": "The Black theme\u0027s background and panels take on this color. Gray looks like the old Gray theme.",
   "Koyu · Tema rengi seçilir": "Dark · Pick a theme color",

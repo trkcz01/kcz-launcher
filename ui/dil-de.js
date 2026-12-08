@@ -1,6 +1,23 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Oyunda /login ile ya da sunucunun giriş penceresine yazdığın şifre, sunucu kabul edince bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.": "Das Passwort, das du mit /login oder im Login-Fenster des Servers eingibst, wird im Passwortspeicher dieses Computers gespeichert, sobald der Server es akzeptiert; beim nächsten Beitritt mit demselben Namen wird es automatisch eingegeben.",
+  "Sessiz giriş": "Stilles Einloggen",
+  "Şifre kayıtlıysa sunucunun \"giriş yap\" mesajları ve penceresi görünmeden girilir.": "Ist das Passwort gespeichert, wirst du eingeloggt, ohne die \"Bitte einloggen\"-Nachrichten und das Fenster des Servers zu sehen.",
+  "Sunucu adresi (ör. play.oxesnetwork.com)": "Serveradresse (z. B. play.oxesnetwork.com)",
+  "Şifre": "Passwort",
+  "Göster": "Anzeigen",
+  "Gizle": "Verbergen",
+  "Değiştir": "Ändern",
+  "Tutmadı": "Hat nicht gepasst",
+  "+ Şifre ekle": "+ Passwort hinzufügen",
+  "Şifre okunamadı.": "Passwort konnte nicht gelesen werden.",
+  "Sunucu, oyuncu adı ve şifreyi yaz.": "Gib Server, Spielernamen und Passwort ein.",
+  "Şifre kaydedildi.": "Passwort gespeichert.",
+  "Sunucu adresini kontrol et (ör. play.oxesnetwork.com).": "Prüfe die Serveradresse (z. B. play.oxesnetwork.com).",
+  "Oyuncu adı sadece harf, rakam ve _ olabilir.": "Der Spielername darf nur Buchstaben, Zahlen und _ enthalten.",
+  "Şifrede boşluk olamaz.": "Das Passwort darf keine Leerzeichen enthalten.",
+  "Geçersiz şifre bilgisi.": "Ungültige Passwortangaben.",
   "Tema rengi": "Themenfarbe",
   "Siyah temanın arka planı ve panelleri bu renge bürünür. Gri, eski Gri teması gibidir.": "Hintergrund und Panels des Schwarz-Themas nehmen diese Farbe an. Grau sieht aus wie das alte Grau-Thema.",
   "Koyu · Tema rengi seçilir": "Dunkel · Themenfarbe wählbar",

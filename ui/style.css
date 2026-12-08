@@ -1359,6 +1359,19 @@ body.oyun-acik .ust-duyuru { display: none; }
 .sifre-yazi b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sifre-yazi small { font-size: 11px; color: var(--cok-soluk); }
 .sifre-satir .emin { background: #e11d48; border-color: #e11d48; color: #fff; }
+.sifre-satir > button { flex: none; }
+.sifre-deger { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--soluk); user-select: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sifre-tutmadi { margin-left: 8px; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 600; background: rgba(225, 29, 72, .18); color: #fb7185; vertical-align: 1px; }
+.sifre-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.sifre-form[hidden], .sifre-ekle[hidden] { display: none; }
+.sifre-form input { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .15); background: rgba(0, 0, 0, .3); color: #fff; font-size: 13px; outline: none; box-sizing: border-box; }
+.sifre-form input:focus { border-color: rgba(255, 255, 255, .35); }
+.sifre-form input::placeholder { color: rgba(255, 255, 255, .3); }
+.sifre-kutu { display: flex; gap: 8px; align-items: center; }
+.sifre-kutu input { flex: 1; min-width: 0; }
+.sifre-kutu button { flex: none; }
+.sifre-form-dugmeler { display: flex; gap: 8px; justify-content: flex-end; }
+.sifre-ekle { align-self: flex-start; }
 /* Klipler */
 .klip-bolum { display: flex; flex-direction: column; gap: 12px; }
 .klip-bolum[hidden], .galeri[hidden] { display: none; }

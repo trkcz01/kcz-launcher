@@ -102,6 +102,8 @@
     klipYeniDinle: (f) => dinle('klip-yeni', f),
     sifreListesi: () => cagir('sifre_listesi'),
     sifreSil: (sunucu, oyuncu) => cagir('sifre_sil', { sunucu: String(sunucu || ''), oyuncu: String(oyuncu || '') }),
+    sifreEkle: (sunucu, oyuncu, sifre) => cagir('sifre_ekle', { sunucu: String(sunucu || ''), oyuncu: String(oyuncu || ''), sifre: String(sifre || '') }),
+    sifreGoster: (sunucu, oyuncu) => cagir('sifre_goster', { sunucu: String(sunucu || ''), oyuncu: String(oyuncu || '') }),
     surumNotlari: (surum, once) => cagir('surum_notlari', { surum: String(surum || ''), once: String(once || '') }),
     yoneticiDuyurular: () => cagir('yonetici_duyurular'),
     yoneticiDuyuruEkle: (metin, gun) => cagir('yonetici_duyuru_ekle', { metin: String(metin || ''), gun: Number(gun) || 0 }),

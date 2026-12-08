@@ -77,7 +77,11 @@ if (project.hasProperty('oyunTesti')) {
 	loom.runs.client.vmArg "-Dkcz.oyunTesti=${project.oyunTesti}"
 	// 3D tekrar testi: "Oyun kaydı" ayarı kapalı olsa da tekrar yüklensin
 	if (project.oyunTesti.toString().contains('tekrar')) loom.runs.client.vmArg '-Dkcz.tekrar=true'
-	if (project.hasProperty('dunya')) {
+	if (project.hasProperty('sunucu')) {
+		// Yerel test sunucusuna bağlan (PAKET-TESTI.ps1): -Psunucu=127.0.0.1:25599
+		loom.runs.client.programArg '--quickPlayMultiplayer'
+		loom.runs.client.programArg project.sunucu
+	} else if (project.hasProperty('dunya')) {
 		loom.runs.client.programArg '--quickPlaySingleplayer'
 		loom.runs.client.programArg project.dunya
 	} else {

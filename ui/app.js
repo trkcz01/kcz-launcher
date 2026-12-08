@@ -3635,7 +3635,8 @@ function oyunAyarlariniDoldur() {
   sifreListesiCiz();
 }
 
-/* Kayıtlı sunucu şifreleri (şifrelerin kendisi gösterilmez; sadece hangi sunucu/ad için kayıt var) */
+/* Kayıtlı sunucu şifreleri: liste (şifre yıldızlı; "Göster" ile kasadan okunur), "+ Şifre ekle" / "Değiştir" formu.
+   Oyun kayıtlı şifrenin tutmadığını bildirirse satırda "Tutmadı" yazar (yeni şifre kaydedilince kalkar). */
 async function sifreListesiCiz() {
   let liste = [];
   try { liste = await api.sifreListesi(); } catch { /* boş */ }
@@ -3646,7 +3647,30 @@ async function sifreListesiCiz() {
     const satir = el('div', 'sifre-satir');
     const t = new Date(s.zaman);
     const yazi = el('div', 'sifre-yazi');
-    yazi.append(el('b', '', s.sunucu), el('small', '', `${s.oyuncu} · ${t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}`));
+    const baslik = el('b', '', s.sunucu);
+    if (s.yanlis) baslik.append(el('span', 'sifre-tutmadi', 'Tutmadı'));
+    const alt = el('small', '', `${s.oyuncu} · ${t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}`);
+    const sifre = el('code', 'sifre-deger', '••••••••');
+    sifre.setAttribute('translate', 'no');
+    yazi.append(baslik, alt, sifre);
+    const goster = el('button', 'ikincil kucuk', 'Göster');
+    goster.addEventListener('click', async () => {
+      if (goster.dataset.acik) {
+        delete goster.dataset.acik;
+        sifre.textContent = '••••••••';
+        goster.textContent = 'Göster';
+        return;
+      }
+      const p = await api.sifreGoster(s.sunucu, s.oyuncu).catch(() => null);
+      if (!p) { bildirim('Şifre okunamadı.', true); return; }
+      goster.dataset.acik = '1';
+      sifre.textContent = p;
+      goster.textContent = 'Gizle';
+      // Açık kalmasın: 20 sn sonra kendiliğinden gizlenir
+      setTimeout(() => { if (goster.dataset.acik) goster.click(); }, 20000);
+    });
+    const degistir = el('button', 'ikincil kucuk', 'Değiştir');
+    degistir.addEventListener('click', () => sifreFormuAc(s.sunucu, s.oyuncu));
     const sil = el('button', 'ikincil kucuk', 'Sil');
     sil.addEventListener('click', async () => {
       if (!sil.classList.contains('emin')) { sil.classList.add('emin'); sil.textContent = 'Emin misin?'; return; }
@@ -3654,10 +3678,46 @@ async function sifreListesiCiz() {
       bildirim('Şifre silindi.');
       sifreListesiCiz();
     });
-    satir.append(yazi, sil);
+    satir.append(yazi, goster, degistir, sil);
     kap.append(satir);
   }
 }
+function sifreFormuAc(sunucu, oyuncu) {
+  $('sifreForm').hidden = false;
+  $('sifreEkleAc').hidden = true;
+  $('sifreSunucu').value = sunucu || '';
+  // Oyuncu adı boşsa seçili hesabın adı
+  $('sifreOyuncu').value = oyuncu || hesapAdi || '';
+  $('sifreSifre').value = '';
+  $('sifreSifre').type = 'password';
+  $('sifreGoz').textContent = 'Göster';
+  (sunucu ? $('sifreSifre') : $('sifreSunucu')).focus();
+}
+function sifreFormuKapat() {
+  $('sifreForm').hidden = true;
+  $('sifreEkleAc').hidden = false;
+  $('sifreSifre').value = '';
+}
+$('sifreEkleAc').addEventListener('click', () => sifreFormuAc('', ''));
+$('sifreVazgec').addEventListener('click', sifreFormuKapat);
+$('sifreGoz').addEventListener('click', () => {
+  const k = $('sifreSifre');
+  k.type = k.type === 'password' ? 'text' : 'password';
+  $('sifreGoz').textContent = k.type === 'password' ? 'Göster' : 'Gizle';
+});
+$('sifreKaydet').addEventListener('click', async () => {
+  const sunucu = $('sifreSunucu').value.trim(), oyuncu = $('sifreOyuncu').value.trim(), sifre = $('sifreSifre').value;
+  if (!sunucu || !oyuncu || !sifre) { bildirim('Sunucu, oyuncu adı ve şifreyi yaz.', true); return; }
+  try {
+    await api.sifreEkle(sunucu, oyuncu, sifre);
+    bildirim('Şifre kaydedildi.');
+    sifreFormuKapat();
+    sifreListesiCiz();
+  } catch (e) {
+    bildirim(String(e), true);
+  }
+});
+$('sifreSifre').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('sifreKaydet').click(); });
 let ramZaman = null;
 $('ramSec').addEventListener('input', (e) => {
   yaz('ramDeger', `${e.target.value} GB`);

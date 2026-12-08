@@ -11,7 +11,9 @@ import com.mojang.authlib.minecraft.UserApiService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.chat.report.ReportEnvironment;
@@ -59,8 +61,19 @@ public final class HesapKatmani {
 		return new Hazir(yeni, s, s.kullaniciApi());
 	}
 
-	/** Dünyadan/sunucudan çık (hesap değişmeden önce) */
+	/**
+	 * Dünyadan/sunucudan çık (hesap değişmeden önce). Sunucudaysa doku paketi kaldırılmaz: hesap değişince aynı
+	 * sunucuya dönülür, sunucu aynı paketi gönderirse yeniden yüklenmez (PaketKoruma).
+	 */
 	public static void dunyadanCik(Minecraft mc, Component sebep) {
+		if (!mc.isLocalServer() && mc.getCurrentServer() != null && PaketKoruma.tut(mc)) {
+			if (mc.level != null) {
+				mc.level.disconnect(sebep);
+			}
+			mc.disconnect(new ProgressScreen(true), true);
+			Uyum.ekranAc(new JoinMultiplayerScreen(new TitleScreen()));
+			return;
+		}
 		mc.disconnectFromWorld(sebep);
 	}
 

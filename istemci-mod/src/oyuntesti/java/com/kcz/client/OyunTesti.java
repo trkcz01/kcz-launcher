@@ -213,6 +213,16 @@ public final class OyunTesti {
 			tekrarSenaryosu(mc);
 			son = -1;
 		}
+		if (senaryo.contains("sifre")) {
+			sifreSenaryosu(mc);
+			son = 15;
+		}
+		if (senaryo.contains("paket")) {
+			// Yerel test sunucusunda (PAKET-TESTI.ps1): kendi adımlarıyla ilerler, sonunda oyunu kapatır
+			paketBasla = System.currentTimeMillis();
+			ClientTickEvents.END_CLIENT_TICK.register(OyunTesti::paketTik);
+			son = -1;
+		}
 		if (son > 0) adim(son, "bitir", mc::stop);
 		// Senaryolar birleşebilir: adımlar zamana göre (aynı zamandakiler eklendiği sırayla)
 		ADIMLAR.sort(java.util.Comparator.comparingDouble(Adim::sn));
@@ -310,6 +320,248 @@ public final class OyunTesti {
 		ADIMLAR.add(new Adim(sn, ad, is));
 	}
 
+	/* ---------- Sunucu şifresi: giriş penceresi (yıldız, Göster, kaydetme, otomatik doldurma), sessiz giriş, yanlış şifre ---------- */
+
+	private static final String GIRIS_PENCERESI = "{\"type\":\"minecraft:notice\",\"title\":\"Giriş Yap\",\"body\":{\"type\":\"minecraft:plain_message\","
+			+ "\"contents\":\"Lütfen şifreni yaz\"},\"inputs\":[{\"type\":\"minecraft:text\",\"key\":\"sifre\",\"label\":\"Şifre\"}],"
+			+ "\"action\":{\"label\":\"Giriş Yap\",\"action\":{\"type\":\"minecraft:dynamic/run_command\",\"template\":\"login $(sifre)\"}}}";
+	private static final String KAYIT_PENCERESI = "{\"type\":\"minecraft:notice\",\"title\":\"Kayıt Ol\",\"inputs\":["
+			+ "{\"type\":\"minecraft:text\",\"key\":\"s1\",\"label\":\"Şifre\"},{\"type\":\"minecraft:text\",\"key\":\"s2\",\"label\":\"Şifre (tekrar)\"}],"
+			+ "\"action\":{\"label\":\"Kayıt Ol\",\"action\":{\"type\":\"minecraft:dynamic/run_command\",\"template\":\"register $(s1) $(s2)\"}}}";
+
+	private static java.lang.reflect.Field sifreAlan(String ad) throws ReflectiveOperationException {
+		var f = Sifreler.class.getDeclaredField(ad);
+		f.setAccessible(true);
+		return f;
+	}
+
+	private static void sifreYaz(String ad, Object deger) {
+		try {
+			sifreAlan(ad).set(null, deger);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	private static Object sifreOku(String ad) {
+		try {
+			return sifreAlan(ad).get(null);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	/** Sunucudan mesaj gelmiş gibi; dönen: sohbete düşer mi (false = sessiz girişte gizlendi) */
+	private static boolean sifreMesaj(String m) {
+		try {
+			var me = Sifreler.class.getDeclaredMethod("mesajGeldi", net.minecraft.network.chat.Component.class);
+			me.setAccessible(true);
+			return (boolean) me.invoke(null, net.minecraft.network.chat.Component.literal(m));
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	private static java.nio.file.Path ayarDosyasi(String ad) {
+		return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve(ad);
+	}
+
+	/** Launcher'a giden istekler (şifre yerine uzunluğu yazılır) */
+	private static String istekler() {
+		try {
+			var p = ayarDosyasi("kcz-davet-istek.json");
+			if (!java.nio.file.Files.exists(p)) return "yok";
+			return java.nio.file.Files.readString(p).replaceAll("\"sifre\":\"([^\"]*)\"", "\"sifre\":\"<uzunluk>\"");
+		} catch (Exception e) {
+			return "okunamadi " + e;
+		}
+	}
+
+	/** Ekrandaki parçalar (kaydırmalı alanların içi dahil) */
+	private static void parcalar(List<? extends net.minecraft.client.gui.components.events.GuiEventListener> l,
+			List<net.minecraft.client.gui.components.events.GuiEventListener> cikti) {
+		for (var g : l) {
+			cikti.add(g);
+			if (g instanceof net.minecraft.client.gui.components.events.ContainerEventHandler c) parcalar(c.children(), cikti);
+		}
+	}
+
+	private static List<net.minecraft.client.gui.components.events.GuiEventListener> ekranParcalari() {
+		List<net.minecraft.client.gui.components.events.GuiEventListener> l = new ArrayList<>();
+		var e = Uyum.ekran();
+		if (e != null) parcalar(e.children(), l);
+		return l;
+	}
+
+	private static List<net.minecraft.client.gui.components.EditBox> kutular() {
+		List<net.minecraft.client.gui.components.EditBox> l = new ArrayList<>();
+		for (var g : ekranParcalari()) if (g instanceof net.minecraft.client.gui.components.EditBox k) l.add(k);
+		return l;
+	}
+
+	/** Yazısı bu olan düğmeye bas (26.x: onPress(KeyEvent), yansımayla) */
+	private static boolean dugmeBas(String yazi) {
+		if (dugmeBas(b -> b.getMessage().getString().equals(yazi))) return true;
+		KczClient.LOG.warn("KCZ TEST: düğme bulunamadı: {}", yazi);
+		return false;
+	}
+
+	/** Koşula uyan ilk görünür düğmeye bas (26.x: onPress(KeyEvent); eski sürümler: onPress()) */
+	private static boolean dugmeBas(java.util.function.Predicate<net.minecraft.client.gui.components.Button> kosul) {
+		for (var g : ekranParcalari()) {
+			if (g instanceof net.minecraft.client.gui.components.Button b && b.visible && kosul.test(b)) {
+				try {
+					for (var m : net.minecraft.client.gui.components.AbstractButton.class.getMethods()) {
+						if (!m.getName().equals("onPress")) continue;
+						if (m.getParameterCount() == 0) {
+							m.invoke(b);
+							return true;
+						}
+						if (m.getParameterCount() == 1) {
+							Class<?> k = Class.forName("net.minecraft.client.input.KeyEvent");
+							m.invoke(b, k.getConstructor(int.class, int.class, int.class)
+									.newInstance(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+							return true;
+						}
+					}
+				} catch (ReflectiveOperationException e) {
+					throw new RuntimeException(e);
+				}
+			}
+		}
+		return false;
+	}
+
+	private static String dugmeler() {
+		StringBuilder b = new StringBuilder();
+		for (var g : ekranParcalari()) {
+			if (g instanceof net.minecraft.client.gui.components.Button d && d.visible) b.append('[').append(d.getMessage().getString()).append("] ");
+		}
+		return b.toString();
+	}
+
+	private static void sifreSenaryosu(Minecraft mc) {
+		String oyuncu = mc.getUser().getName();
+		adim(2.0, "sifre-hazirla", () -> {
+			Ayar.get().sifreHatirla = true;
+			Ayar.get().sifreSessiz = true;
+			sifreYaz("anahtar", "test.kcz|" + oyuncu.toLowerCase(java.util.Locale.ROOT));
+			sifreYaz("girildiZaman", System.currentTimeMillis());
+			sifreYaz("girisTamam", 0L);
+			try {
+				java.nio.file.Files.deleteIfExists(ayarDosyasi("kcz-davet-istek.json"));
+				// Launcher yerine sahte köprü (Arkadaslar 2 sn içinde okur → launcher açık sayılır)
+				java.nio.file.Files.writeString(ayarDosyasi("kcz-arkadaslar.json"), "{\"arkadaslar\":[],\"davetler\":[]}");
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
+		});
+		// 1) Giriş penceresi: şifre kutusu yıldızlı, yanında Göster
+		adim(4.5, "sifre-pencere-ac", () -> com.kcz.client.surum.GirisPenceresi.testAc(GIRIS_PENCERESI));
+		adim(5.0, "sifre-yaz", () -> {
+			var k = kutular();
+			KczClient.LOG.info("KCZ TEST: sifre kutu sayisi {}, dugmeler {}", k.size(), dugmeler());
+			if (!k.isEmpty()) k.get(0).setValue("Deneme1234");
+		});
+		adim(5.4, "sifre-yildizli", () -> foto(mc));
+		adim(5.6, "sifre-goster", () -> dugmeBas(Sifreler.gosterYazi()));
+		adim(6.0, "sifre-acik", () -> foto(mc));
+		adim(6.2, "sifre-gizle", () -> dugmeBas(Sifreler.gosterYazi()));
+		// 2) Giriş düğmesi: şifre beklemeye alınır (sunucu kabul edince kaydedilir)
+		adim(6.5, "sifre-gonder", () -> {
+			dugmeBas("Giriş Yap");
+			KczClient.LOG.info("KCZ TEST: gonderince bekleyen={} istek={}", sifreOku("bekleyen") != null, istekler());
+		});
+		adim(7.0, "sifre-ekran-kapat", () -> Uyum.ekranAc(null));
+		adim(7.2, "sifre-basari", () -> {
+			boolean gorunur = sifreMesaj("Başarıyla giriş yaptın.");
+			KczClient.LOG.info("KCZ TEST: basari sonrasi bekleyen={} gorunur={} (ilk elle giriste true olmali) istek={}", sifreOku("bekleyen") != null,
+					gorunur, istekler());
+		});
+		// 3) Otomatik: launcher şifreyi verir, pencere açılınca doldurulup gönderilir
+		adim(7.6, "sifre-otomatik-hazirla", () -> {
+			((java.util.Map<?, ?>) sifreOku("bilinen")).clear();
+			((java.util.Set<?>) sifreOku("soruldu")).clear();
+			sifreYaz("girisTamam", 0L);
+			sifreYaz("gonderimSayisi", 0);
+			sifreYaz("gonderildi", 0L);
+			sifreYaz("girildiZaman", System.currentTimeMillis());
+			try {
+				java.nio.file.Files.deleteIfExists(ayarDosyasi("kcz-davet-istek.json"));
+				java.nio.file.Files.writeString(ayarDosyasi("kcz-sifre.json"),
+						"{\"sunucu\":\"test.kcz\",\"oyuncu\":\"" + oyuncu + "\",\"sifre\":\"Deneme1234\"}");
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
+		});
+		adim(8.4, "sifre-pencere-2", () -> {
+			KczClient.LOG.info("KCZ TEST: launcher cevabi okundu mu: kayitli={}", Sifreler.otomatikSifre() != null);
+			com.kcz.client.surum.GirisPenceresi.testAc(GIRIS_PENCERESI);
+		});
+		adim(9.0, "sifre-otomatik-sonuc", () -> {
+			var e = Uyum.ekran();
+			KczClient.LOG.info("KCZ TEST: otomatik gonderim sayisi={} ekran={}", sifreOku("gonderimSayisi"),
+					e == null ? "yok" : e.getClass().getSimpleName());
+			foto(mc);
+		});
+		adim(9.3, "sifre-ekran-kapat-2", () -> Uyum.ekranAc(null));
+		// 4) Sessiz giriş: giriş mesajları gizlenir; kayıtlı şifre tutmazsa görünür ve bir daha denenmez
+		adim(9.6, "sifre-sessiz", () -> {
+			boolean m1 = sifreMesaj("ɪᴘ ᴀᴅʀᴇꜱɪɴ ᴅᴏɢʀᴜʟᴀɴᴀᴍᴀᴅɪ");
+			boolean m2 = sifreMesaj("ʟᴜᴛꜰᴇɴ ꜱᴜɴᴜᴄᴜʏᴀ ɢɪʀɪꜱ ʏᴀᴘɪɴ! /Login <şifre>");
+			boolean m3 = sifreMesaj("Başarıyla giriş yaptın.");
+			boolean m4 = sifreMesaj("[✔] ɢɪʀɪꜱ ʙᴀꜱᴀʀɪʟɪ");
+			KczClient.LOG.info("KCZ TEST: sessiz giris: mesajlar gorunur mu {} {} {} {} (hepsi false olmali)", m1, m2, m3, m4);
+		});
+		adim(9.8, "sifre-yanlis", () -> {
+			sifreYaz("girisTamam", 0L);
+			try {
+				java.nio.file.Files.deleteIfExists(ayarDosyasi("kcz-davet-istek.json"));
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
+			sifreYaz("gonderildi", System.currentTimeMillis());
+			boolean m = sifreMesaj("Yanlış şifre! Tekrar dene.");
+			boolean sonra = sifreMesaj("ʟᴜᴛꜰᴇɴ ꜱᴜɴᴜᴄᴜʏᴀ ɢɪʀɪꜱ ʏᴀᴘɪɴ! /Login <şifre>");
+			KczClient.LOG.info("KCZ TEST: yanlis: mesaj gorunur={} kayitli artik={} sonraki istem gorunur={} istek={}", m,
+					Sifreler.otomatikSifre() != null, sonra, istekler());
+		});
+		// 5) Kayıt penceresi: iki kutu, Güçlü şifre
+		adim(10.2, "sifre-kayit-ac", () -> com.kcz.client.surum.GirisPenceresi.testAc(KAYIT_PENCERESI));
+		adim(10.8, "sifre-kayit", () -> {
+			KczClient.LOG.info("KCZ TEST: kayit dugmeler {}", dugmeler());
+			foto(mc);
+		});
+		adim(11.0, "sifre-guclu", () -> {
+			dugmeBas(Dil.t("Güçlü şifre"));
+			var k = kutular();
+			KczClient.LOG.info("KCZ TEST: guclu sifre: kutular ayni={} uzunluk={}", k.size() == 2 && k.get(0).getValue().equals(k.get(1).getValue()),
+					k.isEmpty() ? 0 : k.get(0).getValue().length());
+		});
+		adim(11.4, "sifre-guclu-foto", () -> foto(mc));
+		adim(11.6, "sifre-kayit-kapat", () -> Uyum.ekranAc(null));
+		// 6) Sohbette /register: Güçlü şifre düğmesi
+		adim(12.0, "sifre-sohbet-ac", () -> {
+			// 26.x: ChatScreen(String, boolean); eski sürümler: ChatScreen(String)
+			try {
+				var c = net.minecraft.client.gui.screens.ChatScreen.class;
+				try {
+					Uyum.ekranAc(c.getConstructor(String.class, boolean.class).newInstance("/register ", false));
+				} catch (NoSuchMethodException e) {
+					Uyum.ekranAc(c.getConstructor(String.class).newInstance("/register "));
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+		});
+		adim(12.6, "sifre-sohbet-guclu", () -> {
+			KczClient.LOG.info("KCZ TEST: sohbet dugmeler {}", dugmeler());
+			dugmeBas(Dil.t("Güçlü şifre"));
+		});
+		adim(13.0, "sifre-sohbet-foto", () -> foto(mc));
+		adim(13.4, "sifre-sohbet-kapat", () -> Uyum.ekranAc(null));
+	}
+
 	/* ---------- 3D tekrar testi: kaydet → bitir → izle (kamera modları, menü, geri sarma, hız) ---------- */
 
 	/** Tekrar sınıflarına yansımayla (eski sürümlerde tekrar yok, test yine derlensin) */
@@ -338,6 +590,28 @@ public final class OyunTesti {
 			for (Object o : e.getEnumConstants()) if (((Enum<?>) o).name().equals(mod)) cagir("Kamera", null, "sec", o);
 		} catch (ReflectiveOperationException ex) {
 			throw new RuntimeException(ex);
+		}
+	}
+
+	/** Kol sallama: 26.2 swing(el), 26.3 swing(el, saldırı animasyonu, bool) — yansımayla, test iki sürümde de derlensin */
+	private static void kolSalla(net.minecraft.world.entity.player.Player p) {
+		var el = net.minecraft.world.InteractionHand.MAIN_HAND;
+		try {
+			for (var m : p.getClass().getMethods()) {
+				if (!m.getName().equals("swing")) continue;
+				var t = m.getParameterTypes();
+				if (t.length == 1 && t[0] == net.minecraft.world.InteractionHand.class) {
+					m.invoke(p, el);
+					return;
+				}
+				if (t.length == 3 && t[0] == net.minecraft.world.InteractionHand.class) {
+					var esya = p.getMainHandItem();
+					m.invoke(p, el, esya.getClass().getMethod("getAttackAnimation").invoke(esya), false);
+					return;
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
 		}
 	}
 
@@ -376,7 +650,7 @@ public final class OyunTesti {
 				double yaw = Math.toRadians(p.getYRot());
 				p.setPos(p.getX() - Math.sin(yaw) * 0.45, p.getY(), p.getZ() + Math.cos(yaw) * 0.45);
 				p.setYRot(p.getYRot() + 4f);
-				if (n % 4 == 0) p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, p.getMainHandItem().getAttackAnimation(), false);
+				if (n % 4 == 0) kolSalla(p);
 			});
 		}
 		adim(6.0, "tekrar-blok", () -> komut(mc, "setblock ~2 ~ ~2 minecraft:gold_block"));
@@ -457,6 +731,197 @@ public final class OyunTesti {
 			} catch (Throwable t) {
 				KczClient.LOG.error("KCZ TEST: {} HATA", a.ad(), t);
 			}
+		}
+	}
+
+	/* ---------- Hesap geçişinde sunucu doku paketi: yerel sunucu + zorunlu test paketi (PAKET-TESTI.ps1) ----------
+	   1) ilk giriş (paket 1 kez yüklenir)  2) eski yol: normal çık + aynı sunucuya gir (2 yükleme beklenir)
+	   3) KCZ hesap geçişi ×2 (0 yükleme beklenir, sunucu zorunlu paketi kabul etmiş sayıp içeri almalı)
+	   4) normal çıkış (paket kalkar: 1 yükleme)
+	   5-7) sunucunun göndermediği ek paket: hesap geçişinden 20 sn sonra kaldırılır (1 yükleme), sunucunun paketi kalır
+	   8) sunucuya dönülemeyen geçiş (kapalı adres): menüde tutulan paket kaldırılır (1 yükleme)
+	   Sürümden bağımsız derlensin diye oyunun iç alanları yansımayla okunur. */
+	private static final java.util.Set<Integer> MENU_ASAMALARI = java.util.Set.of(4, 8);
+	private static final java.util.Set<Integer> CIKIS_ASAMALARI = java.util.Set.of(1, 2, 3, 5, 7);
+	private static int paketAsama = 0, yuklemeSayisi = 0;
+	private static long paketBasla = 0, paketZaman = 0;
+	private static boolean sunucudanCikti = false;
+	private static Object oncekiKatman = null;
+	private static net.minecraft.client.multiplayer.ServerData testSunucu;
+
+	private static void paketTik(Minecraft mc) {
+		long simdi = System.currentTimeMillis();
+		// Her yükleme yeni bir LoadingOverlay açar; arka arkaya iki yükleme arada boşluk bırakmayabilir: nesneye bakılır
+		Object katman = yuklemeKatmani(mc);
+		boolean yukleme = katman != null;
+		if (yukleme && katman != oncekiKatman) KczClient.LOG.info("KCZ TEST: doku yüklemesi başladı (bu adımda #{})", ++yuklemeSayisi);
+		oncekiKatman = katman;
+		var e = Uyum.ekran();
+		if (e != null && e.getClass().getSimpleName().equals("PackConfirmScreen")) {
+			boolean b = dugmeBas(d -> d.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+					&& (t.getKey().equals("gui.yes") || t.getKey().equals("gui.proceed")));
+			KczClient.LOG.info("KCZ TEST: sunucunun paket sorusu kabul edildi={}", b);
+		}
+		if (mc.level == null) sunucudanCikti = true;
+		if (simdi - paketBasla > 300_000) {
+			KczClient.LOG.error("KCZ TEST: paket testi zaman aşımı (aşama {}, ekran {})", paketAsama, e == null ? "yok" : e.getClass().getSimpleName());
+			mc.stop();
+			return;
+		}
+		boolean hazir;
+		if (MENU_ASAMALARI.contains(paketAsama)) hazir = mc.level == null && e != null;
+		else hazir = mc.player != null && mc.level != null && e == null && (!CIKIS_ASAMALARI.contains(paketAsama) || sunucudanCikti);
+		if (!hazir || yukleme) {
+			paketZaman = 0;
+			return;
+		}
+		// Yerleşsin: 4 sn boyunca yükleme başlamasın (7: sunucunun göndermediği paketin 20 sn'lik süresi de dolsun)
+		if (paketZaman == 0) paketZaman = simdi;
+		if (simdi - paketZaman < (paketAsama == 7 ? 24_000 : 4000)) return;
+		String ad = mc.getUser().getName();
+		switch (paketAsama) {
+		case 0 -> {
+			testSunucu = mc.getCurrentServer();
+			KczClient.LOG.info("KCZ TEST: ilk giriş ad={} sunucu={} paket=[{}] yükleme={} (oyun açılışı + paket = 2 olmalı)", ad,
+					testSunucu == null ? null : testSunucu.ip, paketDurumu(mc), yuklemeSayisi);
+			foto(mc);
+			paketAdim(1);
+			sunucudanCiktir(mc);
+			com.kcz.client.surum.HesapKatmani.baglan(mc, testSunucu);
+		}
+		case 1 -> {
+			KczClient.LOG.info("KCZ TEST: eski yol (normal çık + gir) ad={} paket=[{}] yükleme={} (2 olmalı)", ad, paketDurumu(mc), yuklemeSayisi);
+			paketAdim(2);
+			Hesaplar.cevrimdisiGec(mc, "KczIkinci");
+		}
+		case 2 -> {
+			KczClient.LOG.info("KCZ TEST: hesap geçişi 1 ad={} (KczIkinci olmalı) paket=[{}] yükleme={} (0 olmalı) bekleyen={}", ad,
+					paketDurumu(mc), yuklemeSayisi, tutulanPaket());
+			foto(mc);
+			paketAdim(3);
+			Hesaplar.cevrimdisiGec(mc, "KczUcuncu");
+		}
+		case 3 -> {
+			KczClient.LOG.info("KCZ TEST: hesap geçişi 2 ad={} (KczUcuncu olmalı) paket=[{}] yükleme={} (0 olmalı) bekleyen={}", ad,
+					paketDurumu(mc), yuklemeSayisi, tutulanPaket());
+			paketAdim(4);
+			sunucudanCiktir(mc);
+		}
+		case 4 -> {
+			KczClient.LOG.info("KCZ TEST: normal çıkış paket=[{}] (aktif kalmamalı) yükleme={} (1 olmalı) bekleyen={}", paketDurumu(mc),
+					yuklemeSayisi, tutulanPaket());
+			paketAdim(5);
+			com.kcz.client.surum.HesapKatmani.baglan(mc, testSunucu);
+		}
+		case 5 -> {
+			KczClient.LOG.info("KCZ TEST: yeniden girildi ad={} paket=[{}]", ad, paketDurumu(mc));
+			paketAdim(6);
+			ekPaketYukle(mc);
+		}
+		case 6 -> {
+			KczClient.LOG.info("KCZ TEST: ek paket yüklendi paket=[{}] (2 ACTIVE olmalı) yükleme={} (1 olmalı)", paketDurumu(mc), yuklemeSayisi);
+			paketAdim(7);
+			Hesaplar.cevrimdisiGec(mc, "KczDorduncu");
+		}
+		case 7 -> {
+			KczClient.LOG.info("KCZ TEST: göndermediği paket ad={} paket=[{}] (1 ACTIVE olmalı) yükleme={} (1 olmalı) bekleyen={} (0 olmalı)", ad,
+					paketDurumu(mc), yuklemeSayisi, tutulanPaket());
+			paketAdim(8);
+			// Sunucu kapanmış gibi: geçişten sonra bağlanılamasın
+			mc.getCurrentServer().ip = "127.0.0.1:25598";
+			Hesaplar.cevrimdisiGec(mc, "KczBesinci");
+		}
+		case 8 -> {
+			KczClient.LOG.info("KCZ TEST: dönülemeyen geçiş ekran={} paket=[{}] (aktif kalmamalı) yükleme={} (1 olmalı) bekleyen={} (0 olmalı)",
+					e.getClass().getSimpleName(), paketDurumu(mc), yuklemeSayisi, tutulanPaket());
+			testSunucu.ip = "127.0.0.1:25599";
+			paketAsama = 9;
+			mc.stop();
+		}
+		default -> {
+		}
+		}
+	}
+
+	/** Sunucunun hiç göndermediği bir paketi yerelden yükle (hesap geçişinde tutulur, sunucu göndermeyince kalkmalı) */
+	private static void ekPaketYukle(Minecraft mc) {
+		try {
+			Object kaynak = Minecraft.class.getMethod("getDownloadedPackSource").invoke(mc);
+			java.nio.file.Path oyun = mc.gameDirectory.toPath().toAbsolutePath().normalize();
+			java.nio.file.Path zip = oyun.resolveSibling(oyun.getFileName() + "-paket").resolve("kcz-test-paket.zip");
+			kaynak.getClass().getMethod("pushLocalPack", java.util.UUID.class, java.nio.file.Path.class).invoke(kaynak,
+					java.util.UUID.fromString("6b637a00-7465-4573-b400-706161657402"), zip);
+			KczClient.LOG.info("KCZ TEST: sunucunun göndermediği ek paket eklendi ({}, var={})", zip.getFileName(), java.nio.file.Files.exists(zip));
+		} catch (ReflectiveOperationException ex) {
+			throw new RuntimeException(ex);
+		}
+	}
+
+	private static void paketAdim(int a) {
+		paketAsama = a;
+		paketZaman = 0;
+		yuklemeSayisi = 0;
+		sunucudanCikti = false;
+		KczClient.LOG.info("KCZ TEST: paket aşama {}", a);
+	}
+
+	/** Oyunun kendi "Bağlantıyı kes" yolu (paketleri kaldırır) */
+	private static void sunucudanCiktir(Minecraft mc) {
+		try {
+			Minecraft.class.getMethod("disconnectFromWorld", net.minecraft.network.chat.Component.class).invoke(mc,
+					net.minecraft.network.chat.Component.literal("test"));
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	/** Açık doku yükleme ekranı (LoadingOverlay) ya da null: 26.x gui.overlay(), eski sürümler getOverlay() */
+	private static Object yuklemeKatmani(Minecraft mc) {
+		try {
+			Object o = null;
+			boolean bulundu = false;
+			for (var m : Minecraft.class.getMethods()) {
+				if (m.getName().equals("getOverlay") && m.getParameterCount() == 0) {
+					o = m.invoke(mc);
+					bulundu = true;
+				}
+			}
+			if (!bulundu) {
+				Object gui = Minecraft.class.getField("gui").get(mc);
+				o = gui.getClass().getMethod("overlay").invoke(gui);
+			}
+			return o instanceof net.minecraft.client.gui.screens.LoadingOverlay ? o : null;
+		} catch (ReflectiveOperationException e) {
+			return null;
+		}
+	}
+
+	private static Object alan(Object o, String ad) throws ReflectiveOperationException {
+		var f = o.getClass().getDeclaredField(ad);
+		f.setAccessible(true);
+		return f.get(o);
+	}
+
+	/** Sunucu paketleri: durum (ACTIVE/INACTIVE/PENDING) + kaldırılma sebebi */
+	private static String paketDurumu(Minecraft mc) {
+		try {
+			Object kaynak = Minecraft.class.getMethod("getDownloadedPackSource").invoke(mc);
+			StringBuilder b = new StringBuilder();
+			for (Object p : (List<?>) alan(alan(kaynak, "manager"), "packs")) {
+				Object neden = alan(p, "removalReason");
+				b.append(alan(p, "activationStatus")).append(neden == null ? "" : "/" + neden).append(' ');
+			}
+			return b.toString().trim();
+		} catch (ReflectiveOperationException e) {
+			return "okunamadı: " + e;
+		}
+	}
+
+	private static String tutulanPaket() {
+		try {
+			return String.valueOf(Class.forName("com.kcz.client.surum.PaketKoruma").getMethod("tutulanSayisi").invoke(null));
+		} catch (ReflectiveOperationException e) {
+			return "yok";
 		}
 	}
 

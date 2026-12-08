@@ -533,5 +533,8 @@
  "İZLERKEN": "BEIM ANSEHEN",
  "İzle": "Ansehen",
  "İzlemek için dünyadan çıkılacak · tekrar tıkla": "Zum Ansehen wird die Welt verlassen · nochmal klicken",
- "İzlerken kayıt olmaz · videoya almak için F8": "Beim Ansehen keine Aufnahme · F8 für ein Video"
+ "İzlerken kayıt olmaz · videoya almak için F8": "Beim Ansehen keine Aufnahme · F8 für ein Video",
+ "Kayıtlı şifre tutmadı. Yeni şifreni yaz, KCZ kaydı günceller.": "Das gespeicherte Passwort hat nicht gepasst. Gib dein neues Passwort ein, KCZ aktualisiert es.",
+ "Güçlü şifren kaydedildi. Launcher'da Ayarlar › Kayıtlı sunucu şifreleri'nden görebilirsin.": "Dein starkes Passwort wurde gespeichert. Du findest es im Launcher unter Einstellungen › Gespeicherte Serverpasswörter.",
+ "Güçlü şifre": "Starkes Passwort"
 }

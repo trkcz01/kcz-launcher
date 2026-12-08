@@ -49,13 +49,17 @@ fn liste_yaz(l: &[Value]) {
 
 pub fn kaydet(sunucu: &str, oyuncu: &str, sifre: &str) -> Sonuc<()> {
     let s = adres_sade(sunucu);
-    if s.is_empty() || oyuncu.trim().is_empty() || sifre.is_empty() || sifre.len() > 200 {
+    if s.is_empty() || s.len() > 253 || oyuncu.trim().is_empty() || oyuncu.trim().len() > 32 || sifre.is_empty() || sifre.len() > 200 {
         return Err("Geçersiz şifre bilgisi.".into());
+    }
+    if sifre.chars().any(char::is_whitespace) {
+        return Err("Şifrede boşluk olamaz.".into());
     }
     kasa(&s, oyuncu)?.set_password(sifre).map_err(|e| format!("Şifre saklanamadı: {e}"))?;
     let a = anahtar(&s, oyuncu);
     let mut l = liste_oku();
     l.retain(|x| anahtar(&metin(x, "sunucu"), &metin(x, "oyuncu")) != a);
+    // Yeni şifre kaydedilince "tutmadı" işareti kalkar
     l.push(json!({ "sunucu": s, "oyuncu": oyuncu.trim(), "zaman": chrono::Utc::now().timestamp_millis() }));
     liste_yaz(&l);
     log(format!("Sunucu şifresi hatırlandı: {s} ({})", oyuncu.trim()));
@@ -64,6 +68,45 @@ pub fn kaydet(sunucu: &str, oyuncu: &str, sifre: &str) -> Sonuc<()> {
 
 pub fn getir(sunucu: &str, oyuncu: &str) -> Option<String> {
     kasa(sunucu, oyuncu).ok()?.get_password().ok().filter(|s| !s.is_empty())
+}
+
+/// Oyun "kayıtlı şifre tutmadı" dedi: listede işaretle (yeni şifre kaydedilince kalkar)
+pub fn yanlis_isaretle(sunucu: &str, oyuncu: &str) {
+    let a = anahtar(sunucu, oyuncu);
+    let mut l = liste_oku();
+    let mut degisti = false;
+    for x in l.iter_mut() {
+        if anahtar(&metin(x, "sunucu"), &metin(x, "oyuncu")) == a {
+            x["yanlis"] = json!(true);
+            degisti = true;
+        }
+    }
+    if degisti {
+        liste_yaz(&l);
+        log(format!("Kayıtlı sunucu şifresi tutmadı: {} ({})", adres_sade(sunucu), oyuncu.trim()));
+    }
+}
+
+/// Sunucu adresi bir IP ise: alan adıyla kaydedilmiş (ve bu IP'ye çıkan) aynı oyuncunun şifresi.
+/// Ör. şifre launcher'dan "play.oxesnetwork.com" diye eklendi, oyun 95.70.222.124 ile girdi.
+fn alan_adindan(sunucu: &str, oyuncu: &str) -> Option<String> {
+    use std::net::ToSocketAddrs;
+    let ip: std::net::IpAddr = adres_sade(sunucu).split(':').next()?.parse().ok()?;
+    let ad = oyuncu.trim().to_lowercase();
+    for x in liste_oku() {
+        let s = metin(&x, "sunucu");
+        if metin(&x, "oyuncu").trim().to_lowercase() != ad || s.parse::<std::net::IpAddr>().is_ok() {
+            continue;
+        }
+        let hedef = if s.contains(':') { s.clone() } else { format!("{s}:25565") };
+        let ayni = hedef.to_socket_addrs().map(|mut l| l.any(|a| a.ip() == ip)).unwrap_or(false);
+        if ayni {
+            if let Some(p) = getir(&s, oyuncu) {
+                return Some(p);
+            }
+        }
+    }
+    None
 }
 
 fn sil(sunucu: &str, oyuncu: &str) {
@@ -81,7 +124,7 @@ pub fn oyuna_ver(config: &std::path::Path, sunucu: &str, oyuncu: &str) -> bool {
     if !crate::ayarlar::getir().istemci.sifre_hatirla {
         return false;
     }
-    let Some(sifre) = getir(sunucu, oyuncu) else { return false };
+    let Some(sifre) = getir(sunucu, oyuncu).or_else(|| alan_adindan(sunucu, oyuncu)) else { return false };
     let veri = json!({ "sunucu": adres_sade(sunucu), "oyuncu": oyuncu, "sifre": sifre });
     let gecici = config.join("kcz-sifre.json.tmp");
     std::fs::write(&gecici, veri.to_string()).is_ok() && std::fs::rename(&gecici, config.join("kcz-sifre.json")).is_ok()
@@ -93,6 +136,27 @@ pub fn sifre_listesi() -> Value {
     let mut l = liste_oku();
     l.sort_by_key(|x| std::cmp::Reverse(x["zaman"].as_i64().unwrap_or(0)));
     json!(l)
+}
+
+/// Launcher'dan elle ekle / değiştir (oyuna girmeden; ilk girişte de otomatik yazılır)
+#[tauri::command]
+pub fn sifre_ekle(sunucu: String, oyuncu: String, sifre: String) -> Sonuc<()> {
+    // "play.oxesnetwork.com:25565" ya da "mc.ornek.com" gibi; boşluk ve şema olmasın
+    let s = adres_sade(sunucu.trim().trim_start_matches("http://").trim_start_matches("https://").trim_end_matches('/'));
+    if s.is_empty() || s.chars().any(|c| c.is_whitespace() || c == '/' || c == '|') {
+        return Err("Sunucu adresini kontrol et (ör. play.oxesnetwork.com).".into());
+    }
+    let o = oyuncu.trim();
+    if o.is_empty() || !o.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Err("Oyuncu adı sadece harf, rakam ve _ olabilir.".into());
+    }
+    kaydet(&s, o, &sifre)
+}
+
+/// Kayıtlı şifreyi göster (Ayarlar'daki göz düğmesi)
+#[tauri::command]
+pub fn sifre_goster(sunucu: String, oyuncu: String) -> Option<String> {
+    getir(&sunucu, &oyuncu)
 }
 
 #[tauri::command]

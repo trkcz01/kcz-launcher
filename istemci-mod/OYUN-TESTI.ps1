@@ -21,7 +21,8 @@ $kj = Get-Content $kayit -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($env:KCZ_TEST_AYAR) { foreach ($p in $env:KCZ_TEST_AYAR.Split(';')) { $a, $v = $p.Split('=', 2); if ($v -eq 'true') { $v = $true } elseif ($v -eq 'false') { $v = $false }; $kj | Add-Member -NotePropertyName $a -NotePropertyValue $v -Force } }
 [IO.File]::WriteAllText((Join-Path (Get-Location) "run\$mc\config\kcz-client.json"), ($kj | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
 $ek = @()
-if ($dunya) { $ek += "-Pdunya=$dunya" }
+# dunya "sunucu:<adres>" ise tek oyunculu dünya yerine o sunucuya bağlanır (PAKET-TESTI.ps1)
+if ($dunya -like 'sunucu:*') { $ek += "-Psunucu=$($dunya.Substring(7))" } elseif ($dunya) { $ek += "-Pdunya=$dunya" }
 $c = .\gradlew.bat runClient --no-daemon "-Pmc=$mc" "-Pfapi=$fapi" "-PoyunTesti=$senaryo" @ek 2>&1 | ForEach-Object { "$_" }
 New-Item -ItemType Directory -Force "run\$mc" | Out-Null; [IO.File]::WriteAllLines((Join-Path $PSScriptRoot "run\$mc\test-cikti.txt"), [string[]]$c)
 $c | Select-String 'BUILD|error:' | Select-Object -First 6 | ForEach-Object { $_.Line }

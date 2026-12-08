@@ -105,6 +105,8 @@ pub struct Istemci {
     pub arkadas_bildirim: bool,
     /// Sunucu şifresi (/login) hatırlansın, aynı sunucuda otomatik girilsin (sifre.rs)
     pub sifre_hatirla: bool,
+    /// Sessiz giriş: şifre kayıtlıysa sunucunun giriş mesajları giriş bitene kadar gizlenir
+    pub sifre_sessiz: bool,
     pub kayit: bool,
     /// Tek oyunculu dünyana davet: e4mc dünyaya internet adresi verir, arkadaş sunucu olmadan girer
     pub dunya_davet: bool,
@@ -158,6 +160,7 @@ impl Default for Istemci {
             ses_sadece_arkadas: true,
             arkadas_bildirim: true,
             sifre_hatirla: true,
+            sifre_sessiz: true,
             kayit: false,
             dunya_davet: true,
             arkaplan_fps: true,

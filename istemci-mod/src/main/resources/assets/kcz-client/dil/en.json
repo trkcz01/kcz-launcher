@@ -532,5 +532,8 @@
  "İZLERKEN": "WHILE WATCHING",
  "İzle": "Watch",
  "İzlemek için dünyadan çıkılacak · tekrar tıkla": "You'll leave the world to watch · click again",
- "İzlerken kayıt olmaz · videoya almak için F8": "No recording while watching · F8 for a video"
+ "İzlerken kayıt olmaz · videoya almak için F8": "No recording while watching · F8 for a video",
+ "Kayıtlı şifre tutmadı. Yeni şifreni yaz, KCZ kaydı günceller.": "The saved password didn't work. Type your new password and KCZ will update it.",
+ "Güçlü şifren kaydedildi. Launcher'da Ayarlar › Kayıtlı sunucu şifreleri'nden görebilirsin.": "Your strong password was saved. You can see it in the launcher under Settings › Saved server passwords.",
+ "Güçlü şifre": "Strong password"
 }
