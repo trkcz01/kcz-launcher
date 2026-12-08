@@ -162,7 +162,7 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(anahtar(Dil.t("KCZ Optimizasyon"), Dil.t("Daha fazla FPS"), () -> a.optimizasyon, () -> a.optimizasyon = !a.optimizasyon));
 				satirlar.add(anahtar(Dil.t("Simple Voice Chat"), Dil.t("Sunucuda da kurulu olmalı"), () -> a.sesliSohbet, () -> a.sesliSohbet = !a.sesliSohbet));
 				satirlar.add(anahtar(Dil.t("Uzak görüş"), Dil.t("Sunucu sınırından uzağı göster"), () -> a.uzakGorus, () -> a.uzakGorus = !a.uzakGorus));
-				satirlar.add(anahtar(Dil.t("Oyun kaydı"), Dil.t("Flashback ile video"), () -> a.kayit, () -> a.kayit = !a.kayit));
+				satirlar.add(anahtar(Dil.t("Oyun kaydı"), Dil.t("3D tekrar: kaydet (F7), ikinci kişi gibi izle"), () -> a.kayit, () -> a.kayit = !a.kayit));
 			}
 		}
 	}

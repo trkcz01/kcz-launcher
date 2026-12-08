@@ -140,6 +140,8 @@ public final class Hud {
 		Minecraft mc = Minecraft.getInstance();
 		for (int[] s : sinir) s[2] = 0;
 		if (mc.player == null) return;
+		// 3D tekrar izlenirken göstergeler kameranın değil, ekranı kaplamasın (alt çubuk var)
+		if (com.kcz.client.surum.TekrarKopru.izleniyor() && !duzenleme) return;
 		Ayar a = Ayar.get();
 		Font font = mc.font;
 		zemin = Ayar.renk(a.tema.zemin2, 0xB0, 0xB00D0D10);

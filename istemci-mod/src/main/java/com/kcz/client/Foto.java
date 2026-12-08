@@ -234,7 +234,8 @@ public final class Foto {
 				if (b > 0 && b == bekleyenBoyut) {
 					sonDosya = bekleyen;
 					bekleyen = null;
-					if (mc.level != null) kartBitis = System.currentTimeMillis() + 9000;
+					// 3D tekrar izlenirken kart çıkmaz: konum gerçek dünyanın değil
+					if (mc.level != null && !com.kcz.client.surum.TekrarKopru.izleniyor()) kartBitis = System.currentTimeMillis() + 9000;
 					doku(sonDosya);
 				} else {
 					bekleyenBoyut = b;

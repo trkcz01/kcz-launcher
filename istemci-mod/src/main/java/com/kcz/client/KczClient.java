@@ -74,6 +74,8 @@ public class KczClient implements ClientModInitializer {
 		Uyum.tusKaydet(FOTO);
 		Uyum.tusKaydet(KLIP);
 		Uyum.tusKaydet(KAYIT_MENU);
+		// 3D tekrar: sadece "Oyun kaydı" açıksa yüklenir (kapalıyken hiçbir sınıfı yüklenmez)
+		com.kcz.client.surum.TekrarKopru.baslat();
 		Sifreler.baslat();
 		Uyum.hudEkle("hud", Hud::ciz);
 		Uyum.hudEkle("ses", Ses::ciz);
@@ -177,13 +179,17 @@ public class KczClient implements ClientModInitializer {
 		long simdi = System.currentTimeMillis();
 		if (simdi - sonKlip < 1500) return;
 		sonKlip = simdi;
+		// Sürekli tekrar kaydı açıksa son dakikalar 3D tekrar olarak da kaydedilir
+		boolean tekrar = com.kcz.client.surum.TekrarKopru.klip(mc);
 		// Launcher yeni sürümse durumu biliyoruz: kapalıysa hemen söyle (menü tuşunun adıyla)
 		if (Klip.bagli()) {
 			if (Klip.kilitli()) {
+				if (tekrar) return;
 				Arkadaslar.bildir(mc, Dil.t("Geçmiş kaydı kapalı"), Dil.t("Bu bilgisayar Düşük seviyede"));
 				return;
 			}
 			if (!Klip.dogru("acik")) {
+				if (tekrar) return;
 				String tus = KAYIT_MENU.getTranslatedKeyMessage().getString();
 				Arkadaslar.bildir(mc, Dil.t("Geçmiş kaydı kapalı"), Dil.t("{tus} ile Kayıt menüsünü açıp aç").replace("{tus}", tus));
 				return;

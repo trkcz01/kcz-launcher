@@ -159,6 +159,9 @@ public class Ayar {
 	/** Sunucu şifresi (/login) hatırlansın ve aynı sunucuda otomatik girilsin (Sifreler) */
 	public boolean sifreHatirla = true;
 	public boolean kayit = false;
+	/** KCZ Tekrar (3D tekrar): sürekli kayıt açık mı (son tekrarDakika dakika hep tutulur, F8 ile kaydedilir) */
+	public boolean tekrarHalka = false;
+	public int tekrarDakika = 5;
 
 	public Tema tema = new Tema();
 

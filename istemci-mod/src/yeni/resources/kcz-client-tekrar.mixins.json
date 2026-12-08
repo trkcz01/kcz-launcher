@@ -1,0 +1,22 @@
+{
+	"required": true,
+	"package": "com.kcz.client.tekrar.mixin",
+	"plugin": "com.kcz.client.tekrar.TekrarEklentisi",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": [
+		"BaglantiErisim",
+		"BiyomErisim",
+		"BossErisim",
+		"CozucuErisim",
+		"DinleyiciErisim",
+		"OrtakDinleyiciErisim",
+		"SaatErisim",
+		"TabErisim",
+		"TekrarDuraklatMixin",
+		"TekrarFareMixin",
+		"TekrarKameraMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

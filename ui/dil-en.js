@@ -317,7 +317,7 @@
   "Eklentiler": "Add-ons",
   "Sesli sohbette sadece arkadaşlarım": "Friends only in voice chat",
   "Sunucuda da kuruluysa çalışır (tuş: V)": "Works if the server has it installed too (key: V)",
-  "Flashback: kaydet, serbest kamerayla izle, video çıkar. Sadece Fabric": "Flashback: record, watch with a free camera, export video. Fabric only",
+  "3D tekrar: F7 ile kaydet, ikinci kişi gibi izle, kamerayı ayarla. Sadece Fabric": "3D replay: record with F7, watch like a second person, set up the camera. Fabric only",
   "NeoForge (deneysel)": "NeoForge (experimental)",
   "Yedekler": "Backups",
   "Kapatınca tepsiye küçült": "Minimize to tray on close",

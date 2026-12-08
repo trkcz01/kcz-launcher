@@ -1,0 +1,6 @@
+{
+	"required": false,
+	"package": "com.kcz.client.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": []
+}

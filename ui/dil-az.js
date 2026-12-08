@@ -300,7 +300,7 @@
   "Eklentiler": "Əlavələr",
   "Sesli sohbette sadece arkadaşlarım": "Səsli söhbətdə yalnız dostlarım",
   "Sunucuda da kuruluysa çalışır (tuş: V)": "Serverdə də quraşdırılıbsa, işləyir (düymə: V)",
-  "Flashback: kaydet, serbest kamerayla izle, video çıkar. Sadece Fabric": "Flashback: yaz, sərbəst kamera ilə izlə, video çıxar. Yalnız Fabric",
+  "3D tekrar: F7 ile kaydet, ikinci kişi gibi izle, kamerayı ayarla. Sadece Fabric": "3D təkrar: F7 ilə yaz, ikinci şəxs kimi izlə, kameranı qur. Yalnız Fabric",
   "NeoForge (deneysel)": "NeoForge (eksperimental)",
   "Yedekler": "Ehtiyat nüsxələr",
   "Kapatınca tepsiye küçült": "Bağlayanda bildiriş sahəsinə kiçilt",

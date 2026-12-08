@@ -6,5 +6,11 @@
 	"key.kcz-client.foto": "Command wheel (right after F2: send the screenshot to a friend)",
 	"key.kcz-client.klip": "Save clip (last seconds as a video)",
 	"key.kcz-client.kayitMenu": "Recording menu (instant replay settings)",
-	"key.kcz-client.sesMenu": "Voice chat: settings"
+	"key.kcz-client.sesMenu": "Voice chat: settings",
+	"key.kcz-client.tekrar": "3D replay: start / stop recording",
+	"key.kcz-client.tekrarDuraklat": "3D replay (watching): pause / play",
+	"key.kcz-client.tekrarGeri": "3D replay (watching): back 5 s (Shift: 30 s)",
+	"key.kcz-client.tekrarIleri": "3D replay (watching): forward 5 s (Shift: 30 s)",
+	"key.kcz-client.tekrarHizlan": "3D replay (watching): faster",
+	"key.kcz-client.tekrarYavasla": "3D replay (watching): slower"
 }

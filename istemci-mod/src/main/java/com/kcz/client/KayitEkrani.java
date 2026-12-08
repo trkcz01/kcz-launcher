@@ -115,6 +115,11 @@ public class KayitEkrani extends KczEkranTabani {
 				Klip.istek(mc, "klip_klasor", null);
 				return ses();
 			}
+			case "tekrarlar" -> {
+				Screen s = com.kcz.client.surum.TekrarKopru.ekran(this);
+				if (s != null) Uyum.ekranAc(s);
+				return ses();
+			}
 			default -> {
 			}
 		}
@@ -454,7 +459,15 @@ public class KayitEkrani extends KczEkranTabani {
 		int kw = this.font.width(klasor) + 14;
 		boolean kayitta = Klip.bagli() && Klip.dogru("calisiyor");
 		int sure = (int) Klip.sayi("sure", 30);
-		dugme(g, "simdi", Dil.t("Son {n} sn'yi kaydet").replace("{n}", String.valueOf(sure)), x, by, w - kw - 4, altH, mx, my, kayitta, true);
+		// 3D tekrarlar (launcher'da "Oyun kaydı" açıksa)
+		int tw = 0;
+		if (com.kcz.client.surum.TekrarKopru.acik()) {
+			String tekrar = Dil.t("Tekrarlar");
+			tw = this.font.width(tekrar) + 14;
+			dugme(g, "tekrarlar", tekrar, x + w - kw - 4 - tw, by, tw, altH, mx, my, true, false);
+			tw += 4;
+		}
+		dugme(g, "simdi", Dil.t("Son {n} sn'yi kaydet").replace("{n}", String.valueOf(sure)), x, by, w - kw - 4 - tw, altH, mx, my, kayitta, true);
 		dugme(g, "klasorAc", klasor, x + w - kw, by, kw, altH, mx, my, Klip.bagli(), false);
 	}
 

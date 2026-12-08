@@ -209,7 +209,11 @@ public final class OyunTesti {
 			adim(9.8, "efekt-geri", () -> efekt(false, false, false, false));
 			son = Math.max(son, 11);
 		}
-		adim(son, "bitir", mc::stop);
+		if (senaryo.contains("tekrar")) {
+			tekrarSenaryosu(mc);
+			son = -1;
+		}
+		if (son > 0) adim(son, "bitir", mc::stop);
 		// Senaryolar birleşebilir: adımlar zamana göre (aynı zamandakiler eklendiği sırayla)
 		ADIMLAR.sort(java.util.Comparator.comparingDouble(Adim::sn));
 		ClientTickEvents.END_CLIENT_TICK.register(OyunTesti::tik);
@@ -304,6 +308,156 @@ public final class OyunTesti {
 
 	private static void adim(double sn, String ad, Runnable is) {
 		ADIMLAR.add(new Adim(sn, ad, is));
+	}
+
+	/* ---------- 3D tekrar testi: kaydet → bitir → izle (kamera modları, menü, geri sarma, hız) ---------- */
+
+	/** Tekrar sınıflarına yansımayla (eski sürümlerde tekrar yok, test yine derlensin) */
+	private static Object cagir(String sinif, Object hedef, String metod, Object... arg) {
+		try {
+			Class<?> c = Class.forName("com.kcz.client.tekrar." + sinif);
+			for (var m : c.getDeclaredMethods()) {
+				if (m.getName().equals(metod) && m.getParameterCount() == arg.length) {
+					m.setAccessible(true);
+					return m.invoke(hedef, arg);
+				}
+			}
+			throw new NoSuchMethodException(sinif + "." + metod);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	private static Object oynatici() {
+		return cagir("Oynatici", null, "aktif");
+	}
+
+	private static void kameraSec(String mod) {
+		try {
+			Class<?> e = Class.forName("com.kcz.client.tekrar.Kamera$Mod");
+			for (Object o : e.getEnumConstants()) if (((Enum<?>) o).name().equals(mod)) cagir("Kamera", null, "sec", o);
+		} catch (ReflectiveOperationException ex) {
+			throw new RuntimeException(ex);
+		}
+	}
+
+	private static void komut(Minecraft mc, String k) {
+		var s = mc.getSingleplayerServer();
+		if (s != null) s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), k));
+	}
+
+	private record TekrarAdim(int tik, String ad, Runnable is) {
+	}
+
+	private static final List<TekrarAdim> TEKRAR = new ArrayList<>();
+	private static int tekrarTik = 0, tekrarSira = 0, bekleTik = 0;
+	private static boolean izlemede = false;
+
+	private static void tekrarSenaryosu(Minecraft mc) {
+		// 1) Dünyada: hazırlık, kayıt, hareket, kaydı bitir
+		adim(2.0, "tekrar-hazirla", () -> {
+			komut(mc, "time set day");
+			komut(mc, "weather clear");
+			komut(mc, "gamemode creative @p");
+			komut(mc, "item replace entity @p weapon.mainhand with minecraft:diamond_sword");
+			double yaw = Math.toRadians(mc.player.getYRot());
+			double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+			for (int i = 0; i < 3; i++) {
+				komut(mc, String.format(java.util.Locale.ROOT, "summon minecraft:pig %.2f %.2f %.2f", mc.player.getX() + fx * (6 + i * 2),
+						mc.player.getY(), mc.player.getZ() + fz * (6 + i * 2)));
+			}
+		});
+		adim(3.0, "tekrar-kayit-basla", () -> cagir("Tekrar", null, "kayitTusu", mc));
+		adim(3.6, "tekrar-kayit-gosterge", () -> foto(mc));
+		for (int i = 0; i < 28; i++) {
+			int n = i;
+			adim(4.0 + i * 0.25, "yuru", () -> {
+				var p = mc.player;
+				double yaw = Math.toRadians(p.getYRot());
+				p.setPos(p.getX() - Math.sin(yaw) * 0.45, p.getY(), p.getZ() + Math.cos(yaw) * 0.45);
+				p.setYRot(p.getYRot() + 4f);
+				if (n % 4 == 0) p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, p.getMainHandItem().getAttackAnimation(), false);
+			});
+		}
+		adim(6.0, "tekrar-blok", () -> komut(mc, "setblock ~2 ~ ~2 minecraft:gold_block"));
+		adim(7.5, "tekrar-esya", () -> komut(mc, "item replace entity @p weapon.mainhand with minecraft:golden_axe"));
+		adim(11.5, "tekrar-kayit-bitir", () -> cagir("Tekrar", null, "kayitTusu", mc));
+		adim(13.0, "tekrar-ac", () -> {
+			try (var s = java.nio.file.Files.list(mc.gameDirectory.toPath().resolve("kcz-tekrarlar"))) {
+				var son = s.filter(p -> p.toString().endsWith(".kcztekrar")).max(java.util.Comparator.comparingLong(p -> p.toFile().lastModified()))
+						.orElseThrow();
+				KczClient.LOG.info("KCZ TEST: tekrar dosyası {} ({} bayt)", son.getFileName(), java.nio.file.Files.size(son));
+				izlemede = true;
+				Object h = cagir("Oynatici", null, "ac", son);
+				KczClient.LOG.info("KCZ TEST: tekrar açıldı, hata={}", h);
+			} catch (Exception e) {
+				KczClient.LOG.error("KCZ TEST: tekrar açılamadı", e);
+				mc.stop();
+			}
+		});
+		// 2) İzlerken (tik: tekrar oynarken sayılır; yüklenirken / sararken durur)
+		tadim(20, "izle-serbest", () -> foto(mc));
+		tadim(30, "kamera-arka", () -> kameraSec("ARKA"));
+		tadim(50, "izle-arka", () -> foto(mc));
+		tadim(60, "kamera-goz", () -> kameraSec("GOZ"));
+		tadim(80, "izle-goz", () -> foto(mc));
+		tadim(90, "kamera-etraf", () -> kameraSec("ETRAF"));
+		tadim(110, "izle-etraf-1", () -> foto(mc));
+		tadim(130, "izle-etraf-2", () -> foto(mc));
+		tadim(140, "kamera-sinema", () -> kameraSec("SINEMA"));
+		tadim(170, "izle-sinema", () -> foto(mc));
+		tadim(175, "menu-ac", () -> cagir("Tekrar", null, "menuAc"));
+		tadim(195, "izle-menu", () -> foto(mc));
+		tadim(200, "menu-kapat", () -> Uyum.ekranAc(null));
+		tadim(205, "kamera-serbest", () -> kameraSec("SERBEST"));
+		tadim(210, "geri-sar", () -> cagir("Oynatici", oynatici(), "git", 500L));
+		tadim(230, "izle-geri-sarildi", () -> foto(mc));
+		tadim(235, "hiz-4", () -> cagir("Oynatici", oynatici(), "hizAyarla", 4f));
+		tadim(260, "izle-hiz-4", () -> foto(mc));
+		tadim(265, "liste-ac", () -> Uyum.ekranAc((net.minecraft.client.gui.screens.Screen) yeniListe()));
+		tadim(290, "izle-liste", () -> foto(mc));
+		tadim(300, "bitir", mc::stop);
+		ClientTickEvents.END_CLIENT_TICK.register(OyunTesti::tekrarTik);
+	}
+
+	private static Object yeniListe() {
+		try {
+			return Class.forName("com.kcz.client.tekrar.TekrarlarEkrani").getConstructor(net.minecraft.client.gui.screens.Screen.class).newInstance((Object) null);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	private static void tadim(int tik, String ad, Runnable is) {
+		TEKRAR.add(new TekrarAdim(tik, ad, is));
+	}
+
+	private static void tekrarTik(Minecraft mc) {
+		if (!izlemede) return;
+		// Güvenlik: 90 sn içinde bitmezse kapat
+		if (++bekleTik > 20 * 90) {
+			KczClient.LOG.error("KCZ TEST: tekrar zaman aşımı");
+			mc.stop();
+			return;
+		}
+		Object o = oynatici();
+		if (o == null || mc.player == null || mc.level == null) return;
+		boolean yukleniyor = (Boolean) cagir("Oynatici", o, "yukleniyor");
+		var e = Uyum.ekran();
+		boolean ekranSerbest = e == null || !(e instanceof net.minecraft.client.gui.screens.LevelLoadingScreen
+				|| e instanceof net.minecraft.client.gui.screens.GenericMessageScreen);
+		if (yukleniyor || !ekranSerbest) return;
+		tekrarTik++;
+		while (tekrarSira < TEKRAR.size() && tekrarTik >= TEKRAR.get(tekrarSira).tik()) {
+			TekrarAdim a = TEKRAR.get(tekrarSira++);
+			KczClient.LOG.info("KCZ TEST: {} (zaman={} ms, kamera={}, ekran={})", a.ad(), cagir("Oynatici", o, "gecen"), cagir("Kamera", null, "mod"),
+					e == null ? "yok" : e.getClass().getSimpleName());
+			try {
+				a.is().run();
+			} catch (Throwable t) {
+				KczClient.LOG.error("KCZ TEST: {} HATA", a.ad(), t);
+			}
+		}
 	}
 
 	private static int dunyaAdimi = 0, bekle = 0;

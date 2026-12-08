@@ -317,7 +317,7 @@
   "Eklentiler": "Add-ons",
   "Sesli sohbette sadece arkadaşlarım": "Nur Freunde im Sprachchat",
   "Sunucuda da kuruluysa çalışır (tuş: V)": "Funktioniert, wenn es auch auf dem Server installiert ist (Taste: V)",
-  "Flashback: kaydet, serbest kamerayla izle, video çıkar. Sadece Fabric": "Flashback: aufnehmen, mit freier Kamera ansehen, Video exportieren. Nur Fabric",
+  "3D tekrar: F7 ile kaydet, ikinci kişi gibi izle, kamerayı ayarla. Sadece Fabric": "3D-Replay: mit F7 aufnehmen, wie eine zweite Person ansehen, Kamera einstellen. Nur Fabric",
   "NeoForge (deneysel)": "NeoForge (experimentell)",
   "Yedekler": "Backups",
   "Kapatınca tepsiye küçült": "Beim Schließen in den Tray minimieren",

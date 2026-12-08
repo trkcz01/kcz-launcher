@@ -32,6 +32,11 @@ pub fn fabric_gerekli(a: &Ayarlar, mc: &str) -> bool {
     (i.acik && jar_bul(mc).is_some()) || i.sesli_sohbet || i.uzak_gorus || i.kayit || secili_shader(i).is_some()
 }
 
+/// KCZ Client'ın 3D tekrarı bu açılışta var mı (sadece 26.x jar'larında; "Oyun kaydı" açıksa oyun onu yükler)
+fn tekrar_var(mc: &str, tur: &str, i: &Istemci) -> bool {
+    i.acik && mod_yukleyici_fabric(tur) && mc.starts_with("26.") && jar_bul(mc).is_some()
+}
+
 /// Oyun içi menünün gördüğü tema: Siyah + gri tema rengi eski Gri teması gibi görünür (kedi, taş tuğla)
 fn oyun_temasi(a: &Ayarlar) -> &str {
     if a.tema == "siyah" && a.tema_rengi == "gri" {
@@ -373,7 +378,9 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
             .await,
         );
     }
-    if i.kayit {
+    // Oyun kaydı: 26.x'te KCZ Client'ın kendi 3D tekrarı çalışır (ayrı mod yok, kapalıyken hiç yüklenmez).
+    // Tekrarın olmadığı yerde (1.21.1, 1.20.1 ya da KCZ Client kapalıyken) eskisi gibi Flashback kurulur.
+    if i.kayit && !tekrar_var(mc, tur, i) {
         k.push(
             performans::klasor_hazirla(
                 "kcz-eklenti-kayit",

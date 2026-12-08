@@ -75,6 +75,8 @@ loom {
 if (project.hasProperty('oyunTesti')) {
 	sourceSets.main.java.srcDir 'src/oyuntesti/java'
 	loom.runs.client.vmArg "-Dkcz.oyunTesti=${project.oyunTesti}"
+	// 3D tekrar testi: "Oyun kaydı" ayarı kapalı olsa da tekrar yüklensin
+	if (project.oyunTesti.toString().contains('tekrar')) loom.runs.client.vmArg '-Dkcz.tekrar=true'
 	if (project.hasProperty('dunya')) {
 		loom.runs.client.programArg '--quickPlaySingleplayer'
 		loom.runs.client.programArg project.dunya

@@ -6,5 +6,11 @@
 	"key.kcz-client.foto": "Komut çarkı (F2'den hemen sonra: fotoğrafı arkadaşa gönder)",
 	"key.kcz-client.klip": "Klip kaydet (son saniyeler video olarak)",
 	"key.kcz-client.kayitMenu": "Kayıt menüsü (geçmiş kaydı ayarları)",
-	"key.kcz-client.sesMenu": "Sesli sohbet: ayarlar"
+	"key.kcz-client.sesMenu": "Sesli sohbet: ayarlar",
+	"key.kcz-client.tekrar": "3D tekrar: kaydı başlat / bitir",
+	"key.kcz-client.tekrarDuraklat": "3D tekrar izlerken: durdur / oynat",
+	"key.kcz-client.tekrarGeri": "3D tekrar izlerken: 5 sn geri (Shift: 30 sn)",
+	"key.kcz-client.tekrarIleri": "3D tekrar izlerken: 5 sn ileri (Shift: 30 sn)",
+	"key.kcz-client.tekrarHizlan": "3D tekrar izlerken: hızlandır",
+	"key.kcz-client.tekrarYavasla": "3D tekrar izlerken: yavaşlat"
 }
