@@ -52,6 +52,7 @@ public final class Kamera {
 		hedefId = Integer.MIN_VALUE;
 		hedef = null;
 		sinema = sinemaO = null;
+		KameraYolu.sifirla();
 		if (mc.player != null) mc.setCameraEntity(mc.player);
 		mc.options.setCameraType(CameraType.FIRST_PERSON);
 	}
@@ -270,6 +271,8 @@ public final class Kamera {
 	 */
 	public static double[] kare(float kismi) {
 		if (Oynatici.aktif() == null) return null;
+		double[] yol = KameraYolu.kare(kismi);
+		if (yol != null) return yol;
 		Entity h = hedef;
 		if (h == null || h.isRemoved()) return null;
 		if (mod == Mod.ETRAF) return etraf(h, kismi, Mth.lerp(kismi, aciO, aci));
@@ -284,6 +287,7 @@ public final class Kamera {
 	/** Fare hareketi (Entity.turn): etrafında modunda açıyı ve eğimi çevirir; true ise oyuncu dönmez */
 	public static boolean fare(double xo, double yo) {
 		if (Oynatici.aktif() == null) return false;
+		if (KameraYolu.oynuyor()) return true;
 		if (mod == Mod.ETRAF) {
 			float dx = (float) xo * 0.15f;
 			aci += dx;

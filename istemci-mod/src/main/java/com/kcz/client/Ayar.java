@@ -164,6 +164,13 @@ public class Ayar {
 	/** KCZ Tekrar (3D tekrar): sürekli kayıt açık mı (son tekrarDakika dakika hep tutulur, F8 ile kaydedilir) */
 	public boolean tekrarHalka = false;
 	public int tekrarDakika = 5;
+	/**
+	 * Tekrar kayıt biçimi: "otomatik" (dünyaya girince kendiliğinden kaydeder, sınırı aşınca en eski otomatik
+	 * kayıt silinir), "elle" (sadece F7), "halka" (son X dakika). Boşsa eski ayardan: tekrarHalka → halka, değilse otomatik.
+	 */
+	public String tekrarMod = null;
+	/** Otomatik kayıtların toplam sınırı (GB) */
+	public int tekrarSinirGb = 10;
 
 	public Tema tema = new Tema();
 

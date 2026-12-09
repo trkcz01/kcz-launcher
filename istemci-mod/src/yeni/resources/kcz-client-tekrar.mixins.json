@@ -14,7 +14,8 @@
 		"TabErisim",
 		"TekrarDuraklatMixin",
 		"TekrarFareMixin",
-		"TekrarKameraMixin"
+		"TekrarKameraMixin",
+		"TekrarZamanMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -1,0 +1,98 @@
+# KÇZ Launcher - sunucudan yayın (Windows derlemesi GitHub'da)
+# Bilgisayarda YAYINLA yerine kullanılır: kaynak main'e gönderildikten sonra elle (ya da API ile) başlatılır.
+# Windows kurulumunu imzalı derler, sürümü açar (exe + latest.json), sonra "Linux derleme"yi başlatır.
+# Gerekli gizli ayarlar: TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (Linux'takilerle aynı).
+
+name: Sunucudan yayin
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "Yayınlanacak sürüm (ör. 0.0.119); kaynaktaki tauri.conf.json ile aynı olmalı"
+        required: true
+      notlar:
+        description: "Sürüm notları (her satır '- ...')"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sunucu-yayin
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      V: ${{ inputs.surum }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sürüm denetimi
+        run: |
+          K=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "$K" != "$V" ]; then echo "::error::Kaynaktaki sürüm ($K) istenenle ($V) aynı değil."; exit 1; fi
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::error::v$V zaten var."; exit 1; fi
+          ls -la istemci-mod/cikti/
+          [ "$(ls istemci-mod/cikti/kcz-client-*.jar | wc -l)" = "4" ] || { echo "::error::4 KCZ Client jar'ı yok."; exit 1; }
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Node paketleri
+        run: npm ci || npm install
+
+      - name: Derle (NSIS, imzalı)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::İmza anahtarı gizli ayarı yok."; exit 1; fi
+          npx tauri build --bundles nsis
+
+      - name: Sürümü aç (exe + latest.json)
+        run: |
+          B=src-tauri/target/release/bundle/nsis
+          EXE=$(find "$B" -maxdepth 1 -name '*-setup.exe' | head -1)
+          [ -n "$EXE" ] && [ -f "$EXE.sig" ] || { echo "::error::Kurulum ya da imzası yok"; ls -la "$B"; exit 1; }
+          AD="KCZ-Launcher_${V}_x64-setup.exe"
+          mkdir -p cikis
+          cp "$EXE" "cikis/$AD"
+          U="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${V}/${AD}"
+          jq -n --arg v "$V" --arg n "KÇZ Launcher $V" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                --arg s "$(cat "$EXE.sig")" --arg u "$U" \
+                '{version:$v, notes:$n, pub_date:$d, platforms:{"windows-x86_64":{signature:$s, url:$u}}}' > cikis/latest.json
+          cat cikis/latest.json
+          {
+            echo "KÇZ Launcher $V"
+            if [ -n "$NOTLAR" ]; then
+              echo
+              echo "<!--notlar-->"
+              printf '%s\n' "$NOTLAR"
+              echo "<!--/notlar-->"
+            fi
+          } > cikis/not.md
+          cat cikis/not.md
+          gh release create "v$V" --target "$GITHUB_SHA" --title "KÇZ Launcher $V" --notes-file cikis/not.md \
+            "cikis/$AD" cikis/latest.json
+        env:
+          NOTLAR: ${{ inputs.notlar }}
+
+      - name: Linux derlemesini başlat
+        run: gh workflow run linux.yml --ref "${GITHUB_REF_NAME}" -f etiket="v$V"

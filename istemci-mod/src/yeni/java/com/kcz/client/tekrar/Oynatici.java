@@ -407,6 +407,16 @@ public final class Oynatici {
 		return Math.max(0, Math.min(sure(), zaman - bas));
 	}
 
+	/**
+	 * Kare başına zaman (ms, baştan): dünyadaki varlıklar son iki tik arasında çizildiği için kamera yolu da
+	 * aynı aralıkta (bir önceki tik + kısmi) hesaplanır, böylece kamera ile varlıklar birlikte akar.
+	 */
+	public double kareGecen(float kismi) {
+		if (durdu() || yukleniyor()) return gecen();
+		long adim = hiz <= 1f ? 50L : (long) (50L * hiz);
+		return Math.max(0, Math.min(sure(), gecen() - adim + kismi * (double) adim));
+	}
+
 	public boolean durdu() {
 		return durdu || bitti;
 	}

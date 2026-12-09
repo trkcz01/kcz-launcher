@@ -52,6 +52,10 @@ final class TekrarSurum {
 		return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
 	}
 
+	static boolean alt() {
+		return InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
+	}
+
 	static void klasorAc(Path p) {
 		Blaze3D.openPath(p);
 	}

@@ -12,5 +12,7 @@
 	"key.kcz-client.tekrarGeri": "3D tekrar izlerken: 5 sn geri (Shift: 30 sn)",
 	"key.kcz-client.tekrarIleri": "3D tekrar izlerken: 5 sn ileri (Shift: 30 sn)",
 	"key.kcz-client.tekrarHizlan": "3D tekrar izlerken: hızlandır",
-	"key.kcz-client.tekrarYavasla": "3D tekrar izlerken: yavaşlat"
+	"key.kcz-client.tekrarYavasla": "3D tekrar izlerken: yavaşlat",
+	"key.kcz-client.tekrarYolNokta": "3D tekrar izlerken: kamera yoluna nokta ekle",
+	"key.kcz-client.tekrarYolOynat": "3D tekrar izlerken: kamera yolunu oynat / durdur"
 }

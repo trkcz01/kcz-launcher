@@ -9,11 +9,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 
 import com.google.gson.JsonObject;
 import com.kcz.client.KczClient;
+import com.kcz.client.surum.Uyum;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.kcz.client.tekrar.TekrarDosyasi.Girdi;
 import com.kcz.client.tekrar.mixin.BaglantiErisim;
 import com.kcz.client.tekrar.mixin.CozucuErisim;
@@ -26,6 +30,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.RegistryAccess;
@@ -204,13 +209,28 @@ public final class Kaydedici {
 
 	/* ---------- Oturumlar ---------- */
 
-	/** Elle kayıt (F7) */
-	static Oturum elle;
+	/** Elle kayıt (F7) ya da otomatik kayıt */
+	static volatile Oturum elle;
 	/** Son X dakika (sürekli, halka) */
-	static Oturum halka;
+	static volatile Oturum halka;
 
 	public static boolean kayitta() {
 		return elle != null;
+	}
+
+	/** Şu anki kayıt otomatik mi (dünyaya girince kendiliğinden başlayan) */
+	public static boolean otomatikte() {
+		Oturum o = elle;
+		return o != null && o.oto;
+	}
+
+	/** Elle (ya da otomatik) kaydın dosyası */
+	static Path elleYol() {
+		Oturum o = elle;
+		if (o == null) return null;
+		synchronized (o) {
+			return o.bolum != null ? o.bolum.yol : o.yeniBolum != null ? o.yeniBolum.yol : null;
+		}
 	}
 
 	public static boolean halkada() {
@@ -231,6 +251,8 @@ public final class Kaydedici {
 	/** Bir kayıt: elle tek dosya, halka ise dönen geçici bölümler */
 	static final class Oturum {
 		final boolean halkaMi;
+		/** Otomatik kayıt (dosya adı "Oto-" ile başlar; sınır aşınca en eskisi silinir) */
+		final boolean oto;
 		final long baslangic = simdi();
 		/** Yazılan bölüm */
 		TekrarDosyasi.Yazici bolum;
@@ -242,8 +264,9 @@ public final class Kaydedici {
 		final ArrayDeque<Object[]> eskiler = new ArrayDeque<>();
 		boolean bitti;
 
-		Oturum(boolean halkaMi) {
+		Oturum(boolean halkaMi, boolean oto) {
 			this.halkaMi = halkaMi;
+			this.oto = oto;
 		}
 
 		synchronized void ekle(byte tur, long t, byte[] d) {
@@ -261,8 +284,13 @@ public final class Kaydedici {
 		}
 	}
 
-	private static Path yeniDosya(boolean gecici) {
-		String ad = "Tekrar-" + LocalDateTime.now().format(DOSYA_ADI);
+	/** Otomatik kayıtların dosya adı öneki; adı değiştirilen kayıt artık otomatik sayılmaz (silinmez) */
+	static final String OTO_ONEK = "Oto-";
+	/** Bundan kısa otomatik kayıt tutulmaz (girip hemen çıkma) */
+	static final long OTO_EN_AZ_MS = 15_000L;
+
+	private static Path yeniDosya(boolean gecici, boolean oto) {
+		String ad = (oto ? OTO_ONEK : "Tekrar-") + LocalDateTime.now().format(DOSYA_ADI);
 		if (gecici) return klasor().resolve(".gecici").resolve(ad + "-" + Long.toHexString(System.nanoTime()) + TekrarDosyasi.UZANTI);
 		Path p = klasor().resolve(ad + TekrarDosyasi.UZANTI);
 		for (int i = 2; Files.exists(p); i++) p = klasor().resolve(ad + "-" + i + TekrarDosyasi.UZANTI);
@@ -271,27 +299,55 @@ public final class Kaydedici {
 
 	/** Elle kaydı başlat; başarısızsa sebebini döndürür */
 	static String elleBaslat(Minecraft mc) {
+		return elleBaslat(mc, false);
+	}
+
+	/** Kaydı başlat (oto: dünyaya girince kendiliğinden); başarısızsa sebebini döndürür */
+	static String elleBaslat(Minecraft mc, boolean oto) {
 		if (elle != null) return null;
-		Oturum o = new Oturum(false);
-		String hata = bolumBaslat(mc, o, yeniDosya(false));
-		if (hata == null) elle = o;
+		if (oto) TekrarDosyasi.arkaPlanda(Kaydedici::sinirTemizle);
+		Oturum o = new Oturum(false, oto);
+		Path yol = yeniDosya(false, oto);
+		String hata = bolumBaslat(mc, o, yol);
+		if (hata == null) {
+			elle = o;
+			// Listede görünecek küçük resim: dünya oturunca
+			kapakIste(yol, 5_000L);
+		}
 		return hata;
 	}
 
-	/** Elle kaydı bitir; dosya yolu (bittiğinde bildirilir) */
+	/** Elle kaydı bitir; dosya yolu (bittiğinde bildirilir). Çok kısa otomatik kayıt silinir (null döner). */
 	static Path elleBitir(Runnable sonra) {
 		Oturum o = elle;
 		elle = null;
 		if (o == null) return null;
-		Path yol = o.bolum != null ? o.bolum.yol : o.yeniBolum != null ? o.yeniBolum.yol : null;
-		bitir(o, sonra);
+		Path yol;
+		synchronized (o) {
+			yol = o.bolum != null ? o.bolum.yol : o.yeniBolum != null ? o.yeniBolum.yol : null;
+		}
+		if (o.oto && simdi() - o.baslangic < OTO_EN_AZ_MS) {
+			Path y = yol;
+			bitir(o, () -> {
+				if (y != null) {
+					sil(y);
+					sil(kapakYolu(y));
+				}
+			});
+			if (kapakBekleyen != null && kapakBekleyen.equals(yol)) kapakBekleyen = null;
+			return null;
+		}
+		bitir(o, o.oto ? () -> {
+			sinirTemizle();
+			if (sonra != null) sonra.run();
+		} : sonra);
 		return yol;
 	}
 
 	static String halkaBaslat(Minecraft mc) {
 		if (halka != null) return null;
-		Oturum o = new Oturum(true);
-		String hata = bolumBaslat(mc, o, yeniDosya(true));
+		Oturum o = new Oturum(true, false);
+		String hata = bolumBaslat(mc, o, yeniDosya(true, false));
 		if (hata == null) halka = o;
 		return hata;
 	}
@@ -390,7 +446,7 @@ public final class Kaydedici {
 		List<Packet<? super ClientGamePacketListener>> anlik = AnlikGoruntu.olustur(mc);
 		ProtocolInfo<ClientGamePacketListener> k = kodlayici(c);
 		List<Girdi> basi = new ArrayList<>(anlik.size() + 64);
-		basi.add(new Girdi(TekrarDosyasi.BILGI, t0, bilgi(mc).toString().getBytes(StandardCharsets.UTF_8)));
+		basi.add(new Girdi(TekrarDosyasi.BILGI, t0, bilgi(mc, o).toString().getBytes(StandardCharsets.UTF_8)));
 		List<byte[]> ayar = ayarCerceveleri;
 		synchronized (ayar) {
 			for (byte[] d : ayar) basi.add(new Girdi(TekrarDosyasi.AYAR, t0, d));
@@ -421,8 +477,9 @@ public final class Kaydedici {
 		KczClient.LOG.info("KCZ Tekrar: bölüm başladı {} ({} ms)", y.yol.getFileName(), simdi() - t0);
 	}
 
-	private static JsonObject bilgi(Minecraft mc) {
+	private static JsonObject bilgi(Minecraft mc, Oturum o) {
 		JsonObject j = new JsonObject();
+		if (o.oto) j.addProperty("otomatik", true);
 		j.addProperty("surum", SharedConstants.getCurrentVersion().name());
 		j.addProperty("oyuncu", mc.getUser().getName());
 		j.addProperty("tarih", System.currentTimeMillis());
@@ -538,7 +595,7 @@ public final class Kaydedici {
 			}
 		}
 		if (!o.bekliyor() && t - o.bolumBasi >= BOLUM_MS) {
-			String hata = bolumBaslat(mc, o, yeniDosya(true));
+			String hata = bolumBaslat(mc, o, yeniDosya(true, false));
 			if (hata != null) KczClient.LOG.warn("KCZ Tekrar: yeni bölüm açılamadı: {}", hata);
 		}
 	}
@@ -560,7 +617,8 @@ public final class Kaydedici {
 			if (acik == null) return null;
 			parcalar.add(acik.yol);
 		}
-		Path hedef = yeniDosya(false);
+		Path hedef = yeniDosya(false, false);
+		kapakIste(hedef, 0L);
 		acik.esitle();
 		TekrarDosyasi.arkaPlanda(() -> {
 			try {
@@ -613,10 +671,148 @@ public final class Kaydedici {
 		KczClient.LOG.info("KCZ Tekrar: son dakikalar kaydedildi {} (ilk bölüm {} ms)", hedef.getFileName(), ilkBaslangic);
 	}
 
-	/** Bağlantı koptu: elle kayıt kaydedilir, halka silinir */
-	static void baglantiKoptu(Runnable elleBitti) {
-		if (elle != null) elleBitir(elleBitti);
+	/** Bağlantı koptu: elle kayıt kaydedilir (dosyası döner), halka silinir */
+	static Path baglantiKoptu(Runnable elleBitti) {
+		Path p = elle != null ? elleBitir(elleBitti) : null;
 		halkaBitir();
 		kendiDurum = null;
+		return p;
+	}
+
+	/* ---------- Kapak: listedeki küçük resim (kaydın yanında aynı adla .png) ---------- */
+	static final int KAPAK_G = 256, KAPAK_Y = 144;
+	private static volatile Path kapakBekleyen;
+	private static volatile long kapakZamani;
+
+	static Path kapakYolu(Path kayit) {
+		String ad = kayit.getFileName().toString();
+		if (ad.endsWith(TekrarDosyasi.UZANTI)) ad = ad.substring(0, ad.length() - TekrarDosyasi.UZANTI.length());
+		return kayit.resolveSibling(ad + ".png");
+	}
+
+	static void kapakIste(Path kayit, long gecikmeMs) {
+		kapakZamani = System.currentTimeMillis() + gecikmeMs;
+		kapakBekleyen = kayit;
+	}
+
+	/** Her tik: bekleyen kapak varsa ve ekranda menü yoksa ekran görüntüsünden küçük resim çıkarılır */
+	static void kapakTik(Minecraft mc) {
+		Path p = kapakBekleyen;
+		if (p == null || System.currentTimeMillis() < kapakZamani) return;
+		if (mc.level == null || mc.player == null) {
+			kapakBekleyen = null;
+			return;
+		}
+		if (mc.gui.screen() != null) return;
+		kapakBekleyen = null;
+		Path hedef = kapakYolu(p);
+		try {
+			Screenshot.takeScreenshot(Uyum.anaHedef(mc), img -> TekrarDosyasi.arkaPlanda(() -> kapakYaz(img, hedef)));
+		} catch (Throwable t) {
+			KczClient.LOG.warn("KCZ Tekrar: kapak alınamadı: {}", t.toString());
+		}
+	}
+
+	/** Ekran görüntüsünü 16:9 kırpıp 256x144'e küçültür (alttaki eşya çubuğu dışarıda kalır) */
+	private static void kapakYaz(NativeImage img, Path hedef) {
+		try (img; NativeImage k = new NativeImage(KAPAK_G, KAPAK_Y, false)) {
+			int w = img.getWidth(), h = (int) (img.getHeight() * 0.86f);
+			int kw = w, kh = kw * 9 / 16;
+			if (kh > h) {
+				kh = h;
+				kw = kh * 16 / 9;
+			}
+			int x0 = (w - kw) / 2, y0 = (h - kh) / 2;
+			for (int y = 0; y < KAPAK_Y; y++) {
+				int sy0 = y0 + y * kh / KAPAK_Y, sy1 = Math.max(sy0 + 1, y0 + (y + 1) * kh / KAPAK_Y);
+				int ady = Math.max(1, (sy1 - sy0) / 3);
+				for (int x = 0; x < KAPAK_G; x++) {
+					int sx0 = x0 + x * kw / KAPAK_G, sx1 = Math.max(sx0 + 1, x0 + (x + 1) * kw / KAPAK_G);
+					int adx = Math.max(1, (sx1 - sx0) / 3);
+					long r = 0, gg = 0, b = 0;
+					int n = 0;
+					for (int sy = sy0; sy < sy1; sy += ady) {
+						for (int sx = sx0; sx < sx1; sx += adx) {
+							int c = img.getPixel(sx, sy);
+							r += c >> 16 & 0xFF;
+							gg += c >> 8 & 0xFF;
+							b += c & 0xFF;
+							n++;
+						}
+					}
+					k.setPixel(x, y, 0xFF000000 | (int) (r / n) << 16 | (int) (gg / n) << 8 | (int) (b / n));
+				}
+			}
+			Files.createDirectories(hedef.getParent());
+			k.writeToFile(hedef);
+		} catch (Throwable t) {
+			KczClient.LOG.warn("KCZ Tekrar: kapak yazılamadı: {}", t.toString());
+		}
+	}
+
+	/* ---------- Otomatik kayıtların disk sınırı ---------- */
+
+	/** Otomatik kayıtlar sınırı aştıysa en eskileri silinir (arka planda; o an yazılan kayda dokunulmaz) */
+	static void sinirTemizle() {
+		Path k = klasor();
+		if (!Files.isDirectory(k)) return;
+		long sinir = Math.max(1, Tekrar.ayar().tekrarSinirGb) * 1024L * 1024L * 1024L;
+		Path acik = elleYol();
+		List<Path> l = new ArrayList<>();
+		long toplam = 0;
+		try (Stream<Path> s = Files.list(k)) {
+			for (Path p : s.toList()) {
+				String ad = p.getFileName().toString();
+				if (!ad.startsWith(OTO_ONEK) || !ad.endsWith(TekrarDosyasi.UZANTI)) continue;
+				try {
+					toplam += Files.size(p);
+				} catch (IOException ignored) {
+					continue;
+				}
+				if (!p.equals(acik)) l.add(p);
+			}
+		} catch (IOException e) {
+			return;
+		}
+		if (toplam <= sinir) return;
+		l.sort(Comparator.comparingLong(p -> {
+			try {
+				return Files.getLastModifiedTime(p).toMillis();
+			} catch (IOException e) {
+				return 0L;
+			}
+		}));
+		for (Path p : l) {
+			if (toplam <= sinir) break;
+			try {
+				long b = Files.size(p);
+				Files.deleteIfExists(p);
+				Files.deleteIfExists(kapakYolu(p));
+				Files.deleteIfExists(KameraYolu.dosyasi(p));
+				toplam -= b;
+				KczClient.LOG.info("KCZ Tekrar: sınır ({} GB) aşıldı, eski otomatik kayıt silindi: {}", Tekrar.ayar().tekrarSinirGb, p.getFileName());
+			} catch (IOException ignored) {
+			}
+		}
+	}
+
+	/** Otomatik kayıtların diskte kapladığı toplam (bayt) */
+	static long otomatikToplam() {
+		Path k = klasor();
+		if (!Files.isDirectory(k)) return 0;
+		long t = 0;
+		try (Stream<Path> s = Files.list(k)) {
+			for (Path p : s.toList()) {
+				String ad = p.getFileName().toString();
+				if (ad.startsWith(OTO_ONEK) && ad.endsWith(TekrarDosyasi.UZANTI)) {
+					try {
+						t += Files.size(p);
+					} catch (IOException ignored) {
+					}
+				}
+			}
+		} catch (IOException ignored) {
+		}
+		return t;
 	}
 }

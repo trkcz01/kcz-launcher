@@ -55,6 +55,11 @@ final class TekrarSurum {
 		return InputConstants.isKeyDown(w, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(w, InputConstants.KEY_RSHIFT);
 	}
 
+	static boolean alt() {
+		var w = Minecraft.getInstance().getWindow();
+		return InputConstants.isKeyDown(w, InputConstants.KEY_LALT) || InputConstants.isKeyDown(w, InputConstants.KEY_RALT);
+	}
+
 	static void klasorAc(Path p) {
 		Util.getPlatform().openPath(p);
 	}

@@ -98,10 +98,14 @@ public final class TekrarDosyasi {
 		return new Icerik(bilgi, l, baslangic, son);
 	}
 
-	/** Sadece bilgi girdisi ve süre (liste ekranı için; bütün paketleri belleğe almaz) */
+	/**
+	 * Sadece bilgi girdisi ve süre (liste ekranı için; bütün paketleri belleğe almaz). F7 işaretlerinin sayısı
+	 * bilgiye "_isaret" olarak eklenir.
+	 */
 	public static Icerik ozet(Path p) {
 		JsonObject bilgi = new JsonObject();
 		long baslangic = -1, son = 0;
+		int isaret = 0;
 		try (InputStream ham = new BufferedInputStream(Files.newInputStream(p))) {
 			DataInputStream bas = new DataInputStream(ham);
 			bas.readFully(new byte[4]);
@@ -118,6 +122,10 @@ public final class TekrarDosyasi {
 						bilgi = JsonParser.parseString(new String(v, StandardCharsets.UTF_8)).getAsJsonObject();
 					} catch (Exception ignored) {
 					}
+				} else if (tur == OLAY && n < 512) {
+					byte[] v = new byte[n];
+					in.readFully(v);
+					if (new String(v, StandardCharsets.UTF_8).contains("\"isaret\"")) isaret++;
 				} else {
 					in.skipNBytes(n);
 				}
@@ -127,6 +135,7 @@ public final class TekrarDosyasi {
 		} catch (IOException ignored) {
 			// Dosya sonu ya da yarım dosya
 		}
+		if (isaret > 0) bilgi.addProperty("_isaret", isaret);
 		return new Icerik(bilgi, List.of(), Math.max(0, baslangic), son);
 	}
 

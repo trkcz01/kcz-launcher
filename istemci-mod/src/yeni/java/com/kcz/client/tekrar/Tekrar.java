@@ -37,8 +37,8 @@ public final class Tekrar {
 	private Tekrar() {
 	}
 
-	public static KeyMapping KAYIT, DURAKLAT, GERI, ILERI, HIZLAN, YAVASLA;
-	private static boolean halkaBekliyor;
+	public static KeyMapping KAYIT, DURAKLAT, GERI, ILERI, HIZLAN, YAVASLA, YOL_NOKTA, YOL_OYNAT;
+	private static boolean halkaBekliyor, otoBekliyor;
 	private static String bildirim;
 	private static long bildirimZamani;
 
@@ -50,6 +50,38 @@ public final class Tekrar {
 		return Ayar.get();
 	}
 
+	/** Kayıt biçimi: "otomatik" / "elle" / "halka" */
+	public static String mod() {
+		String m = ayar().tekrarMod;
+		if ("otomatik".equals(m) || "elle".equals(m) || "halka".equals(m)) return m;
+		return ayar().tekrarHalka ? "halka" : "otomatik";
+	}
+
+	/** Kayıt biçimini değiştir ve hemen uygula (dünyadaysan) */
+	public static void modAyarla(String m) {
+		String eski = mod();
+		Ayar a = ayar();
+		a.tekrarMod = m;
+		a.tekrarHalka = "halka".equals(m);
+		Ayar.kaydet();
+		if (m.equals(eski)) return;
+		Minecraft mc = Minecraft.getInstance();
+		boolean dunyada = mc.player != null && mc.level != null && Oynatici.aktif() == null;
+		if (!"halka".equals(m)) Kaydedici.halkaBitir();
+		if ("otomatik".equals(eski) && Kaydedici.otomatikte()) {
+			Path p = Kaydedici.elleBitir(() -> mc.execute(() -> bildir(t("Otomatik kayıt kaydedildi") + " · " + t("F9 > Tekrarlar"))));
+			if (p == null) bildir(t("Otomatik kayıt durdu"));
+		}
+		if (!dunyada) return;
+		if ("halka".equals(m) && !Kaydedici.halkada()) {
+			String h = Kaydedici.halkaBaslat(mc);
+			if (h != null) bildir(t(h));
+		} else if ("otomatik".equals(m) && !Kaydedici.kayitta()) {
+			String h = Kaydedici.elleBaslat(mc, true);
+			if (h != null) bildir(t(h));
+		}
+	}
+
 	public static void baslat() {
 		KAYIT = Uyum.tus("key.kcz-client.tekrar", InputConstants.KEY_F7);
 		DURAKLAT = Uyum.tus("key.kcz-client.tekrarDuraklat", InputConstants.KEY_K);
@@ -57,7 +89,9 @@ public final class Tekrar {
 		ILERI = Uyum.tus("key.kcz-client.tekrarIleri", InputConstants.KEY_RIGHT);
 		HIZLAN = Uyum.tus("key.kcz-client.tekrarHizlan", InputConstants.KEY_UP);
 		YAVASLA = Uyum.tus("key.kcz-client.tekrarYavasla", InputConstants.KEY_DOWN);
-		for (KeyMapping k : new KeyMapping[] { KAYIT, DURAKLAT, GERI, ILERI, HIZLAN, YAVASLA }) Uyum.tusKaydet(k);
+		YOL_NOKTA = Uyum.tus("key.kcz-client.tekrarYolNokta", InputConstants.KEY_N);
+		YOL_OYNAT = Uyum.tus("key.kcz-client.tekrarYolOynat", InputConstants.KEY_M);
+		for (KeyMapping k : new KeyMapping[] { KAYIT, DURAKLAT, GERI, ILERI, HIZLAN, YAVASLA, YOL_NOKTA, YOL_OYNAT }) Uyum.tusKaydet(k);
 
 		// Ayar aşaması: kayıtlar (registries) saklanır, kayıt ortadan başlarsa dosyanın başına yazılır
 		ClientConfigurationConnectionEvents.INIT.register((l, mc) -> {
@@ -69,14 +103,18 @@ public final class Tekrar {
 			if (!Oynatici.tekrarBaglantisi(c)) Kaydedici.ayarBitti(c);
 		});
 		ClientPlayConnectionEvents.JOIN.register((l, gonderen, mc) -> {
-			if (!Oynatici.tekrarBaglantisi(l.getConnection()) && ayar().tekrarHalka) halkaBekliyor = true;
+			if (Oynatici.tekrarBaglantisi(l.getConnection())) return;
+			String m = mod();
+			if ("halka".equals(m)) halkaBekliyor = true;
+			else if ("otomatik".equals(m)) otoBekliyor = true;
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((l, mc) -> {
 			if (Oynatici.tekrarBaglantisi(l.getConnection())) return;
 			halkaBekliyor = false;
-			boolean elle = Kaydedici.kayitta();
-			Kaydedici.baglantiKoptu(null);
-			if (elle) bildir(t("Tekrar kaydedildi") + " · " + t("F9 > Tekrarlar"));
+			otoBekliyor = false;
+			boolean oto = Kaydedici.otomatikte();
+			Path p = Kaydedici.baglantiKoptu(null);
+			if (p != null) bildir((oto ? t("Otomatik tekrar kaydedildi") : t("Tekrar kaydedildi")) + " · " + t("F9 > Tekrarlar"));
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> guvenli("bas", () -> basTik(mc)));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> guvenli("son", () -> sonTik(mc)));
@@ -87,8 +125,9 @@ public final class Tekrar {
 						.bounds(6, 6, 80, 20).build());
 			}
 		});
-		// Çökmeden kalan geçici halka bölümleri
+		// Çökmeden kalan geçici halka bölümleri; otomatik kayıtların sınırı
 		TekrarDosyasi.arkaPlanda(Tekrar::geciciTemizle);
+		TekrarDosyasi.arkaPlanda(Kaydedici::sinirTemizle);
 		KczClient.LOG.info("KCZ Tekrar hazır (F7 kayıt)");
 	}
 
@@ -121,7 +160,12 @@ public final class Tekrar {
 
 	/** Oyunun tuşlarından önce: izlerken sayı tuşları ve tıklar kameranındır */
 	private static void basTik(Minecraft mc) {
-		if (Oynatici.aktif() == null || mc.player == null || mc.gui.screen() != null) return;
+		if (Oynatici.aktif() == null || mc.player == null || mc.gui.screen() != null || TekrarVideo.aktif()) return;
+		// Alt basılıyken fare serbest: üst çubuktan oynat / sar / hız (bırakınca kamera geri gelir)
+		if (TekrarSurum.alt() && !Oynatici.aktif().yukleniyor()) {
+			mc.gui.setScreen(new IzlemeEkrani());
+			return;
+		}
 		var o = mc.options;
 		for (int i = 0; i < o.keyHotbarSlots.length; i++) {
 			while (o.keyHotbarSlots[i].consumeClick()) {
@@ -155,8 +199,13 @@ public final class Tekrar {
 		if (o != null) {
 			Oynatici.tik(mc);
 			Kamera.tik(mc);
+			KameraYolu.tik(mc);
 			izleTuslari(mc);
 		} else {
+			while (YOL_NOKTA.consumeClick()) {
+			}
+			while (YOL_OYNAT.consumeClick()) {
+			}
 			while (DURAKLAT.consumeClick()) {
 			}
 			while (GERI.consumeClick()) {
@@ -170,20 +219,32 @@ public final class Tekrar {
 		}
 		while (KAYIT.consumeClick()) kayitTusu(mc);
 		if (o == null) {
-			if (halkaBekliyor && mc.player != null && mc.level != null && !(mc.gui.screen() instanceof LevelLoadingScreen)) {
+			boolean hazir = mc.player != null && mc.level != null && !(mc.gui.screen() instanceof LevelLoadingScreen);
+			if (halkaBekliyor && hazir) {
 				halkaBekliyor = false;
-				if (ayar().tekrarHalka && !Kaydedici.halkada()) {
+				if ("halka".equals(mod()) && !Kaydedici.halkada()) {
 					String h = Kaydedici.halkaBaslat(mc);
 					if (h != null) KczClient.LOG.warn("KCZ Tekrar: sürekli kayıt başlamadı: {}", h);
 				}
 			}
+			if (otoBekliyor && hazir) {
+				otoBekliyor = false;
+				if ("otomatik".equals(mod()) && !Kaydedici.kayitta()) {
+					String h = Kaydedici.elleBaslat(mc, true);
+					if (h != null) KczClient.LOG.warn("KCZ Tekrar: otomatik kayıt başlamadı: {}", h);
+				}
+			}
 			Kaydedici.tik(mc);
+			Kaydedici.kapakTik(mc);
 		}
 	}
 
 	private static void izleTuslari(Minecraft mc) {
 		Oynatici o = Oynatici.aktif();
+		if (o == null) return;
 		boolean serbest = mc.gui.screen() == null;
+		while (YOL_NOKTA.consumeClick()) if (serbest) KameraYolu.ekle(mc);
+		while (YOL_OYNAT.consumeClick()) if (serbest) KameraYolu.oynatDurdur(mc);
 		while (DURAKLAT.consumeClick()) if (serbest) o.durdurDevam();
 		while (GERI.consumeClick()) if (serbest) o.sar(-(ustKarakter(mc) ? 30_000 : 5_000));
 		while (ILERI.consumeClick()) if (serbest) o.sar(ustKarakter(mc) ? 30_000 : 5_000);
@@ -205,6 +266,11 @@ public final class Tekrar {
 	public static boolean menuAc() {
 		Minecraft mc = Minecraft.getInstance();
 		if (Oynatici.aktif() == null || mc.level == null) return false;
+		if (TekrarVideo.aktif()) {
+			// Video hazırlanırken Esc: durdur (şimdiye kadarki kısım kaydedilir)
+			TekrarVideo.iptal();
+			return true;
+		}
 		if (mc.gui.screen() == null) mc.gui.setScreen(new TekrarMenusu());
 		return true;
 	}
@@ -213,6 +279,13 @@ public final class Tekrar {
 	public static void kayitTusu(Minecraft mc) {
 		if (Oynatici.aktif() != null) {
 			bildir(t("İzlerken kayıt olmaz · videoya almak için F8"));
+			return;
+		}
+		if (Kaydedici.otomatikte()) {
+			// Otomatik kayıtta F7: zaman çizelgesine işaret (izlerken sarıyla görünür)
+			Kaydedici.olay("isaret");
+			bildir(t("★ İşaret kondu") + " · " + Izleyici.sureYazi(Kaydedici.elleSure()));
+			sesCal(mc, 1.8f);
 			return;
 		}
 		if (Kaydedici.kayitta()) {
@@ -243,18 +316,7 @@ public final class Tekrar {
 
 	/** Sürekli kaydı aç / kapat (ayardan) */
 	public static void halkaAyarla(boolean acik) {
-		Ayar a = ayar();
-		a.tekrarHalka = acik;
-		Ayar.kaydet();
-		Minecraft mc = Minecraft.getInstance();
-		if (acik) {
-			if (mc.player != null && Oynatici.aktif() == null && !Kaydedici.halkada()) {
-				String h = Kaydedici.halkaBaslat(mc);
-				if (h != null) bildir(t(h));
-			}
-		} else {
-			Kaydedici.halkaBitir();
-		}
+		modAyarla(acik ? "halka" : "elle");
 	}
 
 	static void sesCal(Minecraft mc, float perde) {
