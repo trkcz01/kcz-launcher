@@ -225,6 +225,8 @@
           <div class="dolap-sekmeler" role="tablist">
             <button class="aktif" data-dsekme="skin" role="tab">Skinler</button>
             <button data-dsekme="pelerin" role="tab">Pelerinler</button>
+            <button data-dsekme="kiyafet" role="tab">Kıyafet</button>
+            <button data-dsekme="pet" role="tab">Petler</button>
             <button data-dsekme="ekle" role="tab">Skin ekle</button>
             <span class="dolap-isaret" aria-hidden="true"></span>
           </div>
@@ -235,6 +237,17 @@
             <div class="dolap-bolum" data-dbolum="pelerin">
               <div class="pelerinler" id="pelerinler"></div>
               <small class="dolap-not">Minecraft hesabındaki resmi pelerinler. Taktığın pelerini herkes görür.</small>
+            </div>
+            <div class="dolap-bolum" data-dbolum="kiyafet">
+              <div class="koz-suzgec" id="kozTurler"></div>
+              <div class="koz-raf" id="kozRaf"></div>
+              <small class="dolap-not">Deneme sürümü: kıyafetler şimdilik sadece launcher'da görünür, oyunda görünmez.</small>
+            </div>
+            <div class="dolap-bolum" data-dbolum="pet">
+              <div class="koz-suzgec" id="petTurler"></div>
+              <div class="koz-raf" id="petRaf"></div>
+              <div class="koz-suzgec koz-yer" id="petYer"></div>
+              <small class="dolap-not">Deneme sürümü: petler şimdilik sadece launcher'da görünür, oyunda görünmez.</small>
             </div>
             <div class="dolap-bolum dolap-ekle" id="skinEkle" data-dbolum="ekle">
               <button class="dolap-secenek" id="skinYenileBtn">
@@ -1280,6 +1293,8 @@
 <script src="tema-sus.js"></script>
 <script src="oyna-efekt.js"></script>
 <script src="app.js"></script>
+<script src="kozmetik.js"></script>
+<script src="dolap-kozmetik.js"></script>
 <script src="ses.js"></script>
 </body>
 </html>

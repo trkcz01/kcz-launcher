@@ -2126,6 +2126,7 @@ function dolapSekme(ad) {
   }
   if (ad === 'ekle') setTimeout(() => $('skinIsim').focus(), 60);
   if (ad === 'skin') dolapSecimGuncelle();
+  if ((ad === 'kiyafet' || ad === 'pet') && window.dolapKozmetikAc) window.dolapKozmetikAc(ad);
 }
 function dolapCiz() {
   const raf = $('dolapRaf');

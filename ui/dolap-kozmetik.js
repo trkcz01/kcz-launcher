@@ -1,0 +1,170 @@
+/* =========================================================
+   Dolap: kıyafet (şapka, maske, zırh, sırt, pelerin) ve petler.
+   Modeller kozmetik.js'te (KCZ3D). Bir şey takılıysa ana ekrandaki karakter tuvalde, oyuncunun kendi
+   skiniyle çizilir; hiçbir şey takılı değilse eski karakter aynen kalır.
+   Seçim bu bilgisayarda saklanır (localStorage: kcz-kozmetik).
+   ========================================================= */
+(function () {
+  const ANAHTAR = 'kcz-kozmetik';
+  const TURLER = [['takim', 'Takımlar'], ['sapka', 'Şapka'], ['maske', 'Maske'], ['zirh', 'Zırh'], ['sirt', 'Sırt'], ['pelerin', 'Pelerin']];
+  const GRUPLAR = [['hayvan', 'Hayvanlar'], ['kahraman', 'Kahramanlar'], ['fantastik', 'Fantastik']];
+  const FANTASTIK = ['komur', 'boncuk', 'tik'];
+  const PARCALAR = ['sapka', 'maske', 'zirh', 'sirt', 'pelerin'];
+  const { PET, TAKI, TAKIM, Tuval, parcaCiz, sahneCiz, skinEkle } = window.KCZ3D;
+  const petGrubu = (id) => PET[id].grup || (FANTASTIK.includes(id) ? 'fantastik' : 'hayvan');
+
+  /* ---------- Seçim ---------- */
+  function oku() {
+    let v = {};
+    try { v = JSON.parse(localStorage.getItem(ANAHTAR) || '{}') || {}; } catch { /* bozuksa boş */ }
+    const s = { pet: PET[v.pet] ? v.pet : '', yer: v.yer === 'omuz' ? 'omuz' : 'yan' };
+    for (const p of PARCALAR) s[p] = TAKI[v[p]] && TAKI[v[p]].tur === p ? v[p] : '';
+    return s;
+  }
+  let secim = oku(), tur = 'takim', grup = 'hayvan';
+  const takili = () => !!secim.pet || PARCALAR.some((p) => secim[p]);
+  function degis(yeni) {
+    secim = { ...secim, ...yeni };
+    try { localStorage.setItem(ANAHTAR, JSON.stringify(secim)); } catch { /* yok */ }
+    ciz('kiyafet'); ciz('pet');
+  }
+
+  /* ---------- Kartlar ---------- */
+  function resim(model, w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'koz-resim';
+    const an = JSON.stringify(model) + (model.takim || /^mini:/.test(model.id) ? skinNo : ''), hazir = resimler.get(an);
+    if (hazir) { c.getContext('2d').putImageData(hazir, 0, 0); return c; }
+    // Kartlar sırayla çizilir: dolap açılırken ekran takılmasın
+    sira.push(() => { const T = Tuval(w, h); if (model.takim) sahneCiz(T, { ...model.takim, skin: skinKimligi() }, 1.2, -24); else parcaCiz(T, model.id, 1.2, -32); const r = new ImageData(T.px, w, h); resimler.set(an, r); c.getContext('2d').putImageData(r, 0, 0); });
+    if (sira.length === 1) requestAnimationFrame(siradaki);
+    return c;
+  }
+  const sira = [], resimler = new Map(); let skinNo = 0, skinSon = null; // çizilmiş kart resimleri; skin değişince numara artar
+
+  function siradaki() {
+    const bas = performance.now();
+    while (sira.length && performance.now() - bas < 8) { const is = sira[0]; try { is(); } catch (e) { console.error('kozmetik kartı', e); } sira.shift(); }
+    if (sira.length) requestAnimationFrame(siradaki);
+  }
+  function kart(ad, alt, secili, model, tikla) {
+    const b = el('button', 'koz' + (secili ? ' secili' : '') + (model && model.takim ? ' uzun' : ''));
+    b.type = 'button'; b.setAttribute('aria-pressed', secili ? 'true' : 'false');
+    b.append(model ? resim(model, model.takim ? 150 : 160, model.takim ? 190 : 160) : el('span', 'koz-yok', '∅'), el('b', '', ad));
+    if (alt) b.append(el('small', '', alt));
+    b.addEventListener('click', tikla);
+    return b;
+  }
+  function suzgec(kutu, liste, aktif, sec) {
+    kutu.textContent = '';
+    for (const [id, ad] of liste) { const b = el('button', id === aktif ? 'aktif' : '', ad); b.type = 'button'; b.addEventListener('click', () => sec(id)); kutu.append(b); }
+  }
+  function ciz(ad) {
+    const bolum = document.querySelector(`#dolap [data-dbolum="${ad}"]`);
+    if (!bolum || !bolum.classList.contains('aktif')) return;
+    sira.length = 0;
+    skinKimligi(); // skin değiştiyse kart resimleri yenilensin
+    if (ad === 'kiyafet') {
+      suzgec($('kozTurler'), TURLER, tur, (t) => { tur = t; ciz('kiyafet'); });
+      const raf = $('kozRaf'); raf.textContent = '';
+      if (tur === 'takim') {
+        const bos = Object.fromEntries(PARCALAR.map((p) => [p, '']));
+        raf.append(kart('Boş', '', !PARCALAR.some((p) => secim[p]), null, () => degis(bos)));
+        for (const id of Object.keys(TAKIM)) {
+          const { ad: isim, ...parca } = TAKIM[id], tam = { ...bos, ...parca }, secili = PARCALAR.every((p) => secim[p] === tam[p]);
+          raf.append(kart(isim, '', secili, { takim: tam }, () => degis(secili ? bos : tam)));
+        }
+      } else {
+        raf.append(kart('Boş', '', !secim[tur], null, () => degis({ [tur]: '' })));
+        for (const id of Object.keys(TAKI)) if (TAKI[id].tur === tur) raf.append(kart(TAKI[id].ad, '', secim[tur] === id, { id }, () => degis({ [tur]: secim[tur] === id ? '' : id })));
+      }
+    } else {
+      suzgec($('petTurler'), GRUPLAR, grup, (g) => { grup = g; ciz('pet'); });
+      const raf = $('petRaf'); raf.textContent = '';
+      raf.append(kart('Petsiz', '', !secim.pet, null, () => degis({ pet: '' })));
+      for (const id of Object.keys(PET)) if (petGrubu(id) === grup) raf.append(kart(PET[id].ad, PET[id].tur, secim.pet === id, { id: id === 'mini' ? 'mini:' + skinKimligi() : id }, () => degis({ pet: secim.pet === id ? '' : id })));
+      suzgec($('petYer'), [['yan', 'Yanında'], ['omuz', 'Omzunda']], secim.yer, (y) => degis({ yer: y }));
+    }
+  }
+  window.dolapKozmetikAc = ciz;
+
+  /* ---------- Oyuncunun skini: resimden piksele ---------- */
+  const pikseller = new Map(); // adres -> Uint8ClampedArray | 'bekliyor' | null (okunamadı)
+  function pikselAl(adres, w, h) {
+    const v = pikseller.get(adres);
+    if (v !== undefined) return v === 'bekliyor' ? undefined : v;
+    pikseller.set(adres, 'bekliyor');
+    const r = new Image();
+    if (!/^data:/.test(adres)) r.crossOrigin = 'anonymous';
+    r.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+        g.drawImage(r, 0, 0);
+        if (h === 64 && r.naturalHeight === 32) eskiSkin(g);
+        pikseller.set(adres, g.getImageData(0, 0, w, h).data); if (dolapAcik()) { ciz('kiyafet'); ciz('pet'); }
+      } catch { pikseller.set(adres, null); }
+    };
+    r.onerror = () => pikseller.set(adres, null);
+    r.src = adres;
+    return undefined;
+  }
+  // 64x32 eski skin: sol kol ve bacak sağdakinin aynası
+  function eskiSkin(g) {
+    const ayna = (sx, sy, w, h, dx, dy) => { const p = g.getImageData(sx, sy, w, h), y = g.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 4; k++) y.data[(j * w + i) * 4 + k] = p.data[(j * w + w - 1 - i) * 4 + k]; g.putImageData(y, dx, dy); };
+    for (const [u, hu, hv] of [[0, 16, 48], [40, 32, 48]]) {
+      ayna(u + 4, 16, 4, 4, hu + 4, hv); ayna(u + 8, 16, 4, 4, hu + 8, hv); // üst, alt
+      ayna(u + 8, 20, 4, 12, hu, hv + 4); ayna(u + 4, 20, 4, 12, hu + 4, hv + 4); ayna(u, 20, 4, 12, hu + 8, hv + 4); ayna(u + 12, 20, 4, 12, hu + 12, hv + 4);
+    }
+  }
+  function skinKimligi() {
+    const s = skinler[skinSecili];
+    if (!s || !s.doku) return 'kcz';
+    const p = pikselAl(s.doku, 64, 64);
+    if (!p) return 'kcz';
+    const kol = !!s.ince; if (!skinSon || skinSon.p !== p || skinSon.kol !== kol) { for (const k of [...resimler.keys()]) if (/"takim"|"mini:/.test(k)) resimler.delete(k); skinSon = { p, kol }; skinNo++; }
+    skinEkle('ben', p, s.ince); return 'ben';
+  }
+
+  /* ---------- Ana ekrandaki karakter ---------- */
+  const sn = Math.sin, PI = Math.PI;
+  const POZLAR = {
+    salla: (b, a, t) => { b.kolD.r = [0, 0, 150 + sn(t * 8) * 18]; b.bas.r = [0, 0, -6]; },
+    yuru: (b, a, t) => { const q = sn(t * 2 * PI / 0.9) * 34; b.kolS.r = [q, 0, -3]; b.kolD.r = [-q, 0, 3]; b.bacS.r = [-q, 0, 0]; b.bacD.r = [q, 0, 0]; a.p = [0, Math.abs(sn(t * 2 * PI / 0.9)) * 0.5, 0]; },
+    dans: (b, a, t) => { const q = sn(t * 2 * PI / 0.8); b.kolS.r = [-70 - q * 50, 0, -18]; b.kolD.r = [-70 + q * 50, 0, 18]; b.bacS.r = [q * 16, 0, 0]; b.bacD.r = [-q * 16, 0, 0]; b.bas.r = [0, 0, q * 9]; a.r = [0, q * 14, 0]; },
+    zipla: (b, a, t) => { const q = Math.abs(sn(t * PI)); a.p = [0, q * 6, 0]; b.kolS.r = [0, 0, -20 - q * 110]; b.kolD.r = [0, 0, 20 + q * 110]; },
+    egil: (b, a, t) => { const q = (1 - Math.cos(t * 2 * PI / 1.2)) / 2; b.bas.r = [q * 32, 0, 0]; b.kolS.r = [q * 22, 0, -4]; b.kolD.r = [q * 22, 0, 4]; },
+    don: (b, a, t) => { const q = Math.min(1, t / 1.6); a.r = [0, 360 * (q * q * (3 - 2 * q)), 0]; b.kolS.r = [0, 0, -100]; b.kolD.r = [0, 0, 100]; }
+  };
+  const tuval = document.createElement('canvas'); tuval.className = 'koz-karakter'; tuval.setAttribute('aria-hidden', 'true');
+  const EN = 520, BOY = 460; // css pikseli; karakter tam 320 (Skin3D ile aynı)
+  let T = null, g = null, aci = null, son = 0, emote = '', emoteBas = 0;
+  const azHareket = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  let durgunImza = '', sure = 8, kalite = 1; // sure: bir karenin ortalama çizim süresi (ms)
+  function kapat() { if (tuval.parentNode) { tuval.parentNode.classList.remove('kozmetikli'); tuval.remove(); } aci = null; }
+  function kare(ms) {
+    requestAnimationFrame(kare);
+    const hafif = hafifMi();
+    if (ms - son < Math.max(hafif ? 64 : 31, sure * 3)) return; // işlemcinin en çok üçte biri
+    if (document.hidden || (typeof oyunDurumu !== 'undefined' && oyunDurumu === 'acik')) return;
+    const s = skinler[skinSecili];
+    if (!takili() || !s || !s.el || !$('sayfa-ana').classList.contains('aktif')) { if (!takili() || !s || !s.el) kapat(); return; }
+    son = ms;
+    const anne = s.el.donus.parentNode;
+    if (tuval.parentNode !== anne) { kapat(); anne.append(tuval); anne.classList.add('kozmetikli'); durgunImza = ''; }
+    // Çözünürlük ekrandaki boya göre; yavaş bilgisayarda düşük
+    if (sure > 14 && kalite > 0.5) { kalite = Math.max(0.5, kalite * 0.85); sure = 10; }
+    const oran = kalite * Math.min(hafif ? 1 : 1.6, Math.max(0.8, vitrinOlcegi() * (window.devicePixelRatio || 1))), w = Math.round(EN * oran), h = Math.round(BOY * oran);
+    if (!T || T.w !== w || T.h !== h) { T = Tuval(w, h); tuval.width = w; tuval.height = h; g = tuval.getContext('2d'); durgunImza = ''; }
+    const hareketsiz = azHareket && azHareket.matches, t = hareketsiz ? 1.2 : ms / 1000;
+    const cevriliyor = s.el.yer.classList.contains('ceviriliyor');
+    aci = aci === null || cevriliyor || hareketsiz ? onAci : aci + (onAci - aci) * 0.25;
+    const e = s.el.model.dataset.emote || ''; if (e !== emote) { emote = e; emoteBas = ms; }
+    const sk = skinKimligi(), poz = !hareketsiz && POZLAR[e], resmi = !secim.pelerin && aktifPelerin ? pikselAl(aktifPelerin, 64, 32) : null;
+    if (hareketsiz) { const im = JSON.stringify([secim, sk, s.doku, s.ince, aci, !!resmi]); if (im === durgunImza) return; durgunImza = im; }
+    const bas = performance.now();
+    try { sahneCiz(T, { ...secim, skin: sk, resmi, poz: poz ? (b, a) => poz(b, a, (ms - emoteBas) / 1000) : null }, t, aci); } catch (x) { console.error('kozmetik', x); secim = { ...secim, pet: '', sapka: '', maske: '', zirh: '', sirt: '', pelerin: '' }; return; }
+    g.putImageData(new ImageData(T.px, w, h), 0, 0);
+    sure += (performance.now() - bas - sure) * 0.08;
+  }
+  requestAnimationFrame(kare);
+})();

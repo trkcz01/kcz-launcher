@@ -2617,3 +2617,23 @@ body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { anim
 .izin-kart { width: min(460px, 92vw); align-items: stretch; text-align: left; }
 .izin-baslik { font-size: 18px; }
 .izin-not { font-size: 12px; line-height: 1.4; color: var(--soluk); }
+
+/* ---------- Dolap: kıyafet ve petler ---------- */
+.dolap-sekmeler button { white-space: nowrap; padding: 0 4px; }
+.koz-suzgec { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 12px; }
+.koz-suzgec button { height: 28px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; background: rgba(255, 255, 255, .05); color: var(--soluk); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.koz-suzgec button:hover { color: var(--yazi); background: rgba(255, 255, 255, .1); }
+.koz-suzgec button.aktif { color: var(--yazi); border-color: color-mix(in srgb, var(--v) 70%, transparent); background: color-mix(in srgb, var(--v) 22%, transparent); }
+.koz-yer { margin: 12px 0 0; }
+.koz-raf { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.koz { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; background: rgba(255, 255, 255, .045); color: var(--yazi); font: inherit; text-align: center; cursor: pointer; transition: background .2s, border-color .2s; }
+.koz:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); }
+.koz:focus-visible, .koz-suzgec button:focus-visible { outline: 2px solid var(--v); outline-offset: 2px; }
+.koz.secili { border-color: var(--v); background: color-mix(in srgb, var(--v) 18%, transparent); }
+.koz b { font-size: 12px; font-weight: 650; line-height: 1.25; }
+.koz small { font-size: 11px; color: var(--soluk); }
+.koz-resim { width: 80px; height: 80px; }
+.koz.uzun .koz-resim { width: 75px; height: 95px; }
+.koz-yok { flex: 1; min-height: 80px; display: grid; place-items: center; font-size: 26px; color: var(--cok-soluk); }
+.koz-karakter { position: absolute; left: -180px; top: -85px; width: 520px; height: 460px; pointer-events: none; }
+.skin-suzul.kozmetikli .skin-donus { opacity: 0; }
