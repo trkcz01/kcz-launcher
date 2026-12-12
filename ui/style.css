@@ -2611,3 +2611,9 @@ body .sahne.dolap-acik :is(.sahne-bilgi, .dev-yazi, .emote-cubuk, .ust-duyuru, .
 body.hafif .dolap { backdrop-filter: none; background: rgb(var(--taban)); }
 body.hafif .dolap-kapi { display: none; }
 body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { animation: none; }
+
+/* Gizlilik izni penceresi */
+#izinPerde { z-index: 90; }
+.izin-kart { width: min(460px, 92vw); align-items: stretch; text-align: left; }
+.izin-baslik { font-size: 18px; }
+.izin-not { font-size: 12px; line-height: 1.4; color: var(--soluk); }

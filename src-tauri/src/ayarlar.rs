@@ -223,6 +223,8 @@ pub struct Ayarlar {
     pub launcher_uyusun: bool,
     /// İsimsiz kullanım sayımı (rastgele kurulum kimliği, sürüm, işletim sistemi)
     pub istatistik_gonder: bool,
+    /// Sayım ve durum paylaşımı kullanıcıya soruldu mu? Sorulana kadar ikisi de kapalı sayılır
+    pub izin_soruldu: bool,
     /// Arkadaşlar (Minecraft adları)
     pub arkadaslar: Vec<String>,
     /// Arkadaşlarım çevrimiçi olduğumu ve hangi sunucuda oynadığımı görebilsin
@@ -311,9 +313,10 @@ impl Default for Ayarlar {
             istemci: Istemci::default(),
             tepsiye_kucult: true,
             launcher_uyusun: false,
-            istatistik_gonder: true,
+            istatistik_gonder: false,
+            izin_soruldu: false,
             arkadaslar: vec![],
-            durum_paylas: true,
+            durum_paylas: false,
             discord_durum: true,
             dunya_yedek: true,
             // 0: ilk yüklemede duzelt() geçişi uygular ve 1 yapar (yeni kurulumda hiçbir şey değişmez)
@@ -387,6 +390,11 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
             t.oyun_acilinca_gizle = false;
         }
         t.launcher_gecis = 1;
+    }
+    // Eski sürümlerde ikisi de sormadan açıktı: kullanıcı seçene kadar kapalı
+    if !t.izin_soruldu {
+        t.istatistik_gonder = false;
+        t.durum_paylas = false;
     }
     t.mc_surum = t.mc_surum.trim().to_string();
     if t.mc_surum.is_empty() {

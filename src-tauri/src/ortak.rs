@@ -169,7 +169,7 @@ pub fn oyun_klasoru() -> PathBuf {
 /* ---------- İnternet ---------- */
 pub static ISTEMCI: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
-        .user_agent(concat!("KCZ-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("KCZ-Launcher/", env!("KCZ_SURUM")))
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(600))
         .build()

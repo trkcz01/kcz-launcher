@@ -306,9 +306,14 @@ fn ayarlar_getir() -> Value {
 
 #[tauri::command]
 fn ayarlar_kaydet(yeni: Value) -> Value {
+    let gizlilik = yeni.get("durumPaylas").is_some() || yeni.get("istatistikGonder").is_some();
     let a = serde_json::to_value(ayarlar::kaydet(&yeni)).unwrap_or(Value::Null);
     // Oyun açıkken klip kaydı açıldı/kapandı ya da süresi değişti
     klip::ayar_degisti();
+    // Gizlilik seçimi değişti: hemen uygulansın (5 dakikalık bildirimi beklemesin)
+    if gizlilik {
+        tauri::async_runtime::spawn(sunucu::kalp_atisi());
+    }
     a
 }
 

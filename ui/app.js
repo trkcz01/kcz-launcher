@@ -3627,9 +3627,9 @@ function oyunAyarlariniDoldur() {
   performansDoldur();
   istemciDoldur();
   $('tepsiSec').checked = !!ayarlar.tepsiyeKucult;
-  $('istatistikSec').checked = ayarlar.istatistikGonder !== false;
+  $('istatistikSec').checked = !!ayarlar.istatistikGonder;
   $('discordSec').checked = ayarlar.discordDurum !== false;
-  $('durumPaylasSec').checked = ayarlar.durumPaylas !== false;
+  $('durumPaylasSec').checked = !!ayarlar.durumPaylas;
   $('yedekSec').checked = !!ayarlar.dunyaYedek;
   klipAyarDoldur();
   sifreListesiCiz();
@@ -4379,6 +4379,20 @@ $('discordSec').addEventListener('change', async (e) => {
 });
 $('istatistikSec').addEventListener('change', async (e) => {
   ayarlar = await api.ayarlariKaydet({ istatistikGonder: e.target.checked });
+});
+/* Gizlilik izni: yeni ve eski kullanıcılara bir kez sorulur; cevaplanana kadar hiçbiri gönderilmez */
+function izinSor() {
+  if (ayarlar.izinSoruldu) return;
+  $('izinPerde').hidden = false;
+  $('izinTamam').focus();
+}
+$('izinTamam').addEventListener('click', async () => {
+  ayarlar = await api.ayarlariKaydet({
+    izinSoruldu: true, durumPaylas: $('izinDurum').checked, istatistikGonder: $('izinSayim').checked,
+  });
+  $('durumPaylasSec').checked = !!ayarlar.durumPaylas;
+  $('istatistikSec').checked = !!ayarlar.istatistikGonder;
+  $('izinPerde').hidden = true;
 });
 
 // Sunucu bağlı değilse öneri sayfası bunu söyler; kayıtlı yönetici oturumu varsa sekme açılır
@@ -5329,7 +5343,7 @@ function yaziAlaniMi(x) {
   return !!x && (x.tagName === 'INPUT' || x.tagName === 'TEXTAREA' || x.tagName === 'SELECT' || x.isContentEditable);
 }
 function acikPencereVar() {
-  return ['configPerde', 'skinEkle', 'sunucuForm', 'profilForm'].some((id) => $(id) && !$(id).hidden);
+  return ['izinPerde', 'configPerde', 'skinEkle', 'sunucuForm', 'profilForm'].some((id) => $(id) && !$(id).hidden);
 }
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); sayfaAc(SAYFA_SIRASI[Number(e.key) - 1]); return; }
@@ -5392,4 +5406,5 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
     perdeyiAc();
     if (d.hata) yaz('girisHata', d.hata);
   }
+  izinSor();
 })();

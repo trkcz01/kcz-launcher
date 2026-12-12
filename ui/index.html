@@ -733,7 +733,7 @@
             <h3 class="bolum-baslik">Gizlilik</h3>
             <div class="ayar-grup">
               <label class="ayar-kart">
-                <div class="ayar-yazi"><b>Arkadaşlarım durumumu görsün</b><small>Çevrimiçi olduğunu ve hangi sunucuda olduğunu görürler.</small></div>
+                <div class="ayar-yazi"><b>Arkadaşlarım durumumu görsün</b><small>Çevrimiçi olduğunu, hangi sunucuda olduğunu ve oynama süreni görürler.</small></div>
                 <input id="durumPaylasSec" type="checkbox" class="anahtar">
               </label>
               <label class="ayar-kart">
@@ -1246,6 +1246,24 @@
 <div class="kenar" data-kenar="e"></div><div class="kenar" data-kenar="w"></div>
 <div class="kenar" data-kenar="ne"></div><div class="kenar" data-kenar="nw"></div>
 <div class="kenar" data-kenar="se"></div><div class="kenar" data-kenar="sw"></div>
+
+<!-- Gizlilik izni: bir kez sorulur, ikisi de kapalı gelir -->
+<div class="perde" id="izinPerde" role="dialog" aria-modal="true" aria-labelledby="izinBaslik" hidden>
+  <div class="giris-kart izin-kart">
+    <b class="izin-baslik" id="izinBaslik">Neleri paylaşmak istersin?</b>
+    <small class="izin-not">İkisi de isteğe bağlı. Kapalı bıraksan da oyun aynı şekilde çalışır.</small>
+    <label class="ayar-kart">
+      <div class="ayar-yazi"><b>Arkadaşlarım durumumu görsün</b><small>Çevrimiçi olduğunu, hangi sunucuda olduğunu ve oynama süreni görürler.</small></div>
+      <input id="izinDurum" type="checkbox" class="anahtar">
+    </label>
+    <label class="ayar-kart">
+      <div class="ayar-yazi"><b>İsimsiz kullanım sayımı</b><small>Sadece rastgele bir kimlik, sürüm ve işletim sistemi gider; hesabın gitmez.</small></div>
+      <input id="izinSayim" type="checkbox" class="anahtar">
+    </label>
+    <button type="button" class="birincil genis-btn" id="izinTamam">Seçimimi kaydet</button>
+    <small class="izin-not">İstediğin zaman Ayarlar &gt; Gizlilik bölümünden değiştirebilirsin.</small>
+  </div>
+</div>
 
 <script src="dil-en.js"></script>
 <script src="dil-az.js"></script>

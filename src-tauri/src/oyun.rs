@@ -538,7 +538,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         }
     }
     jvm.push("-Dminecraft.launcher.brand=kcz-launcher".into());
-    jvm.push(format!("-Dminecraft.launcher.version={}", env!("CARGO_PKG_VERSION")));
+    jvm.push(format!("-Dminecraft.launcher.version={}", env!("KCZ_SURUM")));
     // KCZ Client: ikinci oyunda sesli sohbet ve ölçüm kapalı (ortak dosyalara iki oyun birden yazmasın)
     if a.ek {
         jvm.push("-Dkcz.ekOyun=true".into());
@@ -610,7 +610,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     });
     d.insert("natives_directory", natives.display().to_string());
     d.insert("launcher_name", "kcz-launcher".into());
-    d.insert("launcher_version", env!("CARGO_PKG_VERSION").into());
+    d.insert("launcher_version", env!("KCZ_SURUM").into());
     d.insert("classpath", sinif_yolu.join(yol_ayirici()));
     d.insert("classpath_separator", yol_ayirici().into());
     d.insert("library_directory", kutuphane_kok.display().to_string());

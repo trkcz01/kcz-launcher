@@ -33,7 +33,7 @@ pub fn kurulum_kimligi() -> String {
 }
 
 fn surum() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+    env!("KCZ_SURUM")
 }
 
 /* ---------- İstek ---------- */
@@ -129,14 +129,27 @@ pub fn oyun_durumu(acik: bool, sunucu: Option<String>) {
     }
 }
 
+/// Son bildirimde ad ve sunucu paylaşıldı mı (paylaşım kapatılınca bir kez "gizle" göndermek için)
+static PAYLASILDI: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub async fn kalp_atisi() {
+    use std::sync::atomic::Ordering::SeqCst;
     let a = crate::ayarlar::getir();
-    if !bagli() || (!a.istatistik_gonder && !a.durum_paylas) {
+    if !bagli() {
         return;
     }
     let (ad, uuid) = crate::hesap::mevcut().unwrap_or_default();
-    let oyun = OYUN.lock().unwrap().clone();
-    let paylas = a.durum_paylas && !ad.is_empty();
+    let paylas = a.durum_paylas && !ad.is_empty() && !uuid.is_empty();
+    let gizle = PAYLASILDI.swap(paylas, SeqCst) && !paylas;
+    if !a.istatistik_gonder && !paylas && !gizle {
+        return;
+    }
+    // Paylaşım kapalıyken hesap, oyun durumu ve sunucu hiç gönderilmez (sayım isimsizdir)
+    let (ad, uuid, oyun) = if paylas {
+        (ad, uuid, OYUN.lock().unwrap().clone())
+    } else {
+        Default::default()
+    };
     let yeni = rpc(
         "kalp_atisi2",
         json!({
@@ -147,6 +160,10 @@ pub async fn kalp_atisi() {
         None,
     )
     .await;
+    // "Gizle" ulaşmadıysa sonraki bildirimde tekrar denensin
+    if gizle && yeni.is_err() {
+        PAYLASILDI.store(true, SeqCst);
+    }
     // Sunucuda 3. güncelleme henüz yoksa eski haliyle say
     if yeni.is_err() && a.istatistik_gonder {
         let _ = rpc(
@@ -345,7 +362,7 @@ pub async fn profil_kaydet(hakkinda: String) -> Value {
 
 /// Oynama süresini sunucuya bildirir (profilde arkadaşlar görsün)
 pub async fn sure_gonder() -> Sonuc<()> {
-    if crate::hesap::mevcut().is_none() {
+    if !crate::ayarlar::getir().durum_paylas || crate::hesap::mevcut().is_none() {
         return Ok(());
     }
     let (u, s, _) = kimlik().await?;
