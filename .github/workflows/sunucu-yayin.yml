@@ -15,6 +15,11 @@ on:
         description: "Sürüm notları (her satır '- ...')"
         required: false
         default: ""
+      kanal:
+        description: "beta: sadece yöneticiler ve izinliler görür (sonra launcher'daki panelden herkese yayınlanır)"
+        type: choice
+        options: [beta, herkes]
+        default: beta
 
 permissions:
   contents: write
@@ -42,6 +47,11 @@ jobs:
           K=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if [ "$K" != "$V" ]; then echo "::error::Kaynaktaki sürüm ($K) istenenle ($V) aynı değil."; exit 1; fi
           if gh release view "v$V" >/dev/null 2>&1; then echo "::error::v$V zaten var."; exit 1; fi
+          # Aynı ya da eski numara yayınlanamaz (beta sürümler dahil en yenisinden büyük olmalı)
+          ENYENI=$(gh release list --limit 100 --json tagName -q '.[].tagName' | sed -n -E 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | sort -V | tail -1)
+          if [ -n "$ENYENI" ] && [ "$(printf '%s\n%s\n' "$ENYENI" "$V" | sort -V | tail -1)" != "$V" ]; then
+            echo "::error::$V, son sürümden ($ENYENI) eski."; exit 1
+          fi
           ls -la istemci-mod/cikti/
           [ "$(ls istemci-mod/cikti/kcz-client-*.jar | wc -l)" = "4" ] || { echo "::error::4 KCZ Client jar'ı yok."; exit 1; }
 
@@ -89,10 +99,12 @@ jobs:
             fi
           } > cikis/not.md
           cat cikis/not.md
-          gh release create "v$V" --target "$GITHUB_SHA" --title "KÇZ Launcher $V" --notes-file cikis/not.md \
+          if [ "$KANAL" = "herkes" ]; then TUR="--latest"; else TUR="--prerelease"; fi
+          gh release create "v$V" $TUR --target "$GITHUB_SHA" --title "KÇZ Launcher $V" --notes-file cikis/not.md \
             "cikis/$AD" cikis/latest.json
         env:
           NOTLAR: ${{ inputs.notlar }}
+          KANAL: ${{ inputs.kanal }}
 
       - name: Linux derlemesini başlat
         run: gh workflow run linux.yml --ref "${GITHUB_REF_NAME}" -f etiket="v$V"

@@ -1331,6 +1331,11 @@ body.oyun-acik .ust-duyuru { display: none; }
 .kayit-kart { width: min(820px, 92vw); height: min(560px, 82vh); align-items: stretch; text-align: left; }
 .kayit-ust { display: flex; align-items: center; justify-content: space-between; }
 .kayit-kart pre { flex: 1; overflow: auto; margin: 0; padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, .35); font-family: Consolas, monospace; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; user-select: text; }
+.yp-canli { display: flex; align-items: baseline; gap: 10px; }
+.yp-canli small { font-size: 12px; color: var(--soluk); }
+.yp-canli b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.yp-surum-not { margin: 0; max-height: 140px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; color: var(--soluk); white-space: pre-wrap; word-break: break-word; }
+#ypSurumYayinla.emin { background: var(--kirmizi); color: #1a0505; }
 .yp-duyuru p { margin: 0; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
 
 /* Yeni neler var */

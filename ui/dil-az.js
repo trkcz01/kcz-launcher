@@ -1,6 +1,21 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Sürüm yayınla": "Versiya yayımla",
+  "Şu an herkeste": "Hazırda hamıda",
+  "Yayınlanacak sürüm": "Yayımlanacaq versiya",
+  "Beta sürümü sadece yöneticiler ve aşağıda izin verdiklerin görür. Yayınlayınca herkese güncelleme gider, geri alınamaz.": "Beta versiyanı yalnız adminlər və aşağıda icazə verdiklərin görür. Yayımlayanda yeniləmə hamıya gedir, geri qaytarmaq olmur.",
+  "Herkese yayınla": "Hamıya yayımla",
+  "Betayı deneyebilenler": "Betanı sınaya bilənlər",
+  "Oyuncunun 6 haneli KCZ ID'sini yaz. Yöneticiler zaten görür, eklemene gerek yok.": "Oyunçunun 6 rəqəmli KCZ ID-sini yaz. Adminlər onsuz da görür, əlavə etməyə ehtiyac yoxdur.",
+  "İsim (isteğe bağlı)": "Ad (istəyə bağlı)",
+  "Yayınlanacak yeni sürüm yok.": "Yayımlanacaq yeni versiya yoxdur.",
+  "Bu sürümün dosyaları henüz tamam değil.": "Bu versiyanın faylları hələ tam deyil.",
+  "Linux dosyası henüz yok. Şimdi yayınlarsan Linux kullananlar bitene kadar güncelleyemez.": "Linux faylı hələ yoxdur. İndi yayımlasan, Linux istifadəçiləri hazır olana qədər yeniləyə bilməz.",
+  "Henüz kimseye izin vermedin.": "Hələ heç kimə icazə verməmisən.",
+  "Yayınlanıyor…": "Yayımlanır…",
+  "Oyuncunun 6 haneli ID'sini yaz.": "Oyunçunun 6 rəqəmli ID-sini yaz.",
+  "Beta sistemi sunucuda henüz kurulmadı.": "Beta sistemi serverdə hələ qurulmayıb.",
   "Oyunda /login ile ya da sunucunun giriş penceresine yazdığın şifre, sunucu kabul edince bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.": "Oyunda /login ilə və ya serverin giriş pəncərəsinə yazdığın şifrə server qəbul edəndə bu kompüterin şifrə anbarında saxlanılır; eyni serverə eyni adla girəndə avtomatik yazılır.",
   "Sessiz giriş": "Səssiz giriş",
   "Şifre kayıtlıysa sunucunun \"giriş yap\" mesajları ve penceresi görünmeden girilir.": "Şifrə yadda saxlanıbsa, serverin \"giriş et\" mesajları və pəncərəsi görünmədən daxil olursan.",
@@ -879,6 +894,12 @@
   "Pano şu an meşgul, tekrar dene.": "Pano hazırda məşğuldur, yenidən cəhd et."
  },
  "kalip": {
+  "Yeni beta sürümü var: {}. Sol üstteki Güncelle'ye bas.": "Yeni beta versiya var: {1}. Yuxarı soldakı Yenilə düyməsinə bas.",
+  "{} · şu an yayında": "{1} · hazırda yayımda",
+  "{} · eski": "{1} · köhnə",
+  "Evet, {} herkese gitsin": "Bəli, {1} hamıya getsin",
+  "{} herkese yayınlandı.": "{1} hamıya yayımlandı.",
+  "{} artık beta sürümleri alabilir.": "{1} artıq beta versiyaları ala bilər.",
   "{} açılıyor…": "{1} açılır…",
   "{} oyun açık · {}": "{1} oyun açıqdır · {2}",
   "{} ile bir oyun daha açıldı.": "{1} ilə daha bir oyun açıldı.",

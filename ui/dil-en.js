@@ -1,6 +1,21 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Sürüm yayınla": "Publish a version",
+  "Şu an herkeste": "Live for everyone",
+  "Yayınlanacak sürüm": "Version to publish",
+  "Beta sürümü sadece yöneticiler ve aşağıda izin verdiklerin görür. Yayınlayınca herkese güncelleme gider, geri alınamaz.": "Only admins and the people you allow below see a beta. Publishing sends the update to everyone and can't be undone.",
+  "Herkese yayınla": "Publish to everyone",
+  "Betayı deneyebilenler": "Beta testers",
+  "Oyuncunun 6 haneli KCZ ID'sini yaz. Yöneticiler zaten görür, eklemene gerek yok.": "Enter the player's 6-digit KCZ ID. Admins already see betas, no need to add them.",
+  "İsim (isteğe bağlı)": "Name (optional)",
+  "Yayınlanacak yeni sürüm yok.": "No new version to publish.",
+  "Bu sürümün dosyaları henüz tamam değil.": "This version's files aren't complete yet.",
+  "Linux dosyası henüz yok. Şimdi yayınlarsan Linux kullananlar bitene kadar güncelleyemez.": "There's no Linux file yet. If you publish now, Linux users can't update until it's ready.",
+  "Henüz kimseye izin vermedin.": "You haven't allowed anyone yet.",
+  "Yayınlanıyor…": "Publishing…",
+  "Oyuncunun 6 haneli ID'sini yaz.": "Enter the player's 6-digit ID.",
+  "Beta sistemi sunucuda henüz kurulmadı.": "The beta system isn't set up on the server yet.",
   "Oyunda /login ile ya da sunucunun giriş penceresine yazdığın şifre, sunucu kabul edince bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.": "The password you type with /login or in the server's login window is stored in this computer's password vault once the server accepts it; it's entered automatically when you join the same server with the same name.",
   "Sessiz giriş": "Silent login",
   "Şifre kayıtlıysa sunucunun \"giriş yap\" mesajları ve penceresi görünmeden girilir.": "If the password is saved, you log in without seeing the server's \"please log in\" messages and window.",
@@ -927,6 +942,12 @@
   "Pano şu an meşgul, tekrar dene.": "The clipboard is busy, try again."
  },
  "kalip": {
+  "Yeni beta sürümü var: {}. Sol üstteki Güncelle'ye bas.": "New beta available: {1}. Click Update in the top left.",
+  "{} · şu an yayında": "{1} · live now",
+  "{} · eski": "{1} · older",
+  "Evet, {} herkese gitsin": "Yes, send {1} to everyone",
+  "{} herkese yayınlandı.": "{1} is now live for everyone.",
+  "{} artık beta sürümleri alabilir.": "{1} can now get beta versions.",
   "{} açılıyor…": "Opening {1}…",
   "{} oyun açık · {}": "{1} games open · {2}",
   "{} ile bir oyun daha açıldı.": "Another game opened as {1}.",

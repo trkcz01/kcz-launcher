@@ -4028,7 +4028,7 @@ function guncellemeGoster(d) {
     bilinmiyor: 'Güncellemeler otomatik denetlenir.',
     bakiliyor: 'Yeni sürüm var mı diye bakılıyor…',
     yok: 'En son sürümü kullanıyorsun ✓',
-    var: `Yeni sürüm var: ${guncelleme.surum}. Sol üstteki Güncelle'ye bas.`,
+    var: guncelleme.beta ? `Yeni beta sürümü var: ${guncelleme.surum}. Sol üstteki Güncelle'ye bas.` : `Yeni sürüm var: ${guncelleme.surum}. Sol üstteki Güncelle'ye bas.`,
     iniyor: `Yeni sürüm iniyor… %${guncelleme.yuzde || 0}`,
     hazir: `${guncelleme.surum} indi. Sol üstteki "Kur"a bas, launcher yeniden açılır.`,
     hata: `Güncelleme denetlenemedi: ${guncelleme.hata || ''}`,
@@ -4039,7 +4039,7 @@ function guncellemeGoster(d) {
 api.guncellemeDinle((d) => {
   const once = guncelleme.tur;
   guncellemeGoster(d);
-  if (d.tur === 'var' && once !== 'var') bildirim(`Yeni sürüm var: ${d.surum}. Sol üstteki Güncelle'ye bas.`);
+  if (d.tur === 'var' && once !== 'var') bildirim(d.beta ? `Yeni beta sürümü var: ${d.surum}. Sol üstteki Güncelle'ye bas.` : `Yeni sürüm var: ${d.surum}. Sol üstteki Güncelle'ye bas.`);
   if (d.tur === 'hazir' && once !== 'hazir') bildirim(`${d.surum} indi. Sol üstteki "Kur"a bas, launcher yeniden açılır.`);
 });
 $('guncelleBtn').addEventListener('click', async () => {
@@ -4144,6 +4144,7 @@ async function panelYukle() {
   if (on.ok) { ypOneriler = Array.isArray(on.veri) ? on.veri : []; onerileriCiz(); }
   if (yon.ok) yoneticileriCiz(Array.isArray(yon.veri) ? yon.veri : []);
   panelDuyurulariYukle();
+  surumleriYukle();
   // Panel açıkken aktif sayısı 30 sn'de bir tazelenir; sayfadan çıkınca durur
   clearInterval(ypZamanlayici);
   ypZamanlayici = setInterval(async () => {
@@ -4269,6 +4270,103 @@ $('ypDavet').addEventListener('click', async () => {
   $('ypDavetEposta').value = '';
   bildirim(`${e} yöneticilere eklendi. Launcher'da Öneri sayfasındaki "Yönetici girişi"nden girebilir.`);
   const l = await api.yoneticiListesi(); if (l.ok) yoneticileriCiz(l.veri || []);
+});
+/* ---------- Sürüm yayınlama ve beta ---------- */
+let ypSurumler = [];
+let ypEminZaman = null;
+function surumKarsilastir(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+function yayinDugmesi() {
+  clearTimeout(ypEminZaman);
+  const b = $('ypSurumYayinla'), s = ypSurumler.find((x) => x.surum === $('ypSurumSec').value);
+  b.classList.remove('emin');
+  b.textContent = 'Herkese yayınla';
+  b.disabled = !s || !s.hazir;
+  $('ypSurumNot').hidden = !(s && s.notlar);
+  $('ypSurumNot').textContent = s ? s.notlar : '';
+  yaz('ypSurumDurum', !s ? 'Yayınlanacak yeni sürüm yok.'
+    : !s.hazir ? 'Bu sürümün dosyaları henüz tamam değil.'
+      : !s.linux ? 'Linux dosyası henüz yok. Şimdi yayınlarsan Linux kullananlar bitene kadar güncelleyemez.' : '');
+}
+function surumleriCiz(d) {
+  const canli = String(d.canli || '');
+  ypSurumler = [];
+  yaz('ypCanliSurum', canli || '–');
+  const sec = $('ypSurumSec'); sec.textContent = '';
+  let eski = 0;
+  (d.surumler || []).forEach((s) => {
+    const fark = surumKarsilastir(s.surum, canli);
+    // Yayındaki ve eski sürümler görünür ama seçilemez
+    if (fark < 0 && ++eski > 5) return;
+    const o = el('option', '', fark > 0 ? `${s.surum} · beta` : fark === 0 ? `${s.surum} · şu an yayında` : `${s.surum} · eski`);
+    o.value = s.surum;
+    o.disabled = fark <= 0;
+    if (fark > 0) ypSurumler.push(s);
+    sec.append(o);
+  });
+  sec.disabled = !ypSurumler.length;
+  sec.value = ypSurumler.length ? ypSurumler[0].surum : canli;
+  yayinDugmesi();
+}
+function betaKisileriCiz(liste) {
+  const k = $('ypBetaKisiler'); k.textContent = '';
+  if (!liste.length) { k.append(el('small', 'bos-yazi', 'Henüz kimseye izin vermedin.')); return; }
+  liste.forEach((x) => {
+    const s = el('div', 'yp-yonetici'), sol = el('div');
+    sol.append(el('div', '', x.isim ? `${x.isim} · ${x.kod}` : x.kod));
+    if (x.ekleyen) sol.append(el('small', '', `${x.ekleyen} ekledi`));
+    const b = el('button', 'bag', 'Kaldır');
+    b.addEventListener('click', async () => {
+      if (!b.classList.contains('emin')) { b.classList.add('emin'); b.textContent = 'Emin misin?'; return; }
+      b.disabled = true;
+      const r = await api.yoneticiBetaSil(x.kod);
+      if (!r.ok) { b.disabled = false; panelHata(r); return; }
+      betaKisileriCiz(r.veri.kisiler || []);
+    });
+    s.append(sol, b);
+    k.append(s);
+  });
+}
+async function surumleriYukle() {
+  const r = await api.yoneticiSurumler();
+  if (!r.ok) {
+    ypSurumler = [];
+    $('ypSurumSec').textContent = ''; $('ypSurumSec').disabled = true;
+    yayinDugmesi();
+    yaz('ypCanliSurum', '–');
+    yaz('ypSurumDurum', r.hata === 'OTURUM' ? 'Yönetici oturumu kapandı, tekrar giriş yap.' : r.hata);
+    return;
+  }
+  surumleriCiz(r.veri || {});
+  betaKisileriCiz((r.veri && r.veri.kisiler) || []);
+}
+$('ypSurumSec').addEventListener('change', yayinDugmesi);
+$('ypSurumYayinla').addEventListener('click', async () => {
+  const b = $('ypSurumYayinla'), surum = $('ypSurumSec').value;
+  if (!b.classList.contains('emin')) {
+    b.classList.add('emin'); b.textContent = `Evet, ${surum} herkese gitsin`;
+    ypEminZaman = setTimeout(yayinDugmesi, 6000);
+    return;
+  }
+  clearTimeout(ypEminZaman);
+  b.disabled = true; $('ypSurumSec').disabled = true; b.textContent = 'Yayınlanıyor…';
+  const r = await api.yoneticiSurumYayinla(surum);
+  if (r.ok) bildirim(`${surum} herkese yayınlandı.`); else panelHata(r);
+  surumleriYukle();
+});
+$('ypBetaEkle').addEventListener('click', async () => {
+  const kod = $('ypBetaKod').value.replace(/\D/g, '');
+  if (kod.length !== 6) { bildirim('Oyuncunun 6 haneli ID\'sini yaz.', true); return; }
+  $('ypBetaEkle').disabled = true;
+  const r = await api.yoneticiBetaEkle(kod, $('ypBetaIsim').value.trim());
+  $('ypBetaEkle').disabled = false;
+  if (!r.ok) { panelHata(r); return; }
+  $('ypBetaKod').value = ''; $('ypBetaIsim').value = '';
+  betaKisileriCiz(r.veri.kisiler || []);
+  bildirim(`${kod} artık beta sürümleri alabilir.`);
 });
 $('ypYenile').addEventListener('click', panelYukle);
 $('ypCikis').addEventListener('click', async () => { await api.yoneticiCikis(); yoneticiGoster(null); sayfaAc('bildir'); });

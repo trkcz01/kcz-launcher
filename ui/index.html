@@ -955,6 +955,21 @@
         <div class="yp-dagilim" id="ypDagilim"></div>
       </div>
       <div class="ayar-blok">
+        <h3>Sürüm yayınla</h3>
+        <div class="ayar-kart dikey">
+          <div class="yp-canli"><small>Şu an herkeste</small><b id="ypCanliSurum">–</b></div>
+          <div class="ayar-yazi"><b>Yayınlanacak sürüm</b><small>Beta sürümü sadece yöneticiler ve aşağıda izin verdiklerin görür. Yayınlayınca herkese güncelleme gider, geri alınamaz.</small></div>
+          <div class="satir"><select class="secim" id="ypSurumSec" aria-label="Yayınlanacak sürüm" disabled></select><span style="flex:1"></span><button class="birincil kucuk" id="ypSurumYayinla" disabled>Herkese yayınla</button></div>
+          <p class="yp-surum-not" id="ypSurumNot" hidden></p>
+          <small class="soluk" id="ypSurumDurum" role="status"></small>
+        </div>
+        <div class="ayar-kart dikey">
+          <div class="ayar-yazi"><b>Betayı deneyebilenler</b><small>Oyuncunun 6 haneli KCZ ID'sini yaz. Yöneticiler zaten görür, eklemene gerek yok.</small></div>
+          <div class="satir"><input id="ypBetaKod" maxlength="6" inputmode="numeric" placeholder="KCZ ID" aria-label="KCZ ID" spellcheck="false" autocomplete="off"><input id="ypBetaIsim" maxlength="40" placeholder="İsim (isteğe bağlı)" aria-label="İsim" spellcheck="false" autocomplete="off"><button class="birincil kucuk" id="ypBetaEkle">İzin ver</button></div>
+          <div class="yp-yoneticiler" id="ypBetaKisiler"></div>
+        </div>
+      </div>
+      <div class="ayar-blok">
         <h3>Öneriler ve hatalar</h3>
         <div class="filtreler" id="ypFiltre">
           <button class="filtre aktif" data-f="yeni">Yeni <span class="sayac" id="ypYeniSayi">0</span></button>

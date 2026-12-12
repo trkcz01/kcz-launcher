@@ -126,6 +126,10 @@
     yoneticiListesi: () => cagir('yonetici_listesi'),
     yoneticiDavet: (eposta) => cagir('yonetici_davet', { eposta: String(eposta || '') }),
     yoneticiKaldir: (eposta) => cagir('yonetici_kaldir', { eposta: String(eposta || '') }),
+    yoneticiSurumler: () => cagir('yonetici_surumler'),
+    yoneticiSurumYayinla: (surum) => cagir('yonetici_surum_yayinla', { surum: String(surum || '') }),
+    yoneticiBetaEkle: (kod, isim) => cagir('yonetici_beta_ekle', { kod: String(kod || ''), isim: String(isim || '') }),
+    yoneticiBetaSil: (kod) => cagir('yonetici_beta_sil', { kod: String(kod || '') }),
 
     modAra: (o) => cagir('mod_ara', { o: o || {} }),
     sunucuModSayilari: () => cagir('mod_sunucu_sayilari'),

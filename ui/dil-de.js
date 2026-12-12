@@ -1,6 +1,21 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Sürüm yayınla": "Version veröffentlichen",
+  "Şu an herkeste": "Aktuell für alle",
+  "Yayınlanacak sürüm": "Zu veröffentlichende Version",
+  "Beta sürümü sadece yöneticiler ve aşağıda izin verdiklerin görür. Yayınlayınca herkese güncelleme gider, geri alınamaz.": "Eine Beta sehen nur Admins und die unten freigegebenen Personen. Beim Veröffentlichen bekommen alle das Update; das lässt sich nicht rückgängig machen.",
+  "Herkese yayınla": "Für alle veröffentlichen",
+  "Betayı deneyebilenler": "Beta-Tester",
+  "Oyuncunun 6 haneli KCZ ID'sini yaz. Yöneticiler zaten görür, eklemene gerek yok.": "Gib die 6-stellige KCZ-ID des Spielers ein. Admins sehen Betas bereits.",
+  "İsim (isteğe bağlı)": "Name (optional)",
+  "Yayınlanacak yeni sürüm yok.": "Keine neue Version zum Veröffentlichen.",
+  "Bu sürümün dosyaları henüz tamam değil.": "Die Dateien dieser Version sind noch nicht vollständig.",
+  "Linux dosyası henüz yok. Şimdi yayınlarsan Linux kullananlar bitene kadar güncelleyemez.": "Die Linux-Datei fehlt noch. Wenn du jetzt veröffentlichst, können Linux-Nutzer erst später aktualisieren.",
+  "Henüz kimseye izin vermedin.": "Du hast noch niemanden freigegeben.",
+  "Yayınlanıyor…": "Wird veröffentlicht…",
+  "Oyuncunun 6 haneli ID'sini yaz.": "Gib die 6-stellige ID des Spielers ein.",
+  "Beta sistemi sunucuda henüz kurulmadı.": "Das Beta-System ist auf dem Server noch nicht eingerichtet.",
   "Oyunda /login ile ya da sunucunun giriş penceresine yazdığın şifre, sunucu kabul edince bu bilgisayarın şifre kasasında saklanır; aynı sunucuya aynı adla girince otomatik yazılır.": "Das Passwort, das du mit /login oder im Login-Fenster des Servers eingibst, wird im Passwortspeicher dieses Computers gespeichert, sobald der Server es akzeptiert; beim nächsten Beitritt mit demselben Namen wird es automatisch eingegeben.",
   "Sessiz giriş": "Stilles Einloggen",
   "Şifre kayıtlıysa sunucunun \"giriş yap\" mesajları ve penceresi görünmeden girilir.": "Ist das Passwort gespeichert, wirst du eingeloggt, ohne die \"Bitte einloggen\"-Nachrichten und das Fenster des Servers zu sehen.",
@@ -923,6 +938,12 @@
   "Pano şu an meşgul, tekrar dene.": "Die Zwischenablage ist belegt, versuch es erneut."
  },
  "kalip": {
+  "Yeni beta sürümü var: {}. Sol üstteki Güncelle'ye bas.": "Neue Beta verfügbar: {1}. Klicke oben links auf Aktualisieren.",
+  "{} · şu an yayında": "{1} · aktuell live",
+  "{} · eski": "{1} · älter",
+  "Evet, {} herkese gitsin": "Ja, {1} an alle senden",
+  "{} herkese yayınlandı.": "{1} ist jetzt für alle verfügbar.",
+  "{} artık beta sürümleri alabilir.": "{1} erhält jetzt Beta-Versionen.",
   "{} açılıyor…": "{1} wird geöffnet…",
   "{} oyun açık · {}": "{1} Spiele offen · {2}",
   "{} ile bir oyun daha açıldı.": "Ein weiteres Spiel als {1} geöffnet.",

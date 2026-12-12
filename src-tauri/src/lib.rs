@@ -502,6 +502,26 @@ async fn guncelleme_gerekirse(app: AppHandle, aralik: u64) {
     guncelleme_bak(app).await;
 }
 
+/// (güncelleme, beta mı). Beta izni olanda önce beta sürüme bakılır; yoksa ya da açılamazsa herkesin sürümü.
+async fn guncelleme_ara(app: &AppHandle) -> Result<Option<(tauri_plugin_updater::Update, bool)>, String> {
+    if let Some(s) = sunucu::beta_surumu().await {
+        let adres = format!("https://github.com/trkcz01/kcz-launcher/releases/download/v{s}/latest.json");
+        if let Ok(adres) = url::Url::parse(&adres) {
+            match app.updater_builder().endpoints(vec![adres]).and_then(|b| b.build()) {
+                Ok(u) => match u.check().await {
+                    Ok(Some(g)) => return Ok(Some((g, true))),
+                    Ok(None) => {}
+                    Err(e) => log(format!("Beta sürüm denetlenemedi: {e}")),
+                },
+                Err(e) => log(format!("Beta sürüm denetlenemedi: {e}")),
+            }
+        }
+    }
+    let u = app.updater().map_err(|e| e.to_string())?;
+    let g = u.check().await.map_err(|e| e.to_string())?;
+    Ok(g.map(|g| (g, false)))
+}
+
 async fn guncelleme_bak(app: AppHandle) {
     SON_DENETIM.store(simdi_sn(), std::sync::atomic::Ordering::SeqCst);
     if cfg!(debug_assertions) {
@@ -513,15 +533,11 @@ async fn guncelleme_bak(app: AppHandle) {
         return;
     }
     guncelleme_bildir(json!({ "tur": "bakiliyor" }));
-    let sonuc = match app.updater() {
-        Ok(u) => u.check().await.map_err(|e| e.to_string()),
-        Err(e) => Err(e.to_string()),
-    };
-    match sonuc {
-        Ok(Some(u)) => {
+    match guncelleme_ara(&app).await {
+        Ok(Some((u, beta))) => {
             let surum = u.version.clone();
             *BEKLEYEN_GUNCELLEME.lock().unwrap() = Some(u);
-            guncelleme_bildir(json!({ "tur": "var", "surum": surum }));
+            guncelleme_bildir(json!({ "tur": "var", "surum": surum, "beta": beta }));
         }
         Ok(None) => guncelleme_bildir(json!({ "tur": "yok" })),
         Err(e) => guncelleme_bildir(json!({ "tur": "hata", "hata": e })),
@@ -535,6 +551,7 @@ fn guncelleme_durum() -> Value {
 
 #[tauri::command]
 fn guncelleme_denetle(app: AppHandle) -> bool {
+    sunucu::beta_sifirla();
     tauri::async_runtime::spawn(guncelleme_bak(app));
     true
 }
@@ -1394,6 +1411,10 @@ pub fn run() {
             sunucu::yonetici_listesi,
             sunucu::yonetici_davet,
             sunucu::yonetici_kaldir,
+            sunucu::yonetici_surumler,
+            sunucu::yonetici_surum_yayinla,
+            sunucu::yonetici_beta_ekle,
+            sunucu::yonetici_beta_sil,
             guncelleme_indir,
             guncelleme_kur,
             mod_ara,

@@ -1448,6 +1448,109 @@ pub fn yonetici_cikis() -> bool {
     true
 }
 
+/* ---------- Beta ve sürüm yayınlama ----------
+"surum" işlevi (sunucu/surum/index.ts): beta sürümü sadece yöneticilere ve izin verilen KCZ ID'lere söyler;
+"Herkese yayınla" da oradan yapılır. GitHub anahtarı launcher'da değil, sadece sunucudadır. */
+async fn islev(govde: &Value, belirtec: Option<&str>) -> Sonuc<Value> {
+    if !bagli() {
+        return bagli_degil();
+    }
+    let mut istek = ISTEMCI.post(format!("{ADRES}/functions/v1/surum")).header("apikey", ANAHTAR);
+    if let Some(b) = belirtec {
+        istek = istek.bearer_auth(b);
+    }
+    let r = istek
+        .timeout(std::time::Duration::from_secs(30))
+        .json(govde)
+        .send()
+        .await
+        .map_err(|_| "Sunucuya bağlanılamadı.".to_string())?;
+    let kod = r.status().as_u16();
+    let v: Value = r.json().await.unwrap_or(Value::Null);
+    match kod {
+        200..=299 => Ok(v),
+        401 => Err("OTURUM".into()),
+        _ => {
+            let h = metin(&v, "hata");
+            Err(if !h.is_empty() {
+                h
+            } else if kod == 404 {
+                "Beta sistemi sunucuda henüz kurulmadı.".into()
+            } else {
+                format!("Sunucu hatası ({kod})")
+            })
+        }
+    }
+}
+
+async fn yonetici_islev(govde: Value) -> Sonuc<Value> {
+    let b = belirtec().await?;
+    match islev(&govde, Some(&b)).await {
+        Err(e) if e == "OTURUM" => {
+            *OTURUM.lock().unwrap() = None;
+            let b = belirtec().await?;
+            islev(&govde, Some(&b)).await
+        }
+        s => s,
+    }
+}
+
+/// Son beta sorusu: (hesap, izinli mi, zaman)
+static BETA: LazyLock<Mutex<(String, bool, i64)>> = LazyLock::new(|| Mutex::new((String::new(), false, 0)));
+
+/// Elle "Denetle": izin yeni verildiyse beklemeden sorulsun
+pub fn beta_sifirla() {
+    BETA.lock().unwrap().2 = 0;
+}
+
+/// Bu kullanıcıya açık beta sürümün numarası. İzni olmayanlar için sunucuya 6 saatte bir sorulur.
+/// Sorun çıkarsa None: normal güncelleme denetimi her zaman çalışır.
+pub async fn beta_surumu() -> Option<String> {
+    let hesap = crate::hesap::mevcut().map(|(_, u)| u).unwrap_or_default();
+    let simdi = chrono::Utc::now().timestamp();
+    {
+        let b = BETA.lock().unwrap();
+        if b.0 == hesap && !b.1 && simdi - b.2 < 6 * 3600 {
+            return None;
+        }
+    }
+    let belirtec = belirtec().await.ok();
+    let mut govde = json!({ "is": "bak" });
+    if let Some((ad, uuid)) = crate::hesap::mevcut() {
+        govde["ad"] = json!(ad);
+        govde["sir"] = json!(sir(&uuid));
+        govde["uuid"] = json!(uuid);
+    } else if belirtec.is_none() {
+        return None;
+    }
+    let v = islev(&govde, belirtec.as_deref()).await;
+    let izin = v.as_ref().is_ok_and(|v| v["izin"].as_bool() == Some(true));
+    *BETA.lock().unwrap() = (hesap, izin, simdi);
+    let s = v.ok()?["surum"].as_str()?.to_string();
+    // Adreste kullanılacak: sadece rakam ve nokta
+    (s.split('.').count() == 3 && s.split('.').all(|p| !p.is_empty() && p.bytes().all(|c| c.is_ascii_digit()))).then_some(s)
+}
+
+#[tauri::command]
+pub async fn yonetici_surumler() -> Value {
+    sonuc_json(yonetici_islev(json!({ "is": "durum" })).await)
+}
+
+#[tauri::command]
+pub async fn yonetici_surum_yayinla(surum: String) -> Value {
+    sonuc_json(yonetici_islev(json!({ "is": "yayinla", "surum": surum })).await)
+}
+
+#[tauri::command]
+pub async fn yonetici_beta_ekle(kod: String, isim: String) -> Value {
+    sonuc_json(yonetici_islev(json!({ "is": "kisi_ekle", "kod": kod, "isim": isim })).await)
+}
+
+#[tauri::command]
+pub async fn yonetici_beta_sil(kod: String) -> Value {
+    sonuc_json(yonetici_islev(json!({ "is": "kisi_sil", "kod": kod })).await)
+}
+
 /* ---------- Panel verileri ---------- */
 async fn indirme_sayisi() -> Option<u64> {
     let v = json_al("https://api.github.com/repos/trkcz01/kcz-launcher/releases?per_page=100").await.ok()?;
