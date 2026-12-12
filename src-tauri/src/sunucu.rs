@@ -4,8 +4,8 @@ use crate::ortak::*;
 use serde_json::{json, Value};
 use std::sync::{LazyLock, Mutex};
 
-const ADRES: &str = "https://rpvzvxqjsyfouskbjsgw.supabase.co";
-const ANAHTAR: &str = "sb_publishable_JakN2SJVWmkGM6VaHr-D5Q_d1lQYQLB";
+const ADRES: &str = "https://core.kcz.com.tr";
+const ANAHTAR: &str = "kcz-launcher";
 
 const KASA_SERVIS: &str = "KCZ Launcher";
 const KASA_HESAP: &str = "yonetici-oturumu";
@@ -150,12 +150,16 @@ pub async fn kalp_atisi() {
     } else {
         Default::default()
     };
+    // KCZ Core adı ve sunucuyu ancak hesabın gizli anahtarıyla kabul eder (başkasının adına bildirilemesin);
+    // anahtar sunucuya kimlik_al ile tanıtılır
+    let gizli = if paylas && kimlik().await.is_ok() { json!(sir(&uuid)) } else { Value::Null };
     let yeni = rpc(
         "kalp_atisi2",
         json!({
             "p_id": kurulum_kimligi(), "p_surum": surum(), "p_os": os_adi(),
             "p_mc_uuid": if uuid.is_empty() { Value::Null } else { json!(uuid) },
-            "p_mc_ad": ad, "p_oyunda": oyun.is_some(), "p_sunucu": oyun.unwrap_or_default(), "p_paylas": paylas
+            "p_mc_ad": ad, "p_oyunda": oyun.is_some(), "p_sunucu": oyun.unwrap_or_default(), "p_paylas": paylas,
+            "p_sir": gizli
         }),
         None,
     )

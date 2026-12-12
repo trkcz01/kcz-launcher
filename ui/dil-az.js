@@ -1,6 +1,10 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "KCZ Core sunucusundan aldığın 8 haneli giriş kodunu yaz. Kod 10 dakika geçerli.": "KCZ Core serverindən aldığın 8 rəqəmli giriş kodunu yaz. Kod 10 dəqiqə etibarlıdır.",
+  "E-posta adresin": "E-poçt ünvanın",
+  "Devam": "Davam et",
+  "Giriş kodu": "Giriş kodu",
   "Kıyafet": "Geyim",
   "Petler": "Petlər",
   "Takımlar": "Dəstlər",

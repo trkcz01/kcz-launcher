@@ -4094,11 +4094,9 @@ function ygAdim(n) { $('ygAdim1').hidden = n !== 1; $('ygAdim2').hidden = n !== 
 $('ygKodIste').addEventListener('click', async () => {
   const e = $('ygEposta').value.trim();
   if (!e.includes('@')) { yaz('ygDurum', 'E-posta adresini yaz.'); return; }
-  $('ygKodIste').disabled = true; yaz('ygDurum', 'Kod gönderiliyor…');
-  const r = await api.yoneticiKodIste(e);
-  $('ygKodIste').disabled = false;
-  if (!r.ok) { yaz('ygDurum', r.hata); return; }
-  yaz('ygDurum', `${e} adresine giriş linki gönderildi. Maili bu bilgisayarda aç ve linke tıkla; launcher girişi kendisi alır. Gelmediyse spam klasörüne bak.`);
+  // KCZ Core mail göndermez: tek kullanımlık kod sunucudan alınır (araclar/giris-kodu.js)
+  ygAdim(2);
+  yaz('ygDurum', 'KCZ Core sunucusundan aldığın 8 haneli giriş kodunu yaz. Kod 10 dakika geçerli.');
 });
 api.yoneticiGirisDinle((r) => {
   if (!r.ok) { yaz('ygDurum', r.hata); bildirim(r.hata, true); return; }
