@@ -16,6 +16,8 @@
   "Yayınlanıyor…": "Publishing…",
   "Oyuncunun 6 haneli ID'sini yaz.": "Enter the player's 6-digit ID.",
   "Beta sistemi sunucuda henüz kurulmadı.": "The beta system isn't set up on the server yet.",
+  "Modrinth'ten kurulur (yapan: CaffeineMC), FPS'i artırır. Video Ayarları ekranı aynı kalır. Fabric ve Quilt'te çalışır; görüntüde sorun olursa kapat.": "Installed from Modrinth (made by CaffeineMC), boosts FPS. The Video Settings screen stays the same. Works on Fabric and Quilt; turn it off if you see graphics problems.",
+  "Sodium hazırlanıyor…": "Preparing Sodium…",
   "Çevrimiçi olduğunu, hangi sunucuda olduğunu ve oynama süreni görürler.": "They can see when you're online, which server you're on and your play time.",
   "Neleri paylaşmak istersin?": "What would you like to share?",
   "İkisi de isteğe bağlı. Kapalı bıraksan da oyun aynı şekilde çalışır.": "Both are optional. The game works the same if you leave them off.",

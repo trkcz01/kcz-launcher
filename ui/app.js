@@ -3774,7 +3774,7 @@ function dilEsitle() {
 }
 
 const PERFORMANS_ANAHTARLARI = [
-  ['hafifSec', 'hafifMod'], ['ekranKartiSec', 'ekranKarti'], ['javaSec', 'javaAyar'],
+  ['hafifSec', 'hafifMod'], ['sodiumSec', 'sodium'], ['ekranKartiSec', 'ekranKarti'], ['javaSec', 'javaAyar'],
   ['oncelikSec', 'oncelik'], ['gucSec', 'gucPlani'],
   ['gucluCekirdekSec', 'gucluCekirdek'], ['javaYeniSec', 'javaYeni'], ['dosyaIsitSec', 'dosyaIsit'], ['performansOzetiSec', 'performansOzeti'],
   ['otomatikAyarSec', 'otomatikAyar'],

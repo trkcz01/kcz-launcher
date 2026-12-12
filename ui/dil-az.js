@@ -16,6 +16,8 @@
   "Yayınlanıyor…": "Yayımlanır…",
   "Oyuncunun 6 haneli ID'sini yaz.": "Oyunçunun 6 rəqəmli ID-sini yaz.",
   "Beta sistemi sunucuda henüz kurulmadı.": "Beta sistemi serverdə hələ qurulmayıb.",
+  "Modrinth'ten kurulur (yapan: CaffeineMC), FPS'i artırır. Video Ayarları ekranı aynı kalır. Fabric ve Quilt'te çalışır; görüntüde sorun olursa kapat.": "Modrinth-dən qurulur (müəllif: CaffeineMC), FPS-i artırır. Video Ayarları ekranı eyni qalır. Fabric və Quilt-də işləyir; görüntüdə problem olsa, söndür.",
+  "Sodium hazırlanıyor…": "Sodium hazırlanır…",
   "Çevrimiçi olduğunu, hangi sunucuda olduğunu ve oynama süreni görürler.": "Onlayn olduğunu, hansı serverdə olduğunu və oyun vaxtını görürlər.",
   "Neleri paylaşmak istersin?": "Nələri paylaşmaq istəyirsən?",
   "İkisi de isteğe bağlı. Kapalı bıraksan da oyun aynı şekilde çalışır.": "Hər ikisi istəyə bağlıdır. Bağlı qalsa da, oyun eyni şəkildə işləyir.",

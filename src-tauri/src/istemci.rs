@@ -344,7 +344,7 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
     }
 
     // Shader: Iris (ve zorunlu istediği Sodium) arka planda kurulur. Sadece shader açıkken ve bir paket
-    // seçiliyken yüklenir; kapalıyken oyun Iris/Sodium olmadan açılır.
+    // seçiliyken yüklenir; kapalıyken Iris yoktur, Sodium ise ayrı ayarıyla (aşağıda) yüklenir.
     IRIS_OTURUMU.store(false, std::sync::atomic::Ordering::Relaxed);
     if let Some(paket) = secili_shader(i) {
         // Iris'in Quilt sürümü yok; Quilt Fabric modlarını çalıştırdığı için Fabric sürümü kurulur
@@ -362,6 +362,10 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
         } else {
             log(format!("Iris {mc} ({tur}) için bulunamadı: oyun shader'sız açılıyor."));
         }
+    }
+    // Sodium: shader açıkken Iris'in istediği Sodium zaten geldi (en yenisi Iris ile uyumsuz olabilir)
+    if a.sodium && mod_yukleyici_fabric(tur) && !IRIS_OTURUMU.load(std::sync::atomic::Ordering::Relaxed) {
+        k.push(performans::sodium_hazirla(mc, tur, false).await);
     }
     // Uzak görüş (Bobby): düşük sistemde yüklenmez
     if i.uzak_gorus && !i.dusuk_sistem {

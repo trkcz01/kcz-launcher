@@ -208,6 +208,8 @@ pub struct Ayarlar {
     pub sol_sekme: String,
     // Performans
     pub hafif_mod: bool,
+    /// Sodium (Fabric/Quilt): görüntü motorunu hızlandırır, Video Ayarları ekranı oyununki kalır
+    pub sodium: bool,
     pub ekran_karti: bool,
     pub guc_plani: bool,
     pub java_ayar: bool,
@@ -304,6 +306,7 @@ impl Default for Ayarlar {
             aktif_secim: "sunucu".into(),
             sol_sekme: "sunucu".into(),
             hafif_mod: true,
+            sodium: true,
             ekran_karti: true,
             guc_plani: false,
             java_ayar: true,

@@ -415,6 +415,7 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
     let n = if a.ek { 0 } else { modlar::esitle(etkin, &id, a.mod_sunucusu.as_deref(), kullanici_modlari, &ek_klasorler) };
     if n > 0 {
         log(format!("{n} mod etkin."));
+        performans::sodium_ekrani(&oyun_dizini);
     }
     kr.adim("Modları yerleştirme");
     ilerleme(&id, 100, if a.modsuz { "Modsuz başlatılıyor…" } else { "Oyun başlatılıyor…" });

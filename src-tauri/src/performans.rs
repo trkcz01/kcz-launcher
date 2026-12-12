@@ -359,6 +359,9 @@ pub async fn sistem_tara() -> Value {
 Hazır ayarlar (options.txt)
 ========================================================= */
 /// (anahtar, değer, yoksa eklensin mi)
+/// 26.x'te graphicsMode yok; yerine ayrı seçenekler var: cutoutLeaves (saydam yaprak), weatherRadius (3-10),
+/// textureFiltering (0 kapalı, 1 RGSS, 2 anizotropik), improvedTransparency. Eski sürümlerin options.txt'sinde
+/// bu satırlar olmadığı için onlara eklenmez.
 fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
     match seviye {
         // Zayıf bilgisayarlar: görüş 8 kalır, FPS'i yiyen her şey kısılır
@@ -367,6 +370,10 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("simulationDistance", "5", false),
             ("graphicsMode", "0", false),
             ("fancyGraphics", "false", false),
+            ("cutoutLeaves", "false", false),
+            ("weatherRadius", "5", false),
+            ("textureFiltering", "0", false),
+            ("improvedTransparency", "false", false),
             ("renderClouds", "false", false),
             ("ao", "false", true),
             ("particles", "2", true),
@@ -383,6 +390,10 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("simulationDistance", "5", false),
             ("graphicsMode", "0", false),
             ("fancyGraphics", "false", false),
+            ("cutoutLeaves", "false", false),
+            ("weatherRadius", "5", false),
+            ("textureFiltering", "0", false),
+            ("improvedTransparency", "false", false),
             ("renderClouds", "false", false),
             ("particles", "2", true),
             ("mipmapLevels", "2", true),
@@ -396,6 +407,10 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("simulationDistance", "8", false),
             ("graphicsMode", "1", false),
             ("fancyGraphics", "true", false),
+            ("cutoutLeaves", "true", false),
+            ("weatherRadius", "10", false),
+            ("textureFiltering", "1", false),
+            ("improvedTransparency", "false", false),
             ("renderClouds", "fast", false),
             ("particles", "1", true),
             ("mipmapLevels", "4", true),
@@ -409,6 +424,10 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("simulationDistance", "12", false),
             ("graphicsMode", "1", false),
             ("fancyGraphics", "true", false),
+            ("cutoutLeaves", "true", false),
+            ("weatherRadius", "10", false),
+            ("textureFiltering", "1", false),
+            ("improvedTransparency", "false", false),
             ("renderClouds", "true", false),
             ("particles", "0", true),
             ("mipmapLevels", "4", true),
@@ -529,7 +548,7 @@ const PERFORMANS_ANAHTARI: &str = "kcz-performans";
 
 /// Her satır bir grup: ilk kurulabilen kullanılır (aynı işi yapan modlar birlikte kurulmasın)
 fn mod_gruplari(yukleyici: &str) -> Vec<Vec<&'static str>> {
-    // Sodium/Embeddium bilerek yok: görüntü motorunu değiştirmeyen, görünmez optimizasyonlar.
+    // Sodium burada yok: kendi ayarı ve klasörü var (sodium_hazirla). Burası görünmez, küçük optimizasyonlar.
     // Arka planda FPS düşürme KCZ Client'ın kendi özelliği (Dynamic FPS yerine).
     match yukleyici {
         "fabric" | "quilt" => vec![
@@ -539,6 +558,7 @@ fn mod_gruplari(yukleyici: &str) -> Vec<Vec<&'static str>> {
             vec!["moreculling"],
             vec!["immediatelyfast"],
             vec!["modernfix"],
+            vec!["badoptimizations"],
         ],
         "forge" => vec![
             vec!["canary"],
@@ -668,10 +688,82 @@ pub async fn modlari_hazirla(mc: &str, yukleyici: &str, sessiz: bool) -> PathBuf
     .await
 }
 
+/* ---------- Sodium ---------- */
+/// Sodium kendi klasöründe durur ve "eklenti" sayılır: More Culling gibi bir optimizasyonla çakışırsa o çıkar,
+/// Sodium kalır. Shader açıkken çağrılmaz (Iris kendi uyumlu Sodium'unu getirir).
+pub async fn sodium_hazirla(mc: &str, yukleyici: &str, sessiz: bool) -> PathBuf {
+    klasor_hazirla(
+        "kcz-eklenti-sodium",
+        vec![vec!["sodium"]],
+        mc,
+        yukleyici,
+        if sessiz { None } else { Some("Sodium hazırlanıyor…") },
+    )
+    .await
+}
+
+/// Sodium'un Video Ayarları ekranını değiştiren parçası (config/sodium-mixins.properties)
+const SODIUM_EKRAN: &str = "mixin.features.gui.hooks.settings";
+
+/// Dosyanın yeni hali; değişmesi gerekmiyorsa None. Diğer satırlara dokunulmaz.
+fn sodium_ayari(eski: &str, gizle: bool) -> Option<String> {
+    let bizim = |l: &str| l.split('=').next().map(str::trim) == Some(SODIUM_EKRAN);
+    let mut satirlar: Vec<String> = eski.lines().filter(|l| !bizim(l)).map(String::from).collect();
+    if gizle {
+        satirlar.push(format!("{SODIUM_EKRAN}=false"));
+    }
+    let yeni = if satirlar.is_empty() { String::new() } else { satirlar.join("\n") + "\n" };
+    (yeni != eski.replace("\r\n", "\n")).then_some(yeni)
+}
+
+/// Oyun açılmadan önce: Sodium'u launcher koyduysa Video Ayarları Minecraft'ın kendi ekranı kalsın.
+/// Sodium'u oyuncu kendisi kurduysa onun ekranı açılır (bizim satır kaldırılır).
+pub fn sodium_ekrani(oyun_dizini: &Path) {
+    let liste = modlar::SON_ESITLEME.lock().unwrap().clone();
+    let Some((_, _, tur)) = liste.iter().find(|(ad, yol, _)| {
+        ad.to_lowercase().contains("sodium") && crate::uyum::oku(yol).is_some_and(|b| b.id == "sodium")
+    }) else {
+        return;
+    };
+    let gizle = *tur != crate::uyum::Kaynak::Kullanici;
+    let yol = oyun_dizini.join("config").join("sodium-mixins.properties");
+    let eski = std::fs::read_to_string(&yol).unwrap_or_default();
+    if let Some(yeni) = sodium_ayari(&eski, gizle) {
+        if let Some(k) = yol.parent() {
+            let _ = std::fs::create_dir_all(k);
+        }
+        if std::fs::write(&yol, yeni).is_err() {
+            log("Sodium ekran ayarı yazılamadı.");
+        }
+    }
+}
+
+#[cfg(test)]
+mod testler {
+    use super::*;
+
+    #[test]
+    fn sodium_ekrani_gizlenir_ve_geri_gelir() {
+        let gizli = sodium_ayari("# not\nmixin.baska=false\n", true).unwrap();
+        assert_eq!(gizli, "# not\nmixin.baska=false\nmixin.features.gui.hooks.settings=false\n");
+        assert_eq!(sodium_ayari(&gizli, true), None);
+        assert_eq!(sodium_ayari(&gizli, false).unwrap(), "# not\nmixin.baska=false\n");
+        assert_eq!(sodium_ayari("", false), None);
+    }
+
+    #[test]
+    fn g1_istemci_ayarlari() {
+        let l = java_bayraklari(25, 4, false);
+        assert!(l.contains(&"-XX:MaxGCPauseMillis=50".to_string()));
+        assert!(l.contains(&"-XX:G1HeapRegionSize=32M".to_string()));
+        assert!(java_bayraklari(25, 3, false).contains(&"-XX:G1HeapRegionSize=16M".to_string()));
+    }
+}
+
 /// Launcher açılınca: seçili sürüm için optimizasyonu arka planda önceden indir
 pub async fn onceden_hazirla() {
     let a = ayarlar::getir();
-    if !a.hafif_mod {
+    if !a.hafif_mod && !a.sodium {
         return;
     }
     let y = if a.yukleyici == "vanilla" {
@@ -682,7 +774,12 @@ pub async fn onceden_hazirla() {
     if !["fabric", "quilt", "forge", "neoforge"].contains(&y.as_str()) {
         return;
     }
-    modlari_hazirla(&a.mc_surum, &y, true).await;
+    if a.sodium && matches!(y.as_str(), "fabric" | "quilt") {
+        sodium_hazirla(&a.mc_surum, &y, true).await;
+    }
+    if a.hafif_mod {
+        modlari_hazirla(&a.mc_surum, &y, true).await;
+    }
 }
 
 /* =========================================================
@@ -705,24 +802,19 @@ pub fn java_bayraklari(java: u64, ram: u32, yeni: bool) -> Vec<String> {
         l.push("-XX:+PerfDisableSharedMem".into());
         return l;
     }
+    // Mojang'ın istemci için verdiği G1 ayarları (26.x sürüm bilgisindeki "default-user-jvm"). Eskiden sunucular
+    // için yazılmış ayarlar (200 ms duraklama hedefi, %30-40 genç bölge) vardı: oyunda uzun takılma yapabiliyor.
+    // 4 GB'tan az bellekte 32 MB'lık bölge az sayıda kalır, 16 MB kullanılır.
+    let bolge = if ram >= 4 { "-XX:G1HeapRegionSize=32M" } else { "-XX:G1HeapRegionSize=16M" };
     [
-        "-XX:+UseG1GC",
-        "-XX:+ParallelRefProcEnabled",
-        "-XX:MaxGCPauseMillis=200",
         "-XX:+UnlockExperimentalVMOptions",
-        "-XX:+DisableExplicitGC",
-        "-XX:G1NewSizePercent=30",
-        "-XX:G1MaxNewSizePercent=40",
-        "-XX:G1HeapRegionSize=8M",
+        "-XX:+UseG1GC",
+        "-XX:G1NewSizePercent=20",
         "-XX:G1ReservePercent=20",
-        "-XX:G1HeapWastePercent=5",
-        "-XX:G1MixedGCCountTarget=4",
-        "-XX:InitiatingHeapOccupancyPercent=15",
-        "-XX:G1MixedGCLiveThresholdPercent=90",
-        "-XX:G1RSetUpdatingPauseTimePercent=5",
-        "-XX:SurvivorRatio=32",
+        "-XX:MaxGCPauseMillis=50",
+        bolge,
+        "-XX:+DisableExplicitGC",
         "-XX:+PerfDisableSharedMem",
-        "-XX:MaxTenuringThreshold=1",
     ]
     .iter()
     .map(|s| s.to_string())
