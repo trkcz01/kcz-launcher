@@ -7,6 +7,9 @@ let ayarlar = {};
 let girisli = false;
 let hesapAdi = '';
 let hesapUuid = '';
+let benimKisi = ''; // sunucudaki kişi anahtarım (ID'nin sahibi); hesap değişse de aynı kalır
+const oyunUuid = new Map(); // kişi anahtarı -> şu an kullandığı Minecraft hesabı (kafası ve skini için)
+const oyunHesabi = (u) => oyunUuid.get(String(u || '').replace(/-/g, '').toLowerCase()) || u;
 let oyunDurumu = 'bosta';   // bosta | acik
 // "+ Bir oyun daha aç": kaç oyun açık, hangi hesaplarla; şu an açılmakta olan ikinci oyunun hesabı
 let acikOyunSayisi = 0, acikHesaplar = [], ekOyunAciliyor = '', ekOyunZaman = 0;
@@ -620,7 +623,17 @@ async function hesapMenusuCiz() {
     });
     k.append(s);
   });
+  $('idBirlestir').hidden = !girisli || !(d.liste || []).some((h) => h.ayriId);
+  $('idBirlestir').classList.remove('emin'); yaz('idBirlestirNot', 'Hepsi aynı ID\'yi kullansın');
 }
+$('idBirlestir').addEventListener('click', async () => {
+  const b = $('idBirlestir');
+  if (!b.classList.contains('emin')) { b.classList.add('emin'); yaz('idBirlestirNot', 'Geri alınamaz. Onaylamak için tekrar bas'); return; }
+  b.disabled = true;
+  const r = await api.kimlikBirlestir(); b.disabled = false;
+  bildirim(r.ok ? `Bütün hesapların artık tek ID'de: ${r.veri}` : r.hata, !r.ok);
+  hesapMenusuCiz(); arkadaslariYukle();
+});
 $('hesapBtn').addEventListener('click', async (e) => {
   e.stopPropagation();
   const liste = await api.hesapListesi();
@@ -873,7 +886,7 @@ function arkSatir(a, sinif, durum, sag) {
   const kap = el('span', 'ark-ikon-kap');
   const img = el('img', 'ark-ikon');
   img.alt = '';
-  kafaKoy(img, a.mc_uuid || a.uuid || a.ad);
+  kafaKoy(img, oyunHesabi(a.mc_uuid) || a.uuid || a.ad);
   kap.append(img, el('i', 'ark-nokta'));
   const bilgi = el('span', 'ark-bilgi');
   bilgi.append(el('b', '', a.ad || 'Oyuncu'), el('small', '', durum));
@@ -944,8 +957,9 @@ async function arkadaslariYukle() {
       girisli ? api.arkadasListesi().catch(() => null) : Promise.resolve(null),
       (ayarlar.arkadaslar || []).length ? api.arkadasDurumlari().catch(() => null) : Promise.resolve(null),
     ]);
-    if (yeni && yeni.ok) kimlikGoster(yeni.veri.kod);
+    if (yeni && yeni.ok) { kimlikGoster(yeni.veri.kod); benimKisi = yeni.veri.kisi || hesapUuid; }
     const liste = yeni && yeni.ok && Array.isArray(yeni.veri.liste) ? yeni.veri.liste : [];
+    for (const x of liste) if (x.oyun_uuid) oyunUuid.set(x.mc_uuid, x.oyun_uuid);
     const gelen = liste.filter((x) => x.tur === 'gelen');
     const giden = liste.filter((x) => x.tur === 'giden');
     const arkadas = liste.filter((x) => x.tur === 'arkadas')
@@ -1082,7 +1096,8 @@ async function profilAc(uuid) {
   if (profilKim !== (uuid || null) || p.hidden) return;
   if (!r.ok) { yaz('profilDurum', r.hata); return; }
   const d = r.veri;
-  kafaKoy($('profilKafa'), d.mc_uuid);
+  if (d.oyun_uuid) oyunUuid.set(d.mc_uuid, d.oyun_uuid);
+  kafaKoy($('profilKafa'), oyunHesabi(d.mc_uuid));
   yaz('profilAd', d.ad || 'Oyuncu');
   yaz('profilId', d.kod || '');
   if (window.KczSosyal) KczSosyal.profil(d, ben);
@@ -1344,7 +1359,7 @@ function sohbetAc(a) {
   $('sohbetAkis').append(el('div', 'sohbet-bos', 'Yükleniyor…'));
   $('sohbetMenu').hidden = true;
   $('sohbetCikar').classList.remove('emin'); $('sohbetCikar').textContent = 'Arkadaşlıktan çıkar';
-  kafaKoy($('sohbetKafa'), a.mc_uuid);
+  kafaKoy($('sohbetKafa'), oyunHesabi(a.mc_uuid));
   sohbetUstGuncelle();
   $('sohbet').hidden = false;
   document.querySelectorAll('#arkadasListe .ark').forEach((x) => x.classList.remove('secili'));

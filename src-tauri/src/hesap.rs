@@ -147,7 +147,12 @@ fn hatirla(o: &Oturum) {
 
 pub fn hesaplar() -> Value {
     let l = liste_oku();
-    json!({ "aktif": l.aktif, "liste": l.liste.iter().map(|x| json!({ "uuid": x.uuid, "ad": x.ad, "cevrimdisi": x.cevrimdisi, "google": x.google })).collect::<Vec<_>>() })
+    json!({ "aktif": l.aktif, "liste": l.liste.iter().map(|x| json!({ "uuid": x.uuid, "ad": x.ad, "cevrimdisi": x.cevrimdisi, "google": x.google, "ayriId": crate::sunucu::ayri_kimlik(&x.uuid, &l.aktif) })).collect::<Vec<_>>() })
+}
+
+/// Launcher'a ekli bütün hesapların uuid'leri
+pub fn uuidler() -> Vec<String> {
+    liste_oku().liste.into_iter().map(|x| x.uuid).collect()
 }
 
 /// Kayıtlı başka bir hesaba geçer (yeniden giriş gerekmez)

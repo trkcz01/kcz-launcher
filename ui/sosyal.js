@@ -14,7 +14,7 @@
   /* ---------- Skinler ---------- */
   const skinAdres = new Map(); // uuid -> adres | null (bekliyor ya da yok)
   function skin(uuid) {
-    const u = temiz(uuid);
+    const u = temiz(oyunHesabi(uuid));
     if (!skinAdres.has(u)) { skinAdres.set(u, null); api.kafaDokusu(u).then((d) => { if (d) skinAdres.set(u, d); else setTimeout(() => skinAdres.delete(u), 60000); }).catch(() => skinAdres.delete(u)); }
     const a = skinAdres.get(u), p = a && KczDolap.pikselAl(a);
     if (!p) return 'kcz';
@@ -271,14 +271,15 @@
   /* ---------- Gruplar ---------- */
   let gruplar = [], grupIlk = true, acik = null, sonId = 0, sonGun = '', grupZaman = null, yukleniyor = false, sesGrubu = null;
   const okunmamis = () => gruplar.reduce((t, g) => t + (Number(g.okunmamis) || 0), 0);
-  const digerleri = (g) => (g.uyeler || []).filter((u) => temiz(u.mc_uuid) !== hesapUuid);
+  const digerleri = (g) => (g.uyeler || []).filter((u) => temiz(u.mc_uuid) !== (benimKisi || hesapUuid));
   const sestekiler = (g) => digerleri(g).filter((u) => u.seste);
-  function kafalar(kutu, g) { kutu.textContent = ''; for (const u of digerleri(g).slice(0, 3)) { const i = el('img'); i.alt = ''; kafaKoy(i, u.mc_uuid); kutu.append(i); } }
+  function kafalar(kutu, g) { kutu.textContent = ''; for (const u of digerleri(g).slice(0, 3)) { const i = el('img'); i.alt = ''; kafaKoy(i, oyunHesabi(u.mc_uuid)); kutu.append(i); } }
   const grupDurum = (g) => { const s = sestekiler(g).length; return s ? `${g.uyeler.length} üye · ${s} kişi sesli odada` : `${g.uyeler.length} üye`; };
   async function gruplariAl() {
     const r = girisli ? await sosyal('grup_listesi') : { ok: true, veri: [] };
     if (!r.ok) return;
     const yeni = Array.isArray(r.veri) ? r.veri.map((g) => ({ ...g, id: Number(g.id), uyeler: g.uyeler || [] })) : [];
+    for (const g of yeni) for (const u of g.uyeler) if (u.oyun_uuid) oyunUuid.set(u.mc_uuid, u.oyun_uuid);
     for (const g of yeni) {
       const e = gruplar.find((x) => x.id === g.id), gorunur = acik && acik.id === g.id;
       if (!grupIlk && !e) bildirim(`${g.ad} grubuna eklendin.`);
@@ -348,8 +349,8 @@
     e.stopPropagation(); const m = $('grupMenu'); if (!m.hidden) { m.hidden = true; return; }
     m.textContent = ''; const g = acik;
     for (const u of g.uyeler) {
-      const s = el('div', 'grup-uye'), i = el('img'); i.alt = ''; kafaKoy(i, u.mc_uuid); s.append(i, isim(u.ad));
-      if (temiz(u.mc_uuid) !== hesapUuid) {
+      const s = el('div', 'grup-uye'), i = el('img'); i.alt = ''; kafaKoy(i, oyunHesabi(u.mc_uuid)); s.append(i, isim(u.ad));
+      if (temiz(u.mc_uuid) !== (benimKisi || hesapUuid)) {
         if (g.kurucu) s.append(emin(el('button', '', 'Çıkar'), async () => { const r = await sosyal('grup_cik', { p_grup: g.id, p_kim: u.mc_uuid }); if (!r.ok) bildirim(r.hata, true); m.hidden = true; gruplariAl(); }));
         const b = el('button', '', '⚑'); b.type = 'button'; b.title = 'Şikayet et ya da engelle'; b.setAttribute('aria-label', 'Şikayet et ya da engelle'); b.addEventListener('click', () => { m.hidden = true; sikayetAc(u.mc_uuid, u.ad); }); s.append(b);
       } else s.append(el('small', 'soluk', 'Sen'));
@@ -367,7 +368,7 @@
     if (!l.length) { bildirim(g ? 'Bütün arkadaşların zaten bu grupta.' : 'Grup kurmak için önce arkadaş ekle.', true); return; }
     perdeGrup = g; yaz('grupPerdeBaslik', g ? 'Gruba arkadaş ekle' : 'Grup kur'); yaz('grupTamam', g ? 'Ekle' : 'Grubu kur'); $('grupAdSatir').hidden = !!g; $('grupAdGirdi').value = '';
     const k = $('grupSec'); k.textContent = '';
-    for (const a of l) { const s = el('label'), i = el('img'), c = document.createElement('input'); c.type = 'checkbox'; c.value = a.mc_uuid; i.alt = ''; kafaKoy(i, a.mc_uuid); s.append(i, isim(a.ad), c); k.append(s); }
+    for (const a of l) { const s = el('label'), i = el('img'), c = document.createElement('input'); c.type = 'checkbox'; c.value = a.mc_uuid; i.alt = ''; kafaKoy(i, oyunHesabi(a.mc_uuid)); s.append(i, isim(a.ad), c); k.append(s); }
     $('grupPerde').hidden = false; if (!g) $('grupAdGirdi').focus();
   }
   $('grupPerdeKapat').addEventListener('click', () => { $('grupPerde').hidden = true; });
@@ -384,7 +385,7 @@
   /* ---------- Sesli oda ---------- */
   async function sesGir(g) {
     if (sesGrubu) KczGrupSes.ayril();
-    const h = await KczGrupSes.katil(g.id, hesapUuid);
+    const h = await KczGrupSes.katil(g.id, benimKisi || hesapUuid);
     if (h) { sesGrubu = null; bildirim(h, true); } else { sesGrubu = { id: g.id, ad: g.ad }; $('sesCubugu').classList.remove('acik'); yaz('sesCubukKim', 'Bağlanılıyor…'); }
     sesCiz(); gruplariAl();
   }

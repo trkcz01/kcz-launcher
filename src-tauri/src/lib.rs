@@ -1365,6 +1365,7 @@ pub fn run() {
             sunucu::arkadas_ekle,
             sunucu::arkadas_sil,
             sunucu::kimlik_kodu,
+            sunucu::kimlik_birlestir,
             sunucu::google_acik,
             sunucu::hesap_google_baslat,
             sunucu::site_kodu,

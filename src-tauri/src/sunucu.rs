@@ -152,7 +152,11 @@ pub async fn kalp_atisi() {
     };
     // KCZ Core adı ve sunucuyu ancak hesabın gizli anahtarıyla kabul eder (başkasının adına bildirilemesin);
     // anahtar sunucuya kimlik_al ile tanıtılır
-    let gizli = if paylas && kimlik().await.is_ok() { json!(sir(&uuid)) } else { Value::Null };
+    let kisi = if paylas { kimlik().await.ok() } else { None };
+    let (uuid, gizli) = match kisi {
+        Some((u, s, _)) => (u, json!(s)),
+        None => (uuid, Value::Null),
+    };
     let yeni = rpc(
         "kalp_atisi2",
         json!({
@@ -180,8 +184,47 @@ pub async fn kalp_atisi() {
 }
 
 /* ---------- 6 haneli oyuncu ID'si ve arkadaşlık istekleri ---------- */
-// Her hesap için bu bilgisayarda rastgele bir gizli anahtar tutulur; sunucu ID'yi ona bağlar.
-static KODLAR: LazyLock<Mutex<std::collections::HashMap<String, String>>> = LazyLock::new(Default::default);
+// Bir kişi = bir ID. Kişinin anahtarı için bu bilgisayarda rastgele bir gizli anahtar tutulur (kimlik-sirlari.json);
+// hangi hesabın hangi kişiye ait olduğu kimlik-bag.json'da yazar. Eklenen hesap yeni ID almaz, o an kullanılan ID'ye girer.
+// Eski sürümlerden kalan hesaplar kendi ID'sini korur; kullanıcı isterse birleştirir (kimlik_birlestir).
+/// Açık hesabın (Minecraft uuid'si, kişi anahtarı, ID'si); hesap değişince ad sunucuya yeniden söylenir
+static KOD: Mutex<Option<(String, String, String)>> = Mutex::new(None);
+/// Aynı anda iki işlem ID almaya kalkmasın
+static KIMLIK_KILIT: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(Default::default);
+const SON_KISI: &str = "_son";
+
+fn harita_oku(dosya: &str) -> serde_json::Map<String, Value> {
+    std::fs::read_to_string(kullanici_klasoru().join(dosya)).ok().and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default()
+}
+
+fn bag_yaz(hesap: &str, kisi: &str) {
+    let mut m = harita_oku("kimlik-bag.json");
+    let v = json!(kisi);
+    if m.get(hesap) == Some(&v) && m.get(SON_KISI) == Some(&v) {
+        return;
+    }
+    m.insert(hesap.to_string(), v.clone());
+    m.insert(SON_KISI.to_string(), v);
+    let _ = std::fs::write(kullanici_klasoru().join("kimlik-bag.json"), Value::Object(m).to_string());
+}
+
+/// Hesabın bağlı olduğu kişi; hiç ID almamış hesapta None
+fn kisi_bul(hesap: &str) -> Option<String> {
+    let m = harita_oku("kimlik-bag.json");
+    m.get(hesap).and_then(|x| x.as_str()).map(String::from).or_else(|| harita_oku("kimlik-sirlari.json").contains_key(hesap).then(|| hesap.to_string()))
+}
+
+/// Bu launcher'da en son kullanılan kişi
+fn son_kisi() -> Option<String> {
+    harita_oku("kimlik-bag.json").get(SON_KISI).and_then(|x| x.as_str()).map(String::from)
+}
+
+/// Minecraft uuid'siyle karışmayan rastgele kişi anahtarı (13. hane 8)
+fn yeni_kisi() -> String {
+    let mut k = uuid::Uuid::new_v4().simple().to_string();
+    k.replace_range(12..13, "8");
+    k
+}
 
 fn sir(uuid: &str) -> String {
     let yol = kullanici_klasoru().join("kimlik-sirlari.json");
@@ -207,7 +250,7 @@ fn sir_yaz(uuid: &str, yeni: &str) -> Sonuc<()> {
         .unwrap_or_default();
     m.insert(uuid.to_string(), json!(yeni));
     std::fs::write(&yol, Value::Object(m).to_string()).map_err(|_| "Giriş bu bilgisayara kaydedilemedi.".to_string())?;
-    KODLAR.lock().unwrap().remove(uuid);
+    *KOD.lock().unwrap() = None;
     Ok(())
 }
 
@@ -248,10 +291,14 @@ pub async fn hesap_google_baslat(app: tauri::AppHandle, ad: String) -> Value {
         if !ad.is_empty() && !crate::cevrimdisi::gecerli_ad(&ad) {
             return Err("Ad 3-16 karakter, sadece harf, rakam ve _ olmalı.".to_string());
         }
-        // Bu bilgisayarda aynı adla oynanmışsa arkadaşları ve petleri Google hesabına taşınır
-        let eski = if ad.is_empty() { String::new() } else { sir(&crate::cevrimdisi::uuid_hesapla(&ad)) };
+        // Bu bilgisayardaki ID (arkadaşları, petleri) Google hesabına bağlanır: önce yazılan adınki, yoksa kullanılan ID
+        let eski = (if ad.is_empty() { None } else { kisi_bul(&crate::cevrimdisi::uuid_hesapla(&ad)) })
+            .or_else(|| crate::hesap::mevcut().and_then(|(_, u)| kisi_bul(&u)))
+            .or_else(son_kisi)
+            .unwrap_or_default();
+        let eski_sir = if eski.is_empty() { String::new() } else { sir(&eski) };
         let yeni = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
-        let v = oyuncu("esles", Some(json!({ "ad": ad, "sir": eski, "yeni_sir": yeni }))).await?;
+        let v = oyuncu("esles", Some(json!({ "ad": ad, "uuid": eski, "sir": eski_sir, "yeni_sir": yeni }))).await?;
         let (id, kod) = (v["id"].as_str().unwrap_or_default().to_string(), v["kod"].as_str().unwrap_or_default().to_string());
         if id.is_empty() || kod.is_empty() {
             return Err("Google girişi başlatılamadı, tekrar dene.".into());
@@ -272,10 +319,14 @@ pub async fn hesap_google_baslat(app: tauri::AppHandle, ad: String) -> Value {
                 let Ok(v) = oyuncu("esles/sonuc", Some(json!({ "id": id, "yeni_sir": yeni }))).await else { continue };
                 match v["durum"].as_str() {
                     Some("tamam") => {
-                        let (u, ad) = (v["uuid"].as_str().unwrap_or_default(), v["ad"].as_str().unwrap_or_default());
-                        // Ad ile kimlik birbirini tutmalı; tutmuyorsa hesap açılmaz
-                        break if crate::cevrimdisi::gecerli_ad(ad) && crate::cevrimdisi::uuid_hesapla(ad) == u {
-                            sir_yaz(u, &yeni).map(|_| ad.to_string())
+                        let (u, gelen) = (v["uuid"].as_str().unwrap_or_default(), v["ad"].as_str().unwrap_or_default());
+                        // Google bu bilgisayardaki ID'ye bağlandıysa yazılan ad, başka bir ID geldiyse onun adı açılır
+                        let ad = if u == eski && !ad.is_empty() { ad.as_str() } else { gelen };
+                        break if crate::cevrimdisi::gecerli_ad(ad) && u.len() == 32 && u.chars().all(|c| c.is_ascii_hexdigit()) {
+                            sir_yaz(u, &yeni).map(|_| {
+                                bag_yaz(&crate::cevrimdisi::uuid_hesapla(ad), u);
+                                ad.to_string()
+                            })
                         } else {
                             Err("Google girişi tamamlanamadı.".into())
                         };
@@ -345,22 +396,69 @@ pub(crate) fn kimlik_hatasi(e: String) -> String {
     }
 }
 
-/// Giriş yapılmış hesabın (uuid, gizli anahtar, ID)
+/// Açık hesabın sahibi: (kişi anahtarı, gizli anahtar, ID)
 pub(crate) async fn kimlik() -> Sonuc<(String, String, String)> {
     let (ad, uuid) = crate::hesap::mevcut().ok_or("Önce Microsoft hesabınla giriş yap.")?;
-    let s = sir(&uuid);
-    if let Some(k) = KODLAR.lock().unwrap().get(&uuid).cloned() {
-        return Ok((uuid, s, k));
+    let hazir = || KOD.lock().unwrap().clone().filter(|x| x.0 == uuid).map(|(_, kisi, kod)| (sir(&kisi), kisi, kod));
+    if let Some((s, kisi, kod)) = hazir() {
+        return Ok((kisi, s, kod));
     }
-    let k = rpc("kimlik_al", json!({ "p_uuid": uuid, "p_ad": ad, "p_sir": s }), None)
-        .await
-        .map_err(kimlik_hatasi)?;
-    let k = k.as_str().unwrap_or_default().to_string();
+    let _kilit = KIMLIK_KILIT.lock().await;
+    if let Some((s, kisi, kod)) = hazir() {
+        return Ok((kisi, s, kod));
+    }
+    let al = |kisi: String| {
+        let govde = json!({ "p_uuid": kisi, "p_ad": ad, "p_sir": sir(&kisi), "p_mc_uuid": uuid });
+        async move { rpc("kimlik_al", govde, None).await }
+    };
+    let mut kisi = kisi_bul(&uuid).or_else(son_kisi).unwrap_or_else(|| uuid.clone());
+    let mut k = al(kisi.clone()).await;
+    // Aynı adı başka biri de kullanıyor: ID'ler kişiye ait olduğu için sorun değil, bu kişiye ayrı anahtar açılır
+    if kisi == uuid && k.as_ref().is_err_and(|e| e.contains("KIMLIK_BASKA")) {
+        kisi = son_kisi().filter(|x| *x != uuid).unwrap_or_else(yeni_kisi);
+        k = al(kisi.clone()).await;
+    }
+    let k = k.map_err(kimlik_hatasi)?.as_str().unwrap_or_default().to_string();
     if k.len() != 6 {
         return Err("ID alınamadı.".into());
     }
-    KODLAR.lock().unwrap().insert(uuid.clone(), k.clone());
-    Ok((uuid, s, k))
+    bag_yaz(&uuid, &kisi);
+    // İstek sürerken hesap değiştiyse saklanmaz
+    if crate::hesap::mevcut().is_some_and(|(_, u)| u == uuid) {
+        *KOD.lock().unwrap() = Some((uuid, kisi.clone(), k.clone()));
+    }
+    let s = sir(&kisi);
+    Ok((kisi, s, k))
+}
+
+/// Bu hesap, açık hesabınkinden ayrı bir ID mi kullanıyor (eski sürümden kalma)
+pub(crate) fn ayri_kimlik(hesap: &str, acik: &str) -> bool {
+    match (kisi_bul(hesap), kisi_bul(acik)) {
+        (Some(a), Some(b)) => a != b,
+        _ => false,
+    }
+}
+
+/// Listedeki hesapların eski ID'lerini açık hesabın ID'sinde birleştirir: arkadaş, mesaj ve petler taşınır
+#[tauri::command]
+pub async fn kimlik_birlestir() -> Value {
+    let s = async {
+        let (u, s, kod) = kimlik().await?;
+        for h in crate::hesap::uuidler() {
+            let Some(eski) = kisi_bul(&h).filter(|x| *x != u) else { continue };
+            let r = rpc("kimlik_birlestir", json!({ "p_uuid": u, "p_sir": s, "p_eski": eski, "p_eski_sir": sir(&eski) }), None).await;
+            if let Err(e) = r {
+                // O hesabın sunucuda ID'si yoksa (ya da aynı adlı başka birininse) taşınacak bir şey yok, sadece bağlanır
+                if !e.contains("KIMLIK_YOK") && !e.contains("KIMLIK_BASKA") {
+                    return Err(kimlik_hatasi(e));
+                }
+            }
+            bag_yaz(&h, &u);
+        }
+        Ok(kod)
+    }
+    .await;
+    sonuc_json(s)
 }
 
 #[tauri::command]
@@ -392,7 +490,7 @@ pub async fn arkadas_listesi() -> Value {
         let l = rpc("arkadas_listesi", json!({ "p_uuid": u, "p_sir": s }), None)
             .await
             .map_err(kimlik_hatasi)?;
-        Ok(json!({ "kod": k, "liste": l }))
+        Ok(json!({ "kod": k, "kisi": u, "liste": l }))
     }
     .await;
     sonuc_json(s)
@@ -957,8 +1055,7 @@ pub fn oyun_kopru_baslat() {
             }
             if dolap_zamani.map_or(true, |z| z.elapsed().as_secs() >= 60) {
                 dolap_zamani = Some(std::time::Instant::now());
-                if let Some((_, uuid)) = crate::hesap::mevcut() {
-                    let uuid = uuid_temiz(&uuid);
+                if let Ok((uuid, _, _)) = kimlik().await {
                     // İnternet kesilirse eldeki kalır
                     if let Some(d) = dolaplari_al(vec![uuid.clone()]).await.remove(&uuid) {
                         dolabim = d;
@@ -1099,7 +1196,7 @@ pub async fn sosyal(islem: String, veri: Option<Value>) -> Value {
         let v = rpc(&islem, Value::Object(govde), None).await.map_err(kimlik_hatasi)?;
         if islem == "bilgilerimi_sil" {
             // Eski ID unutulsun: sonraki işlemde yeni ID alınır
-            KODLAR.lock().unwrap().remove(&u);
+            *KOD.lock().unwrap() = None;
         }
         Ok(v)
     }
@@ -1747,10 +1844,9 @@ pub async fn beta_surumu() -> Option<String> {
     }
     let belirtec = belirtec().await.ok();
     let mut govde = json!({ "is": "bak" });
-    if let Some((ad, uuid)) = crate::hesap::mevcut() {
-        govde["ad"] = json!(ad);
-        govde["sir"] = json!(sir(&uuid));
-        govde["uuid"] = json!(uuid);
+    if let Ok((u, s, _)) = kimlik().await {
+        govde["sir"] = json!(s);
+        govde["uuid"] = json!(u);
     } else if belirtec.is_none() {
         return None;
     }
