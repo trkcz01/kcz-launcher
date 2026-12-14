@@ -510,9 +510,16 @@ async fn guncelleme_gerekirse(app: AppHandle, aralik: u64) {
 /// (güncelleme, beta mı). Beta izni olanda önce beta sürüme bakılır; yoksa ya da açılamazsa herkesin sürümü.
 async fn guncelleme_ara(app: &AppHandle) -> Result<Option<(tauri_plugin_updater::Update, bool)>, String> {
     if let Some(s) = sunucu::beta_surumu().await {
-        let adres = format!("https://github.com/trkcz01/kcz-launcher/releases/download/v{s}/latest.json");
-        if let Ok(adres) = url::Url::parse(&adres) {
-            match app.updater_builder().endpoints(vec![adres]).and_then(|b| b.build()) {
+        // Önce kendi sitemiz; ulaşılamazsa GitHub'daki aynı dosya
+        let adresler: Vec<url::Url> = [
+            format!("https://kcz.com.tr/surum/{s}/latest.json"),
+            format!("https://github.com/trkcz01/kcz-launcher/releases/download/v{s}/latest.json"),
+        ]
+        .iter()
+        .filter_map(|a| url::Url::parse(a).ok())
+        .collect();
+        if !adresler.is_empty() {
+            match app.updater_builder().endpoints(adresler).and_then(|b| b.build()) {
                 Ok(u) => match u.check().await {
                     Ok(Some(g)) => return Ok(Some((g, true))),
                     Ok(None) => {}

@@ -1,4 +1,4 @@
-# KÇZ Launcher - sunucudan yayın (Windows derlemesi GitHub'da)
+# KCZ Launcher - sunucudan yayın (Windows derlemesi GitHub'da)
 # Bilgisayarda YAYINLA yerine kullanılır: kaynak main'e gönderildikten sonra elle (ya da API ile) başlatılır.
 # Windows kurulumunu imzalı derler, sürümü açar (exe + latest.json), sonra "Linux derleme"yi başlatır.
 # Gerekli gizli ayarlar: TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD (Linux'takilerle aynı).
@@ -85,12 +85,12 @@ jobs:
           mkdir -p cikis
           cp "$EXE" "cikis/$AD"
           U="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${V}/${AD}"
-          jq -n --arg v "$V" --arg n "KÇZ Launcher $V" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+          jq -n --arg v "$V" --arg n "KCZ Launcher $V" --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
                 --arg s "$(cat "$EXE.sig")" --arg u "$U" \
                 '{version:$v, notes:$n, pub_date:$d, platforms:{"windows-x86_64":{signature:$s, url:$u}}}' > cikis/latest.json
           cat cikis/latest.json
           {
-            echo "KÇZ Launcher $V"
+            echo "KCZ Launcher $V"
             if [ -n "$NOTLAR" ]; then
               echo
               echo "<!--notlar-->"
@@ -100,7 +100,7 @@ jobs:
           } > cikis/not.md
           cat cikis/not.md
           if [ "$KANAL" = "herkes" ]; then TUR="--latest"; else TUR="--prerelease"; fi
-          gh release create "v$V" $TUR --target "$GITHUB_SHA" --title "KÇZ Launcher $V" --notes-file cikis/not.md \
+          gh release create "v$V" $TUR --target "$GITHUB_SHA" --title "KCZ Launcher $V" --notes-file cikis/not.md \
             "cikis/$AD" cikis/latest.json
         env:
           NOTLAR: ${{ inputs.notlar }}

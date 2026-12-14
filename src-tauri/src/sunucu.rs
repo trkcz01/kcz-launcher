@@ -1143,13 +1143,35 @@ fn surum_sayi(v: &str) -> Vec<u64> {
     v.trim_start_matches('v').split('.').map(|x| x.parse().unwrap_or(0)).collect()
 }
 
+fn madde_ekle(maddeler: &mut Vec<String>, notlar: &str) {
+    for x in notlar.lines() {
+        let x = x.trim().trim_start_matches("- ").trim().to_string();
+        if !x.is_empty() && !maddeler.contains(&x) {
+            maddeler.push(x);
+        }
+    }
+}
+
 /// "once"dan sonraki ve "surum"a kadar olan bütün sürümlerin yenilik maddeleri (yeniden eskiye)
 #[tauri::command]
 pub async fn surum_notlari(surum: String, once: String) -> Value {
     let s = async {
-        let v = json_al("https://api.github.com/repos/trkcz01/kcz-launcher/releases?per_page=40").await?;
         let (alt, ust) = (surum_sayi(&once), surum_sayi(&surum));
         let mut maddeler: Vec<String> = vec![];
+        // Önce kendi sitemiz; ulaşılamazsa ya da bu sürüm orada yoksa GitHub
+        if let Ok(v) = json_al("https://kcz.com.tr/surum/notlar.json").await {
+            let liste = v.as_array().cloned().unwrap_or_default();
+            if liste.iter().any(|x| surum_sayi(&metin(x, "surum")) == ust) {
+                for x in &liste {
+                    let n = surum_sayi(&metin(x, "surum"));
+                    if n > alt && n <= ust {
+                        madde_ekle(&mut maddeler, &metin(x, "notlar"));
+                    }
+                }
+                return Ok(maddeler);
+            }
+        }
+        let v = json_al("https://api.github.com/repos/trkcz01/kcz-launcher/releases?per_page=40").await?;
         for r in v.as_array().cloned().unwrap_or_default() {
             let etiket = metin(&r, "tag_name");
             let n = surum_sayi(&etiket);
@@ -1159,12 +1181,7 @@ pub async fn surum_notlari(surum: String, once: String) -> Value {
             let govde = metin(&r, "body");
             if let (Some(a), Some(b)) = (govde.find("<!--notlar-->"), govde.find("<!--/notlar-->")) {
                 if b > a {
-                    for x in govde[a + "<!--notlar-->".len()..b].lines() {
-                        let x = x.trim().trim_start_matches("- ").trim().to_string();
-                        if !x.is_empty() && !maddeler.contains(&x) {
-                            maddeler.push(x);
-                        }
-                    }
+                    madde_ekle(&mut maddeler, &govde[a + "<!--notlar-->".len()..b]);
                 }
             }
         }
@@ -1573,7 +1590,17 @@ pub async fn yonetici_beta_sil(kod: String) -> Value {
 }
 
 /* ---------- Panel verileri ---------- */
+/// Sitemizdeki "İndir" düğmeleri + GitHub'daki (eski) indirmeler
 async fn indirme_sayisi() -> Option<u64> {
+    let (site, github) = tokio::join!(json_al("https://kcz.com.tr/surum/sayac.json"), github_indirme());
+    let site = site.ok().and_then(|v| v["toplam"].as_u64());
+    if site.is_none() && github.is_none() {
+        return None;
+    }
+    Some(site.unwrap_or(0) + github.unwrap_or(0))
+}
+
+async fn github_indirme() -> Option<u64> {
     let v = json_al("https://api.github.com/repos/trkcz01/kcz-launcher/releases?per_page=100").await.ok()?;
     let mut n = 0;
     for r in v.as_array()? {

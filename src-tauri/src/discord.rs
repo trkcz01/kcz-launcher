@@ -118,7 +118,7 @@ pub fn oynuyor(surum: &str) {
             "state": "KCZ Launcher ile",
             "timestamps": { "start": simdi },
             "assets": { "large_image": "logo", "large_text": "KCZ Launcher" },
-            "buttons": [{ "label": "KCZ Launcher'ı indir", "url": "https://github.com/trkcz01/kcz-launcher/releases/latest" }],
+            "buttons": [{ "label": "KCZ Launcher'ı indir", "url": "https://kcz.com.tr" }],
         }))
         .await;
     });
