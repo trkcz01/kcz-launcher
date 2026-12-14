@@ -186,12 +186,14 @@ pub async fn kalp_atisi() {
 /* ---------- 6 haneli oyuncu ID'si ve arkadaşlık istekleri ---------- */
 // Bir kişi = bir ID. Kişinin anahtarı için bu bilgisayarda rastgele bir gizli anahtar tutulur (kimlik-sirlari.json);
 // hangi hesabın hangi kişiye ait olduğu kimlik-bag.json'da yazar. Eklenen hesap yeni ID almaz, o an kullanılan ID'ye girer.
-// Eski sürümlerden kalan hesaplar kendi ID'sini korur; kullanıcı isterse birleştirir (kimlik_birlestir).
+// Eski sürümlerden kalan ayrı ID'ler kendiliğinden birleşir (tek_id_yap). Tek istisna: başka yerde açılmış bir Google hesabıyla
+// girilince gelen ID. O başka birinin olabilir, birleştirmek geri alınamaz; "_ayri" listesinde durur ve karıştırılmaz.
 /// Açık hesabın (Minecraft uuid'si, kişi anahtarı, ID'si); hesap değişince ad sunucuya yeniden söylenir
 static KOD: Mutex<Option<(String, String, String)>> = Mutex::new(None);
 /// Aynı anda iki işlem ID almaya kalkmasın
 static KIMLIK_KILIT: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(Default::default);
 const SON_KISI: &str = "_son";
+const AYRI: &str = "_ayri";
 
 fn harita_oku(dosya: &str) -> serde_json::Map<String, Value> {
     std::fs::read_to_string(kullanici_klasoru().join(dosya)).ok().and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default()
@@ -212,6 +214,22 @@ fn bag_yaz(hesap: &str, kisi: &str) {
 fn kisi_bul(hesap: &str) -> Option<String> {
     let m = harita_oku("kimlik-bag.json");
     m.get(hesap).and_then(|x| x.as_str()).map(String::from).or_else(|| harita_oku("kimlik-sirlari.json").contains_key(hesap).then(|| hesap.to_string()))
+}
+
+/// Birleştirilmeyecek kişiler
+fn ayri_kisiler() -> Vec<String> {
+    harita_oku("kimlik-bag.json").get(AYRI).and_then(|x| x.as_array()).map(|l| l.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+}
+
+fn ayri_yaz(kisi: &str) {
+    let mut l = ayri_kisiler();
+    if l.iter().any(|x| x == kisi) {
+        return;
+    }
+    l.push(kisi.to_string());
+    let mut m = harita_oku("kimlik-bag.json");
+    m.insert(AYRI.to_string(), json!(l));
+    let _ = std::fs::write(kullanici_klasoru().join("kimlik-bag.json"), Value::Object(m).to_string());
 }
 
 /// Bu launcher'da en son kullanılan kişi
@@ -324,6 +342,9 @@ pub async fn hesap_google_baslat(app: tauri::AppHandle, ad: String) -> Value {
                         let ad = if u == eski && !ad.is_empty() { ad.as_str() } else { gelen };
                         break if crate::cevrimdisi::gecerli_ad(ad) && u.len() == 32 && u.chars().all(|c| c.is_ascii_hexdigit()) {
                             sir_yaz(u, &yeni).map(|_| {
+                                if u != eski && !eski.is_empty() && v["vardi"] == json!(true) {
+                                    ayri_yaz(u);
+                                }
                                 bag_yaz(&crate::cevrimdisi::uuid_hesapla(ad), u);
                                 ad.to_string()
                             })
@@ -418,6 +439,14 @@ pub(crate) async fn kimlik() -> Sonuc<(String, String, String)> {
         kisi = son_kisi().filter(|x| *x != uuid).unwrap_or_else(yeni_kisi);
         k = al(kisi.clone()).await;
     }
+    if k.is_ok() {
+        bag_yaz(&uuid, &kisi);
+        let kalan = tek_id_yap(kisi.clone()).await;
+        if kalan != kisi {
+            kisi = kalan;
+            k = al(kisi.clone()).await;
+        }
+    }
     let k = k.map_err(kimlik_hatasi)?.as_str().unwrap_or_default().to_string();
     if k.len() != 6 {
         return Err("ID alınamadı.".into());
@@ -431,34 +460,32 @@ pub(crate) async fn kimlik() -> Sonuc<(String, String, String)> {
     Ok((kisi, s, k))
 }
 
-/// Bu hesap, açık hesabınkinden ayrı bir ID mi kullanıyor (eski sürümden kalma)
-pub(crate) fn ayri_kimlik(hesap: &str, acik: &str) -> bool {
-    match (kisi_bul(hesap), kisi_bul(acik)) {
-        (Some(a), Some(b)) => a != b,
-        _ => false,
+/// Launcher'daki bütün hesapları tek ID'de toplar: arkadaş, mesaj ve petler taşınır. Kalan kişinin anahtarını döner.
+/// Hangi ID'nin kalacağını sunucu seçer. Olmazsa (internet yok gibi) ID'ler olduğu gibi kalır, sonraki açılışta yeniden denenir.
+async fn tek_id_yap(mut kisi: String) -> String {
+    let ayri = ayri_kisiler();
+    if ayri.contains(&kisi) {
+        return kisi;
     }
-}
-
-/// Listedeki hesapların eski ID'lerini açık hesabın ID'sinde birleştirir: arkadaş, mesaj ve petler taşınır
-#[tauri::command]
-pub async fn kimlik_birlestir() -> Value {
-    let s = async {
-        let (u, s, kod) = kimlik().await?;
-        for h in crate::hesap::uuidler() {
-            let Some(eski) = kisi_bul(&h).filter(|x| *x != u) else { continue };
-            let r = rpc("kimlik_birlestir", json!({ "p_uuid": u, "p_sir": s, "p_eski": eski, "p_eski_sir": sir(&eski) }), None).await;
-            if let Err(e) = r {
-                // O hesabın sunucuda ID'si yoksa (ya da aynı adlı başka birininse) taşınacak bir şey yok, sadece bağlanır
-                if !e.contains("KIMLIK_YOK") && !e.contains("KIMLIK_BASKA") {
-                    return Err(kimlik_hatasi(e));
+    let hesaplar = crate::hesap::uuidler();
+    for h in &hesaplar {
+        let Some(eski) = kisi_bul(h).filter(|x| *x != kisi && !ayri.contains(x)) else { continue };
+        let r = rpc("kimlik_tek", json!({ "p_uuid": kisi, "p_sir": sir(&kisi), "p_eski": eski, "p_eski_sir": sir(&eski) }), None).await;
+        match r {
+            Ok(v) if v.as_str() == Some(eski.as_str()) => {
+                // Öteki ID kaldı: şimdiye kadar buna bağlı olan hesaplar da ona geçer
+                for x in hesaplar.iter().filter(|x| kisi_bul(x).as_deref() == Some(kisi.as_str())) {
+                    bag_yaz(x, &eski);
                 }
+                kisi = eski;
             }
-            bag_yaz(&h, &u);
+            Ok(_) => bag_yaz(h, &kisi),
+            // O hesabın sunucuda ID'si yoksa (ya da aynı adlı başka birininse) taşınacak bir şey yok, sadece bağlanır
+            Err(e) if e.contains("KIMLIK_YOK") || e.contains("KIMLIK_BASKA") => bag_yaz(h, &kisi),
+            Err(_) => {}
         }
-        Ok(kod)
     }
-    .await;
-    sonuc_json(s)
+    kisi
 }
 
 #[tauri::command]

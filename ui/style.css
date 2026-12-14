@@ -1497,7 +1497,6 @@ body.oyun-acik .ust-duyuru { display: none; }
 .hesap-satir b { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hesap-satir small { font-size: 11px; color: var(--soluk); }
 .hesap-satir.aktif small { color: var(--v); }
-.hesap-satir .id-yazi { display: grid; flex: 1; min-width: 0; }
 .hesap-satir.emin small { color: #fbbf24; }
 .hesap-satir .avatar { width: 28px; height: 28px; border-radius: 8px; }
 .hesap-satir .mini-ikon { width: 22px; height: 22px; font-size: 14px; }

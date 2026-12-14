@@ -56,7 +56,6 @@
     arkadasEkle: (ad) => cagir('arkadas_ekle', { ad: String(ad || '') }),
     arkadasSil: (ad) => cagir('arkadas_sil', { ad: String(ad || '') }),
     kimlikKodu: () => cagir('kimlik_kodu'),
-    kimlikBirlestir: () => cagir('kimlik_birlestir'),
     arkadasIstekGonder: (kod) => cagir('arkadas_istek_gonder', { kod: String(kod || '') }),
     arkadasListesi: () => cagir('arkadas_listesi'),
     arkadasIstekYanit: (uuid, kabul) => cagir('arkadas_istek_yanit', { uuid: String(uuid), kabul: !!kabul }),

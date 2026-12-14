@@ -623,17 +623,7 @@ async function hesapMenusuCiz() {
     });
     k.append(s);
   });
-  $('idBirlestir').hidden = !girisli || !(d.liste || []).some((h) => h.ayriId);
-  $('idBirlestir').classList.remove('emin'); yaz('idBirlestirNot', 'Hepsi aynı ID\'yi kullansın');
 }
-$('idBirlestir').addEventListener('click', async () => {
-  const b = $('idBirlestir');
-  if (!b.classList.contains('emin')) { b.classList.add('emin'); yaz('idBirlestirNot', 'Geri alınamaz. Onaylamak için tekrar bas'); return; }
-  b.disabled = true;
-  const r = await api.kimlikBirlestir(); b.disabled = false;
-  bildirim(r.ok ? `Bütün hesapların artık tek ID'de: ${r.veri}` : r.hata, !r.ok);
-  hesapMenusuCiz(); arkadaslariYukle();
-});
 $('hesapBtn').addEventListener('click', async (e) => {
   e.stopPropagation();
   const liste = await api.hesapListesi();
