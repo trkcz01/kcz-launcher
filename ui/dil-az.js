@@ -1,6 +1,9 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "KCZ bilgilerimi sil": "KCZ məlumatlarımı sil",
+  "ID'n, arkadaşların, mesajların, grupların ve pet seviyelerin sunucudan silinir. Geri alınamaz. Minecraft hesabına dokunulmaz.": "ID-n, dostların, mesajların, qrupların və pet səviyyələrin serverdən silinir. Geri qaytarmaq olmaz. Minecraft hesabına toxunulmur.",
+  "Bilgilerin silindi. Devam edersen yeni bir ID alırsın.": "Məlumatların silindi. Davam etsən, yeni ID alarsan.",
   // Sosyal (0.0.124)
   "Özel gün": "Xüsusi gün",
   "Sv.": "Sv.",
@@ -1111,6 +1114,7 @@
   "Pano şu an meşgul, tekrar dene.": "Pano hazırda məşğuldur, yenidən cəhd et."
  },
  "kalip": {
+
   // Sosyal (0.0.124)
   "{} gün kaldı": "{1} gün qaldı",
   "Seviye {}": "Səviyyə {1}",

@@ -429,6 +429,7 @@ function hesabiGoster(d) {
   girisli = !!(d && d.girisli);
   hesapAdi = girisli ? d.ad || 'Oyuncu' : '';
   hesapUuid = girisli ? String(d.uuid || '').replace(/-/g, '').toLowerCase() : '';
+  if (window.KczSosyal) KczSosyal.yenile(false); // çıkışta ve hesap değişince eski arkadaşlar ekranda kalmasın
   if (girisli) {
     yaz('hesapAd', hesapAdi);
     yaz('hesapTur', d.cevrimdisi ? 'Çevrimdışı · hesap değiştir' : 'Microsoft hesabı · hesap değiştir');

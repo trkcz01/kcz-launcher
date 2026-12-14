@@ -1,6 +1,9 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "KCZ bilgilerimi sil": "Meine KCZ-Daten löschen",
+  "ID'n, arkadaşların, mesajların, grupların ve pet seviyelerin sunucudan silinir. Geri alınamaz. Minecraft hesabına dokunulmaz.": "Deine ID, Freunde, Nachrichten, Gruppen und Haustierstufen werden vom Server gelöscht. Das ist endgültig. Dein Minecraft-Konto bleibt unberührt.",
+  "Bilgilerin silindi. Devam edersen yeni bir ID alırsın.": "Deine Daten sind gelöscht. Wenn du weitermachst, bekommst du eine neue ID.",
   // Sosyal (0.0.124)
   "Özel gün": "Besondere Tage",
   "Sv.": "Lv.",
@@ -1155,6 +1158,7 @@
   "Pano şu an meşgul, tekrar dene.": "Die Zwischenablage ist belegt, versuch es erneut."
  },
  "kalip": {
+
   // Sosyal (0.0.124)
   "{} gün kaldı": "Noch {1} Tage",
   "Seviye {}": "Stufe {1}",

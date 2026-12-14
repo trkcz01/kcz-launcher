@@ -70,6 +70,7 @@
     return boy < 130 || sag < 150 ? null : { sag, alt: Math.round(alt), boy, en: r.width, aralik: Math.round(boy * 0.64) };
   }
   function lobiCiz() {
+    if (dolapAcik()) return; // dolap kapanınca yeniden yerleşir
     const kapat = () => { lobi.hidden = true; lobi.textContent = ''; $('sahne').classList.remove('lobi-var'); kisiler = []; lobiImza = ''; menuKapat(); };
     if (!lobiAcik() || !girisli || !arkSon.length || ayarlar.tema === 'sade') { kapat(); return; }
     const y = yer(); if (!y) { if (!$('sayfa-ana').classList.contains('aktif')) return; kapat(); return; }
@@ -248,6 +249,15 @@
       s.append(ad, b); k.append(s);
     }
   }
+  const bs = $('bilgiSil'); let bsZaman = null;
+  bs.addEventListener('click', async () => {
+    if (!girisli) { bildirim('Önce Microsoft hesabınla giriş yap.', true); return; }
+    if (!bs.classList.contains('emin')) { bs.classList.add('emin'); bs.textContent = 'Emin misin? Tekrar bas'; bsZaman = setTimeout(() => { bs.classList.remove('emin'); bs.textContent = 'Sil'; }, 6000); return; }
+    clearTimeout(bsZaman); bs.disabled = true;
+    const r = await sosyal('bilgilerimi_sil'); bs.disabled = false; bs.classList.remove('emin'); bs.textContent = 'Sil';
+    if (!r.ok) { bildirim(r.hata, true); return; }
+    localStorage.removeItem('kcz-kozmetik-giden'); KczGunler.dogumKaydet(0); bildirim('Bilgilerin silindi. Devam edersen yeni bir ID alırsın.'); arkadaslariYukle();
+  });
   document.querySelectorAll('.ayar-kategori[data-bolum="gizlilik"]').forEach((b) => b.addEventListener('click', engelleriAl));
 
   /* ---------- Gruplar ---------- */
@@ -385,7 +395,7 @@
   let hesapOnce = null, grupSon = 0;
   function yenile(bagli) {
     if (hesapOnce !== hesapUuid) {
-      if (hesapOnce !== null) { if (sesGrubu) sesAyril(); grupKapat(); dolaplar = new Map(); dolapZaman = 0; gruplar = []; grupIlk = true; KczGunler.dogumKaydet(0); }
+      if (hesapOnce !== null) { if (sesGrubu) sesAyril(); grupKapat(); arkSon = []; dolaplar = new Map(); dolapZaman = 0; gruplar = []; grupIlk = true; KczGunler.dogumKaydet(0); }
       hesapOnce = hesapUuid;
       if (girisli) { KczDolap.yenile(); sosyal('dogum_gunu').then((r) => { if (r.ok) KczGunler.dogumKaydet(r.veri); }); }
     }

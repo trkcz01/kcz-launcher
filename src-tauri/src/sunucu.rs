@@ -922,7 +922,7 @@ pub fn ses_kopru_baslat() {
 const SOSYAL: &[&str] = &[
     "engelle", "engel_kaldir", "engel_listesi", "sikayet_et", "petlerim", "arkadas_dolap", "dolap_kaydet",
     "dogum_gunu", "dogum_gunu_kaydet", "grup_kur", "grup_ekle", "grup_cik", "grup_listesi",
-    "grup_mesaj_gonder", "grup_mesajlari_al",
+    "grup_mesaj_gonder", "grup_mesajlari_al", "bilgilerimi_sil",
 ];
 
 #[tauri::command]
@@ -936,9 +936,14 @@ pub async fn sosyal(islem: String, veri: Option<Value>) -> Value {
             Some(Value::Object(m)) => m,
             _ => serde_json::Map::new(),
         };
-        govde.insert("p_uuid".into(), json!(u));
+        govde.insert("p_uuid".into(), json!(&u));
         govde.insert("p_sir".into(), json!(s));
-        rpc(&islem, Value::Object(govde), None).await.map_err(kimlik_hatasi)
+        let v = rpc(&islem, Value::Object(govde), None).await.map_err(kimlik_hatasi)?;
+        if islem == "bilgilerimi_sil" {
+            // Eski ID unutulsun: sonraki işlemde yeni ID alınır
+            KODLAR.lock().unwrap().remove(&u);
+        }
+        Ok(v)
     }
     .await;
     sonuc_json(s)
