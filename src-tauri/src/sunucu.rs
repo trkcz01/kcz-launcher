@@ -1371,31 +1371,11 @@ pub async fn surum_notlari(surum: String, once: String) -> Value {
     let s = async {
         let (alt, ust) = (surum_sayi(&once), surum_sayi(&surum));
         let mut maddeler: Vec<String> = vec![];
-        // Önce kendi sitemiz; ulaşılamazsa ya da bu sürüm orada yoksa GitHub
-        if let Ok(v) = json_al("https://kcz.com.tr/surum/notlar.json").await {
-            let liste = v.as_array().cloned().unwrap_or_default();
-            if liste.iter().any(|x| surum_sayi(&metin(x, "surum")) == ust) {
-                for x in &liste {
-                    let n = surum_sayi(&metin(x, "surum"));
-                    if n > alt && n <= ust {
-                        madde_ekle(&mut maddeler, &metin(x, "notlar"));
-                    }
-                }
-                return Ok(maddeler);
-            }
-        }
-        let v = json_al("https://api.github.com/repos/trkcz01/kcz-launcher/releases?per_page=40").await?;
-        for r in v.as_array().cloned().unwrap_or_default() {
-            let etiket = metin(&r, "tag_name");
-            let n = surum_sayi(&etiket);
-            if n <= alt || n > ust {
-                continue;
-            }
-            let govde = metin(&r, "body");
-            if let (Some(a), Some(b)) = (govde.find("<!--notlar-->"), govde.find("<!--/notlar-->")) {
-                if b > a {
-                    madde_ekle(&mut maddeler, &govde[a + "<!--notlar-->".len()..b]);
-                }
+        let v = json_al("https://kcz.com.tr/surum/notlar.json").await?;
+        for x in v.as_array().into_iter().flatten() {
+            let n = surum_sayi(&metin(x, "surum"));
+            if n > alt && n <= ust {
+                madde_ekle(&mut maddeler, &metin(x, "notlar"));
             }
         }
         Ok::<_, String>(maddeler)
@@ -1701,7 +1681,7 @@ pub fn yonetici_cikis() -> bool {
 
 /* ---------- Beta ve sürüm yayınlama ----------
 "surum" işlevi (sunucu/surum/index.ts): beta sürümü sadece yöneticilere ve izin verilen KCZ ID'lere söyler;
-"Herkese yayınla" da oradan yapılır. GitHub anahtarı launcher'da değil, sadece sunucudadır. */
+"Herkese yayınla" da oradan yapılır. */
 async fn islev(govde: &Value, belirtec: Option<&str>) -> Sonuc<Value> {
     if !bagli() {
         return bagli_degil();
@@ -1803,32 +1783,10 @@ pub async fn yonetici_beta_sil(kod: String) -> Value {
 }
 
 /* ---------- Panel verileri ---------- */
-/// Sitemizdeki "İndir" düğmeleri + GitHub'daki (eski) indirmeler
+/// Sitemizdeki "İndir" düğmeleri + siteye taşınmadan önceki indirmeler
 async fn indirme_sayisi() -> Option<u64> {
-    let (site, github) = tokio::join!(json_al("https://kcz.com.tr/surum/sayac.json"), github_indirme());
-    let site = site.ok().and_then(|v| v["toplam"].as_u64());
-    if site.is_none() && github.is_none() {
-        return None;
-    }
-    Some(site.unwrap_or(0) + github.unwrap_or(0))
-}
-
-async fn github_indirme() -> Option<u64> {
-    let v = json_al("https://api.github.com/repos/trkcz01/kcz-launcher/releases?per_page=100").await.ok()?;
-    let mut n = 0;
-    for r in v.as_array()? {
-        for a in r.get("assets").and_then(|x| x.as_array()).into_iter().flatten() {
-            let ad = metin(a, "name");
-            // Sadece elle indirilen kurulum dosyaları; otomatik güncellemenin indirdiği "-guncelleme" kopyaları sayılmaz
-            if ad.contains("-guncelleme") {
-                continue;
-            }
-            if ad.ends_with(".exe") || ad.ends_with(".AppImage") || ad.ends_with(".deb") || ad.ends_with(".rpm") {
-                n += a.get("download_count").and_then(|x| x.as_u64()).unwrap_or(0);
-            }
-        }
-    }
-    Some(n)
+    let v = json_al("https://kcz.com.tr/surum/sayac.json").await.ok()?;
+    Some(v["toplam"].as_u64()? + v["eski"].as_u64().unwrap_or(0))
 }
 
 #[tauri::command]

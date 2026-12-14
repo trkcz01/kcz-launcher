@@ -483,7 +483,7 @@ fn dis_ac(app: AppHandle, adres: String) {
 }
 
 /* =========================================================
-Güncelleme (GitHub üzerinden)
+Güncelleme (kcz.com.tr üzerinden)
 ========================================================= */
 static GUNCELLEME: LazyLock<Mutex<Value>> = LazyLock::new(|| Mutex::new(json!({ "tur": "bilinmiyor" })));
 static BEKLEYEN_GUNCELLEME: LazyLock<Mutex<Option<tauri_plugin_updater::Update>>> = LazyLock::new(|| Mutex::new(None));
@@ -518,10 +518,8 @@ async fn guncelleme_gerekirse(app: AppHandle, aralik: u64) {
 /// (güncelleme, beta mı). Beta izni olanda önce beta sürüme bakılır; yoksa ya da açılamazsa herkesin sürümü.
 async fn guncelleme_ara(app: &AppHandle) -> Result<Option<(tauri_plugin_updater::Update, bool)>, String> {
     if let Some(s) = sunucu::beta_surumu().await {
-        // Önce kendi sitemiz; ulaşılamazsa GitHub'daki aynı dosya
         let adresler: Vec<url::Url> = [
             format!("https://kcz.com.tr/surum/{s}/latest.json"),
-            format!("https://github.com/trkcz01/kcz-launcher/releases/download/v{s}/latest.json"),
         ]
         .iter()
         .filter_map(|a| url::Url::parse(a).ok())
