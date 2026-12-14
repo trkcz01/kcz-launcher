@@ -2,11 +2,12 @@
    Dolap: kıyafet (şapka, maske, zırh, sırt, pelerin) ve petler.
    Modeller kozmetik.js'te (KCZ3D). Bir şey takılıysa ana ekrandaki karakter tuvalde, oyuncunun kendi
    skiniyle çizilir; hiçbir şey takılı değilse eski karakter aynen kalır.
-   Seçim bu bilgisayarda saklanır (localStorage: kcz-kozmetik).
+   Seçim bu bilgisayarda saklanır (localStorage: kcz-kozmetik) ve KCZ Core'a gönderilir: arkadaşların
+   seni kıyafetinle görür. Özel gün parçaları (ozel-gunler.js) sadece o günlerde takılır.
    ========================================================= */
 (function () {
   const ANAHTAR = 'kcz-kozmetik';
-  const TURLER = [['takim', 'Takımlar'], ['sapka', 'Şapka'], ['maske', 'Maske'], ['zirh', 'Zırh'], ['sirt', 'Sırt'], ['pelerin', 'Pelerin']];
+  const TURLER = [['takim', 'Takımlar'], ['sapka', 'Şapka'], ['maske', 'Maske'], ['zirh', 'Zırh'], ['sirt', 'Sırt'], ['pelerin', 'Pelerin'], ['ozel', 'Özel gün']];
   const GRUPLAR = [['hayvan', 'Hayvanlar'], ['kahraman', 'Kahramanlar'], ['fantastik', 'Fantastik']];
   const FANTASTIK = ['komur', 'boncuk', 'tik'];
   const PARCALAR = ['sapka', 'maske', 'zirh', 'sirt', 'pelerin'];
@@ -17,8 +18,9 @@
   function oku() {
     let v = {};
     try { v = JSON.parse(localStorage.getItem(ANAHTAR) || '{}') || {}; } catch { /* bozuksa boş */ }
+    const giyilir = (id) => TAKI[id] && (!TAKI[id].gun || KczGunler.acik(TAKI[id].gun));
     const s = { pet: PET[v.pet] ? v.pet : '', yer: v.yer === 'omuz' ? 'omuz' : 'yan' };
-    for (const p of PARCALAR) s[p] = TAKI[v[p]] && TAKI[v[p]].tur === p ? v[p] : '';
+    for (const p of PARCALAR) s[p] = giyilir(v[p]) && TAKI[v[p]].tur === p ? v[p] : '';
     return s;
   }
   let secim = oku(), tur = 'takim', grup = 'hayvan';
@@ -26,8 +28,36 @@
   function degis(yeni) {
     secim = { ...secim, ...yeni };
     try { localStorage.setItem(ANAHTAR, JSON.stringify(secim)); } catch { /* yok */ }
-    ciz('kiyafet'); ciz('pet');
+    ciz('kiyafet'); ciz('pet'); gonder();
   }
+
+  /* ---------- KCZ Core: kıyafetini arkadaşların görsün, pet seviyeleri ---------- */
+  const GIDEN = 'kcz-kozmetik-giden';
+  let gonderZaman = null, seviyeler = {};
+  function gonder() {
+    clearTimeout(gonderZaman);
+    gonderZaman = setTimeout(async () => {
+      if (!girisli) return;
+      const v = JSON.stringify(secim), im = hesapUuid + v;
+      if (localStorage.getItem(GIDEN) === im) return;
+      const r = await api.sosyal('dolap_kaydet', { p_secim: secim }).catch(() => null);
+      if (r && r.ok) { try { localStorage.setItem(GIDEN, im); } catch { /* yok */ } }
+    }, 2500);
+  }
+  async function seviyeAl() {
+    if (!girisli) return;
+    const r = await api.sosyal('petlerim').catch(() => null);
+    if (!r || !r.ok || !Array.isArray(r.veri)) return;
+    seviyeler = Object.fromEntries(r.veri.map((x) => [x.pet, x])); ciz('pet');
+  }
+  // Özel gün bitince parça kendiliğinden çıkar
+  function gunDenetle() { const y = oku(); if (JSON.stringify(y) !== JSON.stringify(secim)) degis(y); else ciz('kiyafet'); }
+  window.KczDolap = {
+    secim: () => ({ ...secim }), takili, seviye: (id) => (seviyeler[id] || {}).seviye || 1, dk: (id) => (seviyeler[id] || {}).dk || 0,
+    // Seviye = 1 + √(dakika / 20), en çok 50 (KCZ Core ile aynı)
+    sonraki: (id) => { const s = window.KczDolap.seviye(id); return s >= 50 ? null : { bas: 20 * (s - 1) ** 2, son: 20 * s * s }; },
+    yenile: () => { gonder(); seviyeAl(); }, gunDenetle, pikselAl: (a) => pikselAl(a, 64, 64), poz: (ad) => POZLAR[ad],
+  };
 
   /* ---------- Kartlar ---------- */
   function resim(model, w, h) {
@@ -66,7 +96,8 @@
     if (ad === 'kiyafet') {
       suzgec($('kozTurler'), TURLER, tur, (t) => { tur = t; ciz('kiyafet'); });
       const raf = $('kozRaf'); raf.textContent = '';
-      if (tur === 'takim') {
+      if (tur === 'ozel') KczGunler.ciz(raf, (id, not, acik) => { const t = TAKI[id].tur, b = kart(TAKI[id].ad, not, secim[t] === id, { id }, () => degis({ [t]: secim[t] === id ? '' : id })); if (!acik) { b.disabled = true; b.classList.add('kilitli'); } return b; }, TAKI);
+      else if (tur === 'takim') {
         const bos = Object.fromEntries(PARCALAR.map((p) => [p, '']));
         raf.append(kart('Boş', '', !PARCALAR.some((p) => secim[p]), null, () => degis(bos)));
         for (const id of Object.keys(TAKIM)) {
@@ -75,14 +106,15 @@
         }
       } else {
         raf.append(kart('Boş', '', !secim[tur], null, () => degis({ [tur]: '' })));
-        for (const id of Object.keys(TAKI)) if (TAKI[id].tur === tur) raf.append(kart(TAKI[id].ad, '', secim[tur] === id, { id }, () => degis({ [tur]: secim[tur] === id ? '' : id })));
+        for (const id of Object.keys(TAKI)) if (TAKI[id].tur === tur && (!TAKI[id].gun || KczGunler.acik(TAKI[id].gun))) raf.append(kart(TAKI[id].ad, '', secim[tur] === id, { id }, () => degis({ [tur]: secim[tur] === id ? '' : id })));
       }
     } else {
       suzgec($('petTurler'), GRUPLAR, grup, (g) => { grup = g; ciz('pet'); });
       const raf = $('petRaf'); raf.textContent = '';
       raf.append(kart('Petsiz', '', !secim.pet, null, () => degis({ pet: '' })));
-      for (const id of Object.keys(PET)) if (petGrubu(id) === grup) raf.append(kart(PET[id].ad, PET[id].tur, secim.pet === id, { id: id === 'mini' ? 'mini:' + skinKimligi() : id }, () => degis({ pet: secim.pet === id ? '' : id })));
+      for (const id of Object.keys(PET)) if (petGrubu(id) === grup) raf.append(kart(PET[id].ad, seviyeler[id] ? `${dilT(PET[id].tur)} · ${dilT('Sv.')} ${seviyeler[id].seviye}` : PET[id].tur, secim.pet === id, { id: id === 'mini' ? 'mini:' + skinKimligi() : id }, () => degis({ pet: secim.pet === id ? '' : id })));
       suzgec($('petYer'), [['yan', 'Yanında'], ['omuz', 'Omzunda']], secim.yer, (y) => degis({ yer: y }));
+      petCubugu($('petSeviye'), secim.pet, PET, window.KczDolap.dk(secim.pet));
     }
   }
   window.dolapKozmetikAc = ciz;
@@ -162,9 +194,10 @@
     const sk = skinKimligi(), poz = !hareketsiz && POZLAR[e], resmi = !secim.pelerin && aktifPelerin ? pikselAl(aktifPelerin, 64, 32) : null;
     if (hareketsiz) { const im = JSON.stringify([secim, sk, s.doku, s.ince, aci, !!resmi]); if (im === durgunImza) return; durgunImza = im; }
     const bas = performance.now();
-    try { sahneCiz(T, { ...secim, skin: sk, resmi, poz: poz ? (b, a) => poz(b, a, (ms - emoteBas) / 1000) : null }, t, aci); } catch (x) { console.error('kozmetik', x); secim = { ...secim, pet: '', sapka: '', maske: '', zirh: '', sirt: '', pelerin: '' }; return; }
+    try { sahneCiz(T, { ...secim, sv: (seviyeler[secim.pet] || {}).seviye, skin: sk, resmi, poz: poz ? (b, a) => poz(b, a, (ms - emoteBas) / 1000) : null }, t, aci); } catch (x) { console.error('kozmetik', x); secim = { ...secim, pet: '', sapka: '', maske: '', zirh: '', sirt: '', pelerin: '' }; return; }
     g.putImageData(new ImageData(T.px, w, h), 0, 0);
     sure += (performance.now() - bas - sure) * 0.08;
   }
   requestAnimationFrame(kare);
+  setInterval(() => { if (!document.hidden && oyunDurumu !== 'acik') { gunDenetle(); window.KczDolap.yenile(); } }, 10 * 60000);
 })();

@@ -941,10 +941,15 @@ async fn tur(d: &mut Durum, v: &Value) {
     }
 
     // Yakındakiler: kime bağlanılacak, ses ne kadar açık
-    let yakin: HashMap<String, f64> = v["yakinlar"]
-        .as_array()
-        .map(|a| a.iter().map(|y| (temiz(&metin(y, "uuid")), y["mesafe"].as_f64().unwrap_or(0.0))).collect())
-        .unwrap_or_default();
+    // Grup sesinde mesafe yok: odadaki herkes yanındaymış gibi duyulur
+    let yakin: HashMap<String, f64> = if v["grup"].as_bool().unwrap_or(false) {
+        d.odadakiler.keys().filter(|u| **u != d.ben).map(|u| (u.clone(), 0.0)).collect()
+    } else {
+        v["yakinlar"]
+            .as_array()
+            .map(|a| a.iter().map(|y| (temiz(&metin(y, "uuid")), y["mesafe"].as_f64().unwrap_or(0.0))).collect())
+            .unwrap_or_default()
+    };
     let mut adaylar: Vec<(&String, &f64)> =
         yakin
             .iter()

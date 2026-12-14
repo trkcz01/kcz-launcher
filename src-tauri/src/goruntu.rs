@@ -72,6 +72,26 @@ pub fn ekran_goruntusu_klasor(app: AppHandle) -> bool {
     app.opener().open_path(k.display().to_string(), None::<&str>).is_ok()
 }
 
+/// Profil kartı: arayüzün çizdiği PNG ekran görüntülerinin yanına kaydedilir ve panoya kopyalanır
+#[tauri::command]
+pub fn profil_karti_kaydet(app: AppHandle, veri: String) -> Value {
+    use base64::Engine;
+    let s = (|| -> Sonuc<Value> {
+        let ham = veri.strip_prefix("data:image/png;base64,").ok_or_else(|| "Resim hazırlanamadı.".to_string())?;
+        let b = base64::engine::general_purpose::STANDARD.decode(ham).h()?;
+        if b.len() > 8 * 1024 * 1024 || !b.starts_with(&[0x89, b'P', b'N', b'G']) {
+            return Err("Resim hazırlanamadı.".into());
+        }
+        let k = klasor();
+        std::fs::create_dir_all(&k).h()?;
+        let ad = format!("kcz-profil-{}.png", zaman_ms(SystemTime::now()));
+        let yol = k.join(&ad);
+        std::fs::write(&yol, b).h()?;
+        Ok(json!({ "ad": ad, "kopyalandi": panoya(&app, &yol).is_ok() }))
+    })();
+    sonuc_json(s)
+}
+
 /* ---------- Oyun açıkken: yeni ekran görüntüsünü panoya kopyala ---------- */
 static IZLIYOR: AtomicBool = AtomicBool::new(false);
 

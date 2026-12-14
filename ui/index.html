@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title>KCZ Launcher</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="sosyal.css">
 </head>
 <body data-tema="gri" data-saydam="1" data-sayfa="ana">
 
@@ -63,6 +64,7 @@
     <div class="sunucular" id="arkadaslar" hidden>
       <div class="benim-id" id="benimIdKutu" hidden><span>Senin ID'n</span><b id="benimId">——————</b><button class="mini-ikon" id="benimIdKopyala" title="ID'ni kopyala" aria-label="ID'ni kopyala">⧉</button></div>
       <div class="satir arkadas-ekle"><input id="arkadasAd" maxlength="6" inputmode="numeric" placeholder="Arkadaşının ID'si" spellcheck="false" autocomplete="off"><button class="birincil kucuk" id="arkadasEkle">İstek gönder</button></div>
+      <div id="grupListe"></div>
       <div id="arkadasListe"></div>
       <small class="bos-yazi arkadas-not">Arkadaşın ID'sini sol alttaki profil kartında görür. İsteği kabul edince birbirinizi listede görürsünüz.</small>
     </div>
@@ -184,6 +186,7 @@
         <div class="sahne-golge" aria-hidden="true"></div>
         <div class="tozlar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="zemin" aria-hidden="true"></div>
+        <div class="lobi" id="lobi" hidden aria-label="Arkadaşların"></div>
         <div class="vitrin" id="vitrin"></div>
         <div class="ust-duyuru cam" id="ustDuyuru" hidden role="status"><span class="ust-duyuru-ikon">📣</span><p id="ustDuyuruMetin"></p><button class="mini-ikon" id="ustDuyuruKapat" aria-label="Duyuruyu kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 
@@ -246,6 +249,7 @@
             <div class="dolap-bolum" data-dbolum="pet">
               <div class="koz-suzgec" id="petTurler"></div>
               <div class="koz-raf" id="petRaf"></div>
+              <div class="pet-seviye" id="petSeviye" hidden></div>
               <div class="koz-suzgec koz-yer" id="petYer"></div>
               <small class="dolap-not">Deneme sürümü: petler şimdilik sadece launcher'da görünür, oyunda görünmez.</small>
             </div>
@@ -439,6 +443,10 @@
               </label>
             </div>
             <div class="ayar-grup">
+              <label class="ayar-kart" data-ara="lobi arkadaş karakter ana ekran canlı">
+                <div class="ayar-yazi"><b>Arkadaşlarım ana ekranda dursun</b><small>Karakterleri kıyafetleri ve petleriyle yanında durur, oyunda olan el sallar.</small></div>
+                <input id="lobiSec" type="checkbox" class="anahtar">
+              </label>
               <!-- Siyah temanın arka plan rengi (Gri seçilirse eski Gri teması gibi) -->
               <div class="ayar-kart dikey" id="temaRengiKart" hidden>
                 <div class="ayar-yazi"><b>Tema rengi <span class="ton-ad" id="temaRengiAd">Siyah</span></b><small>Siyah temanın arka planı ve panelleri bu renge bürünür. Gri, eski Gri teması gibidir.</small></div>
@@ -753,6 +761,10 @@
                 <div class="ayar-yazi"><b>Arkadaşlarım durumumu görsün</b><small>Çevrimiçi olduğunu, hangi sunucuda olduğunu ve oynama süreni görürler.</small></div>
                 <input id="durumPaylasSec" type="checkbox" class="anahtar">
               </label>
+              <div class="ayar-kart dikey" data-ara="engel engelle engellenen block şikayet">
+                <div class="ayar-yazi"><b>Engellediğin oyuncular</b><small id="engelBos">Kimseyi engellemedin.</small></div>
+                <div class="sifre-liste" id="engelListe"></div>
+              </div>
               <label class="ayar-kart">
                 <div class="ayar-yazi"><b>Discord'da durum göster</b><small>Oyundayken arkadaşların Discord'da "KCZ oynuyor" görür.</small></div>
                 <input id="discordSec" type="checkbox" class="anahtar">
@@ -1113,6 +1125,7 @@
 <div class="perde" id="profilPerde" hidden>
   <div class="profil-kart">
     <button class="mini-ikon profil-kapat" id="profilKapat" aria-label="Kapat">×</button>
+    <canvas class="profil-karakter" id="profilKarakter" width="300" height="360" hidden aria-hidden="true"></canvas>
     <div class="profil-ust">
       <span class="ark-ikon-kap profil-kafa"><img id="profilKafa" class="ark-ikon" alt=""><i class="ark-nokta"></i></span>
       <div class="profil-kim">
@@ -1129,6 +1142,7 @@
         <div class="satir profil-duzen-alt"><small id="profilSayac">0/120</small><button class="birincil kucuk" id="profilKaydet">Kaydet</button></div>
       </div>
     </div>
+    <div class="pet-seviye" id="profilPet" hidden></div>
     <div class="profil-istatistik">
       <div><b id="profilToplam">0 sa</b><small>Toplam oynama</small></div>
       <div><b id="profilHafta">0 dk</b><small>Son 7 gün</small></div>
@@ -1140,6 +1154,8 @@
       <button class="ikincil" id="profilKatil" hidden title="Arkadaşının oynadığı sunucuya katıl">Katıl</button>
       <button class="ikincil" id="profilDavet" title="Seçili sunucuna çağır">Davet et</button>
     </div>
+    <button class="birincil" id="profilPaylas" hidden>Kartımı resim olarak paylaş</button>
+    <button class="bag" id="profilSikayet" hidden>Şikayet et ya da engelle</button>
   </div>
 </div>
 
@@ -1163,6 +1179,7 @@
       <button id="sohbetProfil">Profilini gör</button>
       <button id="sohbetDavet">Sunucuma davet et</button>
       <button id="sohbetIdKopyala">ID'sini kopyala</button>
+      <button id="sohbetSikayet">Şikayet et ya da engelle</button>
       <button id="sohbetCikar" class="tehlike">Arkadaşlıktan çıkar</button>
     </div>
   </header>
@@ -1181,6 +1198,61 @@
     </button>
   </form>
 </aside>
+
+<!-- Grup sohbeti -->
+<aside class="sohbet" id="grupSohbet" hidden>
+  <header class="sohbet-ust">
+    <span class="grup-kafalar" id="grupKafalar"></span>
+    <span class="sohbet-kim"><b id="grupAd" translate="no">Grup</b><small id="grupDurum"></small></span>
+    <button class="mini-ikon" id="grupMenuBtn" title="Grup üyeleri" aria-label="Grup üyeleri">⋮</button>
+    <button class="mini-ikon" id="grupKapat" title="Kapat" aria-label="Kapat">×</button>
+    <div class="sohbet-menu grup-menu" id="grupMenu" hidden></div>
+  </header>
+  <div class="grup-ses" id="grupSes"></div>
+  <div class="sohbet-akis" id="grupAkis"></div>
+  <form class="sohbet-yaz" id="grupForm" autocomplete="off">
+    <input id="grupGirdi" maxlength="500" placeholder="Gruba yaz…" spellcheck="false">
+    <button class="birincil" type="submit" aria-label="Gönder"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z"/></svg></button>
+  </form>
+</aside>
+
+<!-- Grup kur / üye ekle -->
+<div class="perde" id="grupPerde" hidden>
+  <div class="profil-kart sosyal-kart">
+    <button class="mini-ikon profil-kapat" id="grupPerdeKapat" aria-label="Kapat">×</button>
+    <b class="sosyal-baslik" id="grupPerdeBaslik">Grup kur</b>
+    <div class="satir" id="grupAdSatir"><input id="grupAdGirdi" maxlength="30" placeholder="Grubun adı" spellcheck="false"></div>
+    <div class="grup-sec" id="grupSec"></div>
+    <button class="birincil" id="grupTamam">Grubu kur</button>
+  </div>
+</div>
+
+<!-- Şikayet et / engelle -->
+<div class="perde" id="sikayetPerde" hidden>
+  <div class="profil-kart sosyal-kart">
+    <button class="mini-ikon profil-kapat" id="sikayetKapat" aria-label="Kapat">×</button>
+    <b class="sosyal-baslik" id="sikayetBaslik">Oyuncu</b>
+    <div class="sikayet-bolum">
+      <span class="ark-baslik">Şikayet et</span>
+      <div class="sikayet-nedenler" id="sikayetNedenler" role="radiogroup"></div>
+      <textarea id="sikayetAciklama" maxlength="500" rows="2" placeholder="Ne oldu? (isteğe bağlı)"></textarea>
+      <label class="sikayet-onay"><input type="checkbox" id="sikayetMesajlar" checked> Aramızdaki son 20 mesajı ekle</label>
+      <button class="birincil" id="sikayetGonder">Şikayeti gönder</button>
+      <small class="soluk">Şikayetini KCZ yöneticileri görür. Bu oyuncuya haber verilmez.</small>
+    </div>
+    <div class="sikayet-bolum">
+      <span class="ark-baslik">Engelle</span>
+      <small class="soluk">Sana mesaj, istek ve davet gönderemez, sesini duyamaz. Arkadaşsanız arkadaşlığınız biter.</small>
+      <button class="ikincil tehlike" id="engelleBtn">Engelle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sesli odadayken her sayfada duran çubuk -->
+<div class="ses-cubugu cam" id="sesCubugu" hidden>
+  <i class="ses-isik"></i><span class="ses-yazi"><b id="sesCubukAd" translate="no"></b><small id="sesCubukKim"></small></span>
+  <button class="ikincil kucuk" id="sesSustur">Mikrofonu kapat</button><button class="ikincil kucuk tehlike" id="sesAyril">Ayrıl</button>
+</div>
 
 <div class="perde foto-perde" id="fotoPerde" hidden>
   <img id="fotoResim" alt="">
@@ -1294,7 +1366,9 @@
 <script src="oyna-efekt.js"></script>
 <script src="app.js"></script>
 <script src="kozmetik.js"></script>
+<script src="ozel-gunler.js"></script>
 <script src="dolap-kozmetik.js"></script>
+<script src="sosyal.js"></script>
 <script src="ses.js"></script>
 </body>
 </html>

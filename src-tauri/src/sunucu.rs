@@ -223,7 +223,7 @@ pub(crate) fn kimlik_hatasi(e: String) -> String {
     } else if c("KIMLIK_BASKA") {
         "Bu hesabın ID'si başka bir bilgisayardaki launcher'a bağlı.".into()
     } else if c("Could not find the function") || c("does not exist") {
-        "Sunucu henüz güncellenmedi (guncelleme-4.sql çalıştırılmalı).".into()
+        "Bu özellik sunucuda henüz açılmadı.".into()
     } else {
         e
     }
@@ -851,7 +851,7 @@ pub fn oyun_kopru_baslat() {
 /* ---------- KCZ yakınlık sesli sohbeti ----------
    Ses launcher'daki WebRTC ile doğrudan oyuncular arasında gider. Oyun (KCZ Client) yakındaki
    oyuncuları config/kcz-ses.json'a yazar; burası onu okuyup arayüze "ses-durum" olayı olarak iletir.
-   Eşleştirme mesajları (teklif/cevap/aday) Supabase üzerinden geçer. */
+   Eşleştirme mesajları (teklif/cevap/aday) KCZ Core üzerinden geçer. */
 static SES_KOPRU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn ses_kopru_baslat() {
@@ -881,7 +881,10 @@ pub fn ses_kopru_baslat() {
                     #[cfg(target_os = "linux")]
                     {
                         let _ = (&mut uyandirildi, &mut son, &mut son_gonderme, aktif);
-                        crate::ses_yerel::guncelle(v);
+                        // Grup sesindeyken yakınlık sesi susar
+                        if !GRUP_SES.load(std::sync::atomic::Ordering::SeqCst) {
+                            crate::ses_yerel::guncelle(v);
+                        }
                     }
                     #[cfg(not(target_os = "linux"))]
                     {
@@ -905,11 +908,55 @@ pub fn ses_kopru_baslat() {
         }
         gonder("ses-durum", json!({ "aktif": false }));
         #[cfg(target_os = "linux")]
-        crate::ses_yerel::kapat();
+        if !GRUP_SES.load(std::sync::atomic::Ordering::SeqCst) {
+            crate::ses_yerel::kapat();
+        }
         let _ = std::fs::remove_file(&dosya);
         let _ = std::fs::remove_file(config.join("kcz-ses-durum.json"));
         SES_KOPRU.store(false, std::sync::atomic::Ordering::SeqCst);
     });
+}
+
+/* ---------- Sosyal: gruplar, engelleme, şikayet, pet seviyesi, arkadaşların kıyafeti ----------
+   Arayüz sadece bu listedeki işlemleri çağırabilir; kimlik her istekte burada eklenir. */
+const SOSYAL: &[&str] = &[
+    "engelle", "engel_kaldir", "engel_listesi", "sikayet_et", "petlerim", "arkadas_dolap", "dolap_kaydet",
+    "dogum_gunu", "dogum_gunu_kaydet", "grup_kur", "grup_ekle", "grup_cik", "grup_listesi",
+    "grup_mesaj_gonder", "grup_mesajlari_al",
+];
+
+#[tauri::command]
+pub async fn sosyal(islem: String, veri: Option<Value>) -> Value {
+    let s = async {
+        if !SOSYAL.contains(&islem.as_str()) {
+            return Err("Bilinmeyen işlem.".to_string());
+        }
+        let (u, s, _) = kimlik().await?;
+        let mut govde = match veri {
+            Some(Value::Object(m)) => m,
+            _ => serde_json::Map::new(),
+        };
+        govde.insert("p_uuid".into(), json!(u));
+        govde.insert("p_sir".into(), json!(s));
+        rpc(&islem, Value::Object(govde), None).await.map_err(kimlik_hatasi)
+    }
+    .await;
+    sonuc_json(s)
+}
+
+/// Grup sesi açık mı: açıkken oyun başlayınca pencere kapatılmaz, sadece gizlenir (Windows'ta ses arayüzde çalışır)
+pub static GRUP_SES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Arayüz grup sesini açar/kapatır. Linux'ta ses Rust tarafında işlenir: durum ses_yerel'e verilir.
+#[tauri::command]
+pub fn grup_ses(acik: bool, durum: Option<Value>) {
+    let once = GRUP_SES.swap(acik, std::sync::atomic::Ordering::SeqCst);
+    #[cfg(target_os = "linux")]
+    if acik || once {
+        crate::ses_yerel::guncelle(durum.filter(|_| acik).unwrap_or_else(|| json!({ "aktif": false })));
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (once, durum);
 }
 
 #[tauri::command]
@@ -963,7 +1010,7 @@ pub async fn ses_sinyalleri_al() -> Value {
     sonuc_json(s)
 }
 
-/// Sesli sohbet aktarma sunucusu (Cloudflare TURN) için geçici şifre: Supabase "turn" fonksiyonundan.
+/// Sesli sohbet aktarma sunucusu (Cloudflare TURN) için geçici şifre: KCZ Core'dan.
 /// 5 saat saklanır. Fonksiyon kurulmamışsa hata döner (o zaman sadece arkadaşlarla doğrudan bağlanılır).
 static ICE: LazyLock<Mutex<Option<(std::time::Instant, Value)>>> = LazyLock::new(Default::default);
 /// Son başarısız deneme: kurulmamışsa dakikada bir sorulsun
@@ -1024,6 +1071,9 @@ pub fn ses_durum_yaz(bagli: u32, konusanlar: Vec<String>, hata: Option<String>, 
                 v[k] = x;
             }
         }
+    }
+    if GRUP_SES.load(std::sync::atomic::Ordering::SeqCst) {
+        gonder("grup-ses-durum", v.clone());
     }
     if std::fs::write(&gecici, v.to_string()).is_ok() {
         let _ = std::fs::rename(&gecici, &d);

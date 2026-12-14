@@ -2,7 +2,8 @@
    KCZ yakınlık sesli sohbeti (launcher tarafı)
    - Oyun (KCZ Client) 5 kez/sn "ses-durum" yollar: sunucu, ben, bas-konuş, yakındakiler (mesafe)
      ve ses ayarları (bas-konuş / sesle aç, eşik, mikrofon ve genel ses, kişi başı ses, cihazlar).
-   - Aynı sunucudaki KCZ oyuncuları Supabase'teki "odada" buluşur; ses WebRTC ile doğrudan gider.
+   - Aynı sunucudaki KCZ oyuncuları KCZ Core'daki "odada" buluşur; ses WebRTC ile gider.
+   - Grup sesi: launcher'dan açılır, mesafe yoktur. Açıkken oyunun yakınlık sesi susar (aynı anda tek oda).
    - Ses mesafeye göre kısılır: 0 blokta tam, MESAFE'de sıfır. Sadece yakındakilere bağlanılır.
    - Ses işleme Web Audio'da: mikrofon → kcz-mik (kazanç, kapı, seviye) → gönderilen iz;
      gelen ses → kcz-olcer (kim konuşuyor) → kişi kazancı → genel ses → hoparlör.
@@ -116,6 +117,7 @@
           mikSeviye = Number(e.data && e.data.s) || 0;
           mikAcik = !!(e.data && e.data.a);
           if (ayar.ekran) durumYaz();
+          grupTik();
         };
         grafik = { ctx, mikDugum, gonder, gonderim, deneme, ana, kaynak: null };
         return grafik;
@@ -411,6 +413,46 @@
     }
   }
 
+  /* ---------- Grup sesi ---------- */
+  let grup = null; // {oda, ben, sustur}
+  let sonOyun = null; // oyundan gelen son ses ayarları (cihaz, ses düzeyi, kişi sesleri)
+  let grupSon = 0;
+  const grupDurumu = () => ({
+    ...(sonOyun || {}), aktif: true, grup: true, sunucu: grup.oda, ben: grup.ben, konus: true, mod: 'ses', esik: sonOyun ? sonOyun.esik : 0.4,
+    mikKapali: grup.sustur, sagir: false, deneme: false, ekran: false, sadeceArkadas: false, yakinlar: [],
+  });
+  function grupTik(zorla) {
+    if (!grup || (!zorla && Date.now() - grupSon < 450)) return;
+    grupSon = Date.now();
+    // Linux'ta ses Rust tarafında işlenir; burası sadece durumu verir
+    api.grupSes(true, grupDurumu()).catch(() => {});
+    if (!LINUX) isle(grupDurumu());
+  }
+  setInterval(() => grupTik(), 500); // pencere gizliyken mikrofon işleyicisinin mesajları da tetikler
+  api.grupSes(false).catch(() => {}); // arayüz yeniden yüklendiyse eski kalmasın
+  window.KczGrupSes = {
+    oda: () => (grup ? grup.oda : null),
+    sustur: (v) => { if (grup) { grup.sustur = v === undefined ? !grup.sustur : !!v; grupTik(true); } return !!grup && grup.sustur; },
+    async katil(id, ben) {
+      const b = temiz(ben);
+      if (!b) return 'Önce Microsoft hesabınla giriş yap.';
+      if (!LINUX && !window.RTCPeerConnection) return 'Bu bilgisayarda sesli oda açılamıyor.';
+      const r = await api.sesKatil('grup:' + id); // üye değilsen ya da susturulduysan burada söylenir
+      if (!r || !r.ok) return (r && r.hata) || 'Sesli sohbete bağlanılamadı';
+      grup = { oda: 'grup:' + id, ben: b, sustur: false };
+      mikIzinYok = false; hata = '';
+      grupTik(true);
+      return '';
+    },
+    ayril() {
+      if (!grup) return;
+      grup = null;
+      api.grupSes(false).catch(() => {});
+      if (!LINUX) isle(sonOyun && sonOyun.aktif && Date.now() - sonOyunZaman < 3000 ? sonOyun : { aktif: false });
+      else api.sesAyril().catch(() => {});
+    },
+  };
+
   async function guncelle(d) {
     ayarAl(d);
     if (!d || !d.aktif || !d.sunucu || !d.ben) {
@@ -467,7 +509,7 @@
     }
 
     // Yakındakiler: mesafe, kime bağlanılacak
-    const yakin = new Map((d.yakinlar || []).map((y) => [temiz(y.uuid), Number(y.mesafe) || 0]));
+    const yakin = d.grup ? new Map([...odadakiler.keys()].filter((u) => u !== ben).map((u) => [u, 0])) : new Map((d.yakinlar || []).map((y) => [temiz(y.uuid), Number(y.mesafe) || 0]));
     const adaylar = [...yakin.entries()]
       .filter(([u, m]) => m <= BAGLAN && odadakiler.has(u) && (!sadeceArkadas || odadakiler.get(u).arkadas))
       .sort((a, b) => a[1] - b[1])
@@ -498,7 +540,12 @@
   let isleniyor = false;
   let isBasladi = 0;
   let bekleyen = null;
-  api.sesDurumDinle(async (d) => {
+  let sonOyunZaman = 0;
+  api.sesDurumDinle((d) => {
+    if (d && d.sunucu) { sonOyun = d; sonOyunZaman = Date.now(); }
+    if (!grup) isle(d); // grup sesindeyken yakınlık sesi beklemede
+  });
+  async function isle(d) {
     if (isleniyor) {
       // Ayarlar beklemeden uygulansın (sürgü, bas-konuş); tur bitince son durum işlenir
       ayarAl(d);
@@ -525,7 +572,7 @@
         await guncelle(b);
       }
     } catch (x) { console.warn('KCZ ses', x); } finally { isleniyor = false; }
-  });
+  }
   window.addEventListener('beforeunload', () => {
     try { odadanCik(); } catch { /* yok */ }
     try { mikrofonBirak(); } catch { /* yok */ }

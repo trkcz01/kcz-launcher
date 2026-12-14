@@ -70,6 +70,14 @@ fn uyut() {
         }
         return;
     }
+    // Grup sesi açıksa konuşma kesilmesin: pencere kapatılmaz, sadece gizlenir
+    if sunucu::GRUP_SES.load(std::sync::atomic::Ordering::SeqCst) {
+        if let Some(w) = ana_pencere() {
+            pencere_boyutunu_kaydet();
+            let _ = w.hide();
+        }
+        return;
+    }
     if let Some(w) = ana_pencere() {
         pencere_boyutunu_kaydet();
         UYUYOR.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1369,6 +1377,8 @@ pub fn run() {
             sunucu::profil_kaydet,
             sunucu::davet_gonder,
             sunucu::davetleri_al,
+            sunucu::sosyal,
+            sunucu::grup_ses,
             sunucu::ses_katil,
             sunucu::ses_ayril,
             sunucu::ses_sinyal_gonder,
@@ -1389,6 +1399,7 @@ pub fn run() {
             goruntu::ekran_goruntusu_kopyala,
             goruntu::ekran_goruntusu_sil,
             goruntu::ekran_goruntusu_klasor,
+            goruntu::profil_karti_kaydet,
             klip::klip_durum,
             klip::klip_hazirla,
             klip::klip_kaydet,

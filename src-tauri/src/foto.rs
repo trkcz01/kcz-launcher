@@ -1,4 +1,4 @@
-// Konumlu Anı: ekran görüntüsünü arkadaşa gönder. Fotoğraf küçültülüp JPEG olarak Supabase'e gider,
+// Konumlu Anı: ekran görüntüsünü arkadaşa gönder. Fotoğraf küçültülüp JPEG olarak KCZ Core'a gider,
 // yanında not ve çekildiği yer (sunucu, boyut, koordinat) bulunur. Alan taraf launcher'da ya da
 // oyunun içinde görür; oyun için PNG'ye çevrilip config/kcz-fotolar klasörüne konur.
 use crate::ortak::*;
@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
-/// Supabase'deki sınır 700.000; biraz pay bırak
+/// KCZ Core'daki sınır 700.000; biraz pay bırak
 const EN_FAZLA: usize = 660_000;
 
 fn ekran_klasoru() -> PathBuf {

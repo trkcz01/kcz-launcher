@@ -534,6 +534,36 @@
     kuru: pel('Korsan pelerini', '#1b1a20', { w: '#efe8d8', r: '#a32828' }, ['rrrrrrrrrr', '..........', '...wwww...', '..wwwwww..', '..w..w..w.'.replace('w..w..w.', 'w.ww.w..'), '..w.ww.w..', '..wwwwww..', '...wwww...', '...w..w...', '.w......w.', '..ww..ww..', '....ww....', '..ww..ww..', '.w......w.', '..........', 'rrrrrrrrrr']),
     neon: pel('Neon pelerini', '#14121f', { c: '#35e6ff', m: '#ff3fa4', k: '#241f38' }, ['cccccccccc', '..........', '....mm....', '...m..m...', '..m.cc.m..', '.m.c..c.m.', 'm.c....c.m', '.c..mm..c.', 'c..m..m..c', '..m....m..', '.m..cc..m.', 'm..c..c..m', '..c....c..', '.c......c.', 'k.k.k.k.k.', 'mmmmmmmmmm']),
   });
+  /* Özel gün parçaları: launcher sadece o günlerde açar (alan: gun) */
+  const balon = (n, x, y, z, c, a) => kemik(n, [x, y, z], [K([-0.15, -9, -0.15], [0.3, 9, 0.3], '#e8e4da', { g: 0 }), K([-0.5, -0.5, -0.5], [1, 0.6, 1], a), K([-1.5, 0, -1.5], [3, 1, 3], c), K([-2.2, 0.8, -2.2], [4.4, 4, 4.4], c, { on: ['w..', '...', '...'], g: 0.05 }), K([-1.5, 4.6, -1.5], [3, 0.8, 3], c)]);
+  const gunlu = (gun, l) => { for (const [k, v] of Object.entries(l)) TAKI[k] = Object.assign(v, { gun }); };
+  gunlu('dogum', {
+    parti: sapka('Parti şapkası', () => bas('par', [K([-3.9, 7.4, -3.9], [7.8, 1, 7.8], '#ffd24a'), K([-3.4, 8.3, -3.4], [6.8, 1.8, 6.8], '#ff4f7b', dort(['.w...c.', '...y...'])), K([-2.5, 10, -2.5], [5, 1.8, 5], '#38b6ff', dort(['..w..', 'y...w'])), K([-1.5, 11.7, -1.5], [3, 1.6, 3], '#ff4f7b', dort(['.y.', 'w..']))],
+      [kemik('pon', [0, 13.2, 0], [K([-1.1, 0, -1.1], [2.2, 2, 2.2], '#fff3c4', { g: 0.12 })])]), { pal: { w: '#ffffff', y: '#ffe066', c: '#9be7ff' }, can(t, b) { b.pon.r = [0, t * 30, sin(t * 3) * 6]; } }),
+    balonlar: { ad: 'Uçan balonlar', tur: 'sirt', yer: 'sirt', boy: 30, pal: { w: '#ffffff' }, kur: () => kemik('bl', [0, 0, 0], [K([-1.2, -5, -1.6], [2.4, 2.4, 1.6], '#ffd24a')], [balon('b1', -8, 3, -3, '#ff4f7b', '#d93762'), balon('b2', 8, 4.5, -3, '#38b6ff', '#1f93d8'), balon('b3', 2, 6.5, -6, '#ffd24a', '#e0ad1c')]),
+      can(t, b) { b.b1.r = [sin(t * 1.3) * 4, 0, 30 + sin(t) * 4]; b.b2.r = [sin(t * 1.1 + 1) * 4, 0, -30 + sin(t * 1.2) * 4]; b.b3.r = [-4 + sin(t * 1.4) * 4, 0, sin(t * 0.9) * 5]; } },
+  });
+  gunlu('yilbasi', {
+    noel: sapka('Yılbaşı şapkası', () => bas('noe', [K([-5, 5.6, -5], [10, 2.4, 10], '#f7f4ee', { g: 0.1 }), K([-4.5, 7.9, -4.5], [9, 2.4, 9], '#c9252d')], [kemik('n1', [0, 10.1, 0], [K([-3.5, 0, -3.5], [7, 2.4, 7], '#d32d35')], [kemik('n2', [0, 2.1, 0], [K([-2.4, 0, -2.4], [4.8, 2.6, 4.8], '#c9252d')], [kemik('n3', [0, 2.3, 0], [K([-1.4, 0, -1.4], [2.8, 2.6, 2.8], '#b81f27'), K([-1.5, 2.3, -1.5], [3, 2.8, 3], '#ffffff', { g: 0.1 })], [], [0, 0, -42])], [0, 0, -34])], [-4, 0, -12])]), { can(t, b) { b.n3.r = [sin(t * 1.5) * 5, 0, -42 + sin(t * 1.9) * 5]; } }),
+    hediye: { ad: 'Hediye çuvalı', tur: 'sirt', yer: 'sirt', boy: 18, kur: () => kemik('hed', [0, 0, 0], [K([-4.6, -13, -6.4], [9.2, 8.6, 6.2], '#a8262c', { g: 0.1 }), K([-3.8, -4.6, -5.6], [7.6, 2.4, 4.8], '#b82f35', { g: 0.1 }), K([-4.1, -3, -5.9], [8.2, 1, 5.4], ALTIN), K([-3.4, -2, -5.2], [3.4, 3.6, 3.6], '#2f8f5b'), K([-2.1, -1.9, -5.4], [0.8, 3.7, 4], '#ffe9a8'), K([0.6, -2, -5], [3, 2.4, 3.2], '#3d7fd0'), K([1.7, -1.9, -5.2], [0.7, 2.5, 3.6], '#ffffff'), K([-2.6, 1.6, -3.8], [1.8, 0.8, 0.9], '#ffe9a8'), K([-0.2, 0.4, -2.2], [0.8, 5, 0.8], '#ffffff', dort(['r', 'w', 'r', 'w', 'r'])), K([-0.2, 4.8, -2.2], [2.8, 0.8, 0.8], '#d32d35')]), pal: { r: '#d32d35', w: '#ffffff' } },
+    karpel: pel('Kar pelerini', '#b3242b', { w: '#ffffff', k: '#8f1b21' }, ['wwwwwwwwww', '..........', '.....w....', '..w.www.w.', '...w.w.w..', '....www...', '.wwwwwwww.'.replace('wwwwwwww', 'wwwwwwww'), '....www...', '...w.w.w..', '..w.www.w.', '.....w....', '..........', '..k....k..', '.k.k..k.k.', 'wwwwwwwwww', 'wwwwwwwwww']),
+  });
+  gunlu('bayram', {
+    takke: sapka('Bayram takkesi', () => bas('tak', [K([-4.6, 6.4, -4.6], [9.2, 2.4, 9.2], '#f7f3e8', dort(['.g.g.g.g.', 'g.g.g.g.g'])), K([-4.2, 8.7, -4.2], [8.4, 1, 8.4], '#fffaf0'), K([-2.6, 9.6, -2.6], [5.2, 0.5, 5.2], '#e9d9a6')]), { pal: { g: '#c9a13a' } }),
+    sekerlik: { ad: 'Bayram şekeri sepeti', tur: 'sirt', yer: 'sirt', boy: 17, pal: { k: '#8a5a2c' }, kur: () => kemik('sek', [0, 0, 0], [K([-4.4, -11.5, -6], [8.8, 6.4, 5.8], '#b87f45', { ...dort(['k.k.k.k.', '.k.k.k.k', 'k.k.k.k.', '.k.k.k.k']), g: 0.05 }), K([-4.8, -5.4, -6.4], [9.6, 1.3, 6.6], '#d19a5b'), ...[[-3.2, -4.4, -4.6, '#ff4f7b'], [-0.6, -3.9, -5.2, '#ffd24a'], [2, -4.4, -4.4, '#38b6ff'], [-1.9, -3.2, -3, '#6fd46a'], [0.9, -3, -2.8, '#c06bff']].flatMap(([x, y, z, c]) => [K([x, y, z], [1.9, 1.9, 1.9], c), K([x - 0.8, y + 0.5, z + 0.5], [0.8, 0.9, 0.9], '#fff6e0'), K([x + 1.9, y + 0.5, z + 0.5], [0.8, 0.9, 0.9], '#fff6e0')])]) },
+  });
+  gunlu('milli', {
+    albayrak: pel('Al bayrak pelerini', '#d81e2c', { w: '#ffffff', k: '#b01522' }, ['..........', '..........', '..www.....', '.ww.......', '.w........', '.w....w...', '.w...www..', '.w....w...', '.ww.......', '..www.....', '..........', '..........', '..........', '.k..k..k..', 'kkkkkkkkkk', 'kkkkkkkkkk']),
+    bayrakli: { ad: 'Çift bayrak', tur: 'sirt', yer: 'sirt', boy: 26, pal: { w: '#ffffff' }, kur: () => { const ay = ['..............', '...www........', '..ww..........', '..ww...w......', '..ww...w......', '...www........', '..............'];
+      return kemik('cb', [0, 0, 0], [K([-2.2, -8, -1.6], [4.4, 4, 1.6], '#2b2d36'), K([-1.2, -7, -2], [2.4, 2, 0.6], ALTIN)], [-1, 1].map((s) => kemik('cb' + s, [s * 1.4, -7, -1.4], [K([-0.35, 0, -0.35], [0.7, 22, 0.7], '#d9c08a'), K([-0.7, 21.8, -0.7], [1.4, 1.4, 1.4], ALTIN)], [kemik('cf' + s, [s * 0.35, 13.6, 0], [K(s > 0 ? [0, 0, -0.2] : [-10, 0, -0.2], [10, 7, 0.4], '#d81e2c', { on: ay, arka: ay, g: 0.03 })])], [-4, 0, s * -26]))); },
+      can(t, b) { b['cf1'].r = [0, sin(t * 2.2) * 12, 0]; b['cf-1'].r = [0, sin(t * 2.2 + 1) * 12, 0]; } },
+  });
+  gunlu('cadi', {
+    balkabak: sapka('Balkabağı kafa', () => bas('bal', [K([-5, -0.6, -5], [10, 9.2, 10], '#e8791c', { g: 0.05, sag: ['.k..k..k..'], sol: ['.k..k..k..'], arka: ['.k..k..k..'], on: ['..........', '..........', '.yy....yy.', '.yyy..yyy.', '..........', '....yy....', '.y......y.', '.yy.yy.yy.', '..yyyyyy..', '..........'] }), K([-4.2, 8.5, -4.2], [8.4, 0.9, 8.4], '#f08a2c'), K([-1, 9.2, -1], [2, 2.6, 2], '#4f7a34'), K([0.6, 11, -0.8], [1.8, 1, 1.6], '#5d8c3e')]), { tam: 1, pal: { k: '#c45f10', y: '#ffe27a' } }),
+    yarasa: { ad: 'Yarasa kanadı', tur: 'sirt', yer: 'sirt', boy: 20, pal: { k: '#17131f' }, kur: () => { const z = ['kkkkkkkkkkkk', 'k..k...k...k', 'k..k...k...k', 'k..k...k...k', 'k..k...k..kk', 'kk.k..kk._k_', '_kkkk_kk__k_', '__k___k_____'];
+      return kemik('yr', [0, 0, 0], [K([-1.4, -5, -1], [2.8, 4, 1.2], '#2c2438')], [kemik('yS', [-1.2, -2, -0.6], [K([-12, 0, -0.6], [12, 1.1, 1.2], '#2c2438'), K([-12, -8.6, -0.2], [12, 9, 0.5], '#4b3a63', { on: ayna(z), arka: z, ...INCE })]), kemik('yD', [1.2, -2, -0.6], [K([0, 0, -0.6], [12, 1.1, 1.2], '#2c2438'), K([0, -8.6, -0.2], [12, 9, 0.5], '#4b3a63', { on: z, arka: ayna(z), ...INCE })])]); },
+      can(t, b) { const c = sin(t * 3) * 14; b.yS.r = [0, 22 + c, -10]; b.yD.r = [0, -22 - c, 10]; } },
+  });
   /* Tek tıkla giyilen takımlar */
   const TAKIM = {
     asker: { ad: 'Komando', sapka: 'migfer', maske: 'gecegorus', zirh: 'asker', sirt: 'askercanta' }, kovboy: { ad: 'Şerif', sapka: 'kovboy', zirh: 'serif', sirt: 'gitar' },
@@ -634,7 +664,7 @@
     k.k.forEach(ayir); return k;
   }
   // Şapkanın başladığı yükseklik: maskenin bunun üstünde kalan kısmı çizilmez
-  const SINIR = { tac: 7.2, bere: 5.6, kovboy: 6.3, migfer: 5.4, komando: 5.8, viking: 5.2, buyucu: 6.2, korsan: 6.4, samuray: 5.6, silindir: 6.4, fes: 6.6, kep: 6 };
+  const SINIR = { parti: 7.4, noel: 5.6, takke: 6.4, tac: 7.2, bere: 5.6, kovboy: 6.3, migfer: 5.4, komando: 5.8, viking: 5.2, buyucu: 6.2, korsan: 6.4, samuray: 5.6, silindir: 6.4, fes: 6.6, kep: 6 };
   function kes(k, y) {
     const d = y - k.p[1]; if (k.r.some((v) => v)) { k.p[1] = Math.min(k.p[1], y - 0.5); return k; }
     k.b = k.b.filter((b) => b.a[1] < d - 0.05).map((b) => { const h = d - b.a[1]; return h >= b.s[1] ? b : { ...b, os: b.s, s: [b.s[0], h, b.s[2]], kk: h / b.s[1] }; });
@@ -681,9 +711,14 @@
     const kam = kamera(T, yaw, 9, T.h / 46, 17.5, k.pet ? -T.w * 0.07 : 0);
     agacCiz(T, a, BIRIM, null, kam);
     if (k.pet) {
-      const m = model(k.pet === 'mini' ? 'mini:' + (k.skin || 'kcz') : k.pet), ucar = m.t.yer === 'ucar', omuz = k.yer === 'omuz'; if (m.t.can) m.t.can(t, m.b);
-      const M = omuz ? olcekle(don([6.4, 23.4 - (ucar ? 1.6 : 0.2), 0.4], [0, 10, 0]), 0.5) : ucar ? olcekle(don([13.5, 15 + sin(t * 1.1), 3], [0, -16, 0]), 0.78) : olcekle(don([13, 0, 4], [0, -22, 0]), 0.85);
+      const m = model(k.pet === 'mini' ? 'mini:' + (k.skin || 'kcz') : k.pet), ucar = m.t.yer === 'ucar', omuz = k.yer === 'omuz', sv = Math.max(1, Math.min(50, k.sv || 1)), by = 0.94 + sv * 0.0046; if (m.t.can) m.t.can(t, m.b);
+      const M = omuz ? olcekle(don([6.4, 23.4 - (ucar ? 1.6 : 0.2), 0.4], [0, 10, 0]), 0.5 * by) : ucar ? olcekle(don([13.5, 15 + sin(t * 1.1), 3], [0, -16, 0]), 0.78 * by) : olcekle(don([13, 0, 4], [0, -22, 0]), 0.85 * by);
       agacCiz(T, m.k, M, m.t.pal, kam);
+      // Seviye ışıltısı: 10'dan sonra gümüş, 25'ten sonra altın, 50'de renkli
+      if (sv >= 10) {
+        const n = sv >= 50 ? 8 : sv >= 25 ? 6 : 4, R = sv >= 50 ? ['#ff6b8b', '#ffd24a', '#6fe08a', '#5cc8ff', '#c08bff'] : sv >= 25 ? ['#ffd24a', '#fff0b3'] : ['#dfe8f5', '#ffffff'];
+        agacCiz(T, kemik('', [0, 0, 0], [], Array.from({ length: n }, (_, i) => { const q = t * 0.9 + i * 2 * Math.PI / n, b = 0.9 + sin(t * 3 + i * 2) * 0.35; return kemik('', [Math.cos(q) * 8.5, 6 + sin(t * 1.3 + i * 1.7) * 5, sin(q) * 8.5], [K([-b / 2, -b / 2, -b / 2], [b, b, b], R[i % R.length], { e: 1, g: 0 })], [], [45, i * 40, 45]); })), M, null, kam);
+      }
     }
   }
 

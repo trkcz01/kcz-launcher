@@ -6,6 +6,7 @@ let LINUX = false; // istemci_bilgi gelince ayarlanır
 let ayarlar = {};
 let girisli = false;
 let hesapAdi = '';
+let hesapUuid = '';
 let oyunDurumu = 'bosta';   // bosta | acik
 // "+ Bir oyun daha aç": kaç oyun açık, hangi hesaplarla; şu an açılmakta olan ikinci oyunun hesabı
 let acikOyunSayisi = 0, acikHesaplar = [], ekOyunAciliyor = '', ekOyunZaman = 0;
@@ -427,6 +428,7 @@ function hesabiGoster(d) {
   const once = girisli;
   girisli = !!(d && d.girisli);
   hesapAdi = girisli ? d.ad || 'Oyuncu' : '';
+  hesapUuid = girisli ? String(d.uuid || '').replace(/-/g, '').toLowerCase() : '';
   if (girisli) {
     yaz('hesapAd', hesapAdi);
     yaz('hesapTur', d.cevrimdisi ? 'Çevrimdışı · hesap değiştir' : 'Microsoft hesabı · hesap değiştir');
@@ -999,13 +1001,14 @@ async function arkadaslariYukle() {
     }
     const okunmamis = arkadas.reduce((t, x) => t + (Number(x.okunmamis) || 0), 0);
     const cevrimiciSayi = arkadas.filter((x) => x.cevrimici).length + eskiler.filter((x) => x.cevrimici).length;
-    const dikkat = gelen.length + okunmamis;
+    const dikkat = gelen.length + okunmamis + (window.KczSosyal ? KczSosyal.okunmamis() : 0);
     const sayi = dikkat || cevrimiciSayi;
     yaz('arkadasSayac', String(sayi > 9 ? '9+' : sayi));
     $('arkadasSayac').classList.toggle('canli', sayi > 0);
     $('arkadasSayac').classList.toggle('istek-var', dikkat > 0);
     $('arkadasSayac').title = dikkat ? `${gelen.length} istek, ${okunmamis} okunmamış mesaj` : '';
     if (sohbetKim && !$('sohbet').hidden) sohbetUstGuncelle();
+    if (window.KczSosyal) KczSosyal.yenile(!!(yeni && yeni.ok));
   } finally {
     arkYukleniyor = false;
   }
@@ -1034,6 +1037,7 @@ async function profilAc(uuid) {
   $('profilDugmeler').hidden = ben;
   $('profilHakkindaGirdi').value = '';
   $('profilKafa').removeAttribute('src');
+  if (window.KczSosyal) KczSosyal.profil(null);
   p.hidden = false;
   const r = await api.profilAl(uuid || null);
   if (profilKim !== (uuid || null) || p.hidden) return;
@@ -1042,6 +1046,7 @@ async function profilAc(uuid) {
   kafaKoy($('profilKafa'), d.mc_uuid);
   yaz('profilAd', d.ad || 'Oyuncu');
   yaz('profilId', d.kod || '');
+  if (window.KczSosyal) KczSosyal.profil(d, ben);
   p.classList.toggle('oyunda', !!d.oyunda);
   p.classList.toggle('cevrimici', !d.oyunda && !!d.cevrimici);
   yaz('profilDurum', d.oyunda ? (d.sunucu ? `Oyunda · ${sunucuAdi(d.sunucu)}` : 'Oyunda')
@@ -1060,7 +1065,7 @@ async function profilAc(uuid) {
   yaz('profilArkadas', String(d.arkadas_sayisi ?? 0));
   yaz('profilKatilma', d.katilma ? new Date(d.katilma).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 }
-function profilKapat() { $('profilPerde').hidden = true; profilKim = null; }
+function profilKapat() { $('profilPerde').hidden = true; if (window.KczSosyal) KczSosyal.profil(null); profilKim = null; }
 $('profilKapat').addEventListener('click', profilKapat);
 $('profilPerde').addEventListener('click', (e) => { if (e.target === $('profilPerde')) profilKapat(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('profilPerde').hidden) profilKapat(); });
@@ -1279,6 +1284,7 @@ async function sohbetYukle() {
   }
 }
 function sohbetAc(a) {
+  if (window.KczSosyal) KczSosyal.grupKapat();
   sohbetKim = a;
   sohbetSonId = 0;
   sohbetSonGun = '';
