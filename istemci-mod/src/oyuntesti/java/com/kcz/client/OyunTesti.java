@@ -152,7 +152,16 @@ public final class OyunTesti {
 			adim(10.8, "ses-kapat", () -> Uyum.ekranAc(null));
 			son = 12;
 		}
-		if (senaryo.contains("pet")) {
+		if (senaryo.contains("kosu")) {
+			// Yürüme / koşma: oyuncular yandan, art arda kareler
+			adim(0.5, "kosu-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
+					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "tp @a ~ 201 ~-3 0 12"));
+			adim(5, "kosu-kur", () -> { petOyuncular(mc, false); Foto.gizle = true; });
+			adim(7.5, "kosu-kur-2", () -> petOyuncular(mc, false));
+			adim(11, "kosu-basla", () -> { petYuru = true; petYan = 0.216; });
+			for (int i = 0; i < 6; i++) adim(12.6 + i * 0.35, "kosu-" + i, () -> foto(mc));
+			son = 16;
+		} else if (senaryo.contains("pet")) {
 			// Petler: sahte 22 oyuncu, her birinde başka pet; yerde (durunca oturur), yürürken, omuzda; sonra kendi petimiz F5'te
 			adim(0.5, "pet-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-20 200 ~-20 ~20 200 ~20 minecraft:grass_block",
 					"fill ~-20 201 ~-20 ~20 212 ~20 minecraft:air", "tp @a ~ 201 ~-9 0 22"));
@@ -338,6 +347,8 @@ public final class OyunTesti {
 	}
 
 	private static boolean petYuru = false;
+	/** Yandan çekimde oyuncuların tick başına sola gittiği yol */
+	private static double petYan = 0;
 	private static final List<net.minecraft.client.player.RemotePlayer> PET_OYUNCU = new ArrayList<>();
 
 	private static void komutlar(Minecraft mc, String... l) {
@@ -1036,8 +1047,8 @@ public final class OyunTesti {
 	private static void tik(Minecraft mc) {
 		dunyaKur(mc);
 		if (petYuru) for (var o : PET_OYUNCU) {
-			o.setPos(o.getX(), o.getY(), o.getZ() - 0.1);
-			o.setYBodyRot(180);
+			o.setPos(o.getX() + petYan, o.getY(), o.getZ() - (petYan > 0 ? 0 : 0.1));
+			o.setYBodyRot(petYan > 0 ? -90 : 180);
 		}
 		var e = Uyum.ekran();
 		String ad = e == null ? "yok" : e.getClass().getSimpleName();

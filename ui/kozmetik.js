@@ -758,6 +758,32 @@
     boncuk(t, b) { const n = sin(t * 1.3); b.kok.r = [-6, 0, n * 1.5]; b.kanatS.r = [0, -50, 14]; b.kanatD.r = [0, 50, -14]; b.puskul.r = [78, 0, 0]; b.kapak.r = [0, 0, 0]; },
     tik(t, b) { const n = sin(t * 1.5); b.kok.r = [0, sin(t * 0.45) * 10, 0]; b.kolS.r = [-10 + n * 3, 0, -6]; b.kolD.r = [-10 - n * 3, 0, 6]; }
   };
+  /* ---------- Yürüme ve koşma (oyunda sahibini takip ederken): f = adım döngüsündeki yer (0..2π) ----------
+     yuru: yavaş, kos: hızlı; tur: [yürürken, koşarken] bir döngüde kaç blok gider. Adımlar gidilen yola uyar, ayak kaymaz. */
+  const iki = (f) => (1 - cos(2 * f)) / 2; // her adımda bir yükselme
+  const kuyrukSalla = (b, l, f, a) => l.forEach((n, i) => { if (b[n]) b[n].r[1] = sin(f - i * 0.8) * a; });
+  const KUY = ['kuy1', 'kuy2', 'kuy3'];
+  const dortAyak = (o) => ({ tur: o.tur,
+    yuru(f, b) { const s = sin(f) * o.a; b.b1.r = [s, 0, 0]; b.b4.r = [s, 0, 0]; b.b2.r = [-s, 0, 0]; b.b3.r = [-s, 0, 0]; b.kok.p[1] += iki(f) * 0.7; b.kok.r = [0, sin(f) * 2, sin(f) * 2.5]; b.kafa.r = [cos(2 * f) * 3, 0, -sin(f) * 2.5]; kuyrukSalla(b, KUY, f, 12); if (b.kuy) b.kuy.r = [0, sin(2 * f) * 16, 0]; },
+    kos(f, b) { const A = o.a * 1.45, h = Math.max(0, sin(f + 0.9)); // ön ve arka ayaklar çift çalışır, arada havada süzülür
+      b.b1.r = [-sin(f) * A, 0, 0]; b.b2.r = [-sin(f - 0.5) * A, 0, 0]; b.b3.r = [sin(f + 0.35) * A, 0, 0]; b.b4.r = [sin(f - 0.1) * A, 0, 0];
+      b.kok.p[1] += 0.2 + h * o.h; b.kok.r = [cos(f + 0.9) * -o.e, 0, 0]; b.kafa.r = [cos(f + 0.9) * o.e * 0.8, 0, 0]; if (b.kuy1) b.kuy1.r[0] = 4 + cos(f) * 12; kuyrukSalla(b, KUY, f, 7); if (b.kuy) b.kuy.r = [cos(f) * 14, 0, 0]; } });
+  const insanca = { tur: [1.5, 2.3],
+    yuru(f, b) { const s = sin(f); b.kok.p[1] = iki(f) * 0.5; b.kok.r = [3, s * 4, 0]; b.bacS.r = [s * 42, 0, 0]; b.bacD.r = [-s * 42, 0, 0]; b.kolS.r = [-s * 40, 0, -5]; b.kolD.r = [s * 40, 0, 5]; b.kafa.r = [-2, -s * 4, 0]; if (b.pelerin) b.pelerin.r = [26 + sin(2 * f) * 5, 0, 0]; },
+    kos(f, b) { const s = sin(f); b.kok.p[1] = iki(f + 0.5) * 1.5; b.kok.r = [13, s * 7, 0]; b.bacS.r = [s * 66 - 8, 0, 0]; b.bacD.r = [-s * 66 - 8, 0, 0]; b.kolS.r = [-s * 72 - 14, 0, -9]; b.kolD.r = [s * 72 - 14, 0, 9]; b.kafa.r = [-10, -s * 6, 0]; if (b.pelerin) b.pelerin.r = [50 + sin(2 * f) * 9, 0, 0]; } };
+  const tavsanca = (k) => (f, b) => { const h = Math.max(0, sin(f)), i = cos(f); b.kok.p[1] += h * 3.4 * k - Math.max(0, -sin(f)) * 0.5; b.kok.r = [h > 0 ? -i * 16 * k : 0, 0, 0]; b.on.r = [h * -58, 0, 0]; b.ark.r = [h * 62, 0, 0]; b.kafa.r = [i * 9 * k, 0, 0]; b.kulS.r = [-14 - h * 36, 0, 8]; b.kulD.r = [-14 - h * 36, 0, -8]; };
+  const sincapca = (k) => (f, b) => { const h = Math.max(0, sin(f)), i = cos(f); b.kok.p[1] += h * 3.2 * k; b.kok.r = [14 - i * 15 * k, 0, 0]; b.kafa.r = [-12 + i * 10 * k, 0, 0]; b.kollar.r = [-h * 46, 0, 0]; b.kuy2.r = [4 - i * 16, 0, 0]; b.kuy3.r = [-6 - sin(f - 0.8) * 16, 0, 0]; };
+  const paytak = (a, y, e, k) => (f, b) => { const s = sin(f); b.kok.p[1] += iki(f) * 0.8; b.kok.r = [e, s * 7, s * y]; b.ayS.r = [s * a, 0, 0]; b.ayD.r = [-s * a, 0, 0]; b.kanS.r = [e, 0, -k - s * 10]; b.kanD.r = [e, 0, k - s * 10]; b.kafa.r = [-e, -s * 5, -s * y * 0.6]; };
+  const tosca = (a) => (f, b) => { const s = sin(f); b.b1.r = [s * a, 0, 0]; b.b4.r = [s * a, 0, 0]; b.b2.r = [-s * a, 0, 0]; b.b3.r = [-s * a, 0, 0]; b.kok.p[1] += 0.3 + iki(f) * 0.4; b.kok.r = [0, s * 4, s * 4]; b.kafa.r = [-6, -s * 5, 0]; b.kafa.p[2] += 0.5; b.kuy.r = [0, s * 24, 0]; };
+  const KOSU = {
+    pamuk: dortAyak({ a: 36, h: 2.6, e: 9, tur: [0.85, 1.7] }), karabas: dortAyak({ a: 36, h: 2.2, e: 8, tur: [0.9, 1.8] }), tilkicik: dortAyak({ a: 38, h: 2.6, e: 10, tur: [0.85, 1.75] }), panda: dortAyak({ a: 34, h: 1.6, e: 11, tur: [0.8, 1.45] }),
+    tavsan: { tur: [1.1, 1.9], yuru: tavsanca(0.7), kos: tavsanca(1.2) }, sincap: { tur: [0.9, 1.6], yuru: sincapca(0.6), kos: sincapca(1.1) },
+    penguen: { tur: [0.6, 1.1], yuru: paytak(38, 11, 0, 14), kos: paytak(56, 14, 13, 48) }, kaplumbaga: { tur: [0.5, 0.9], yuru: tosca(38), kos: tosca(54) }
+  };
+  function kosuDurusu(m, pet, f, hizli) { const k = KOSU[pet] || insanca; dinlen(m); if (m.t.can) m.t.can(0, m.b); m.k.p = m.ilk[0][1].slice(); if (KOSU[pet] && m.b.kafa) m.b.kafa.p = m.ilk.find((x) => x[0] === m.b.kafa)[1].slice(); k[hizli ? 'kos' : 'yuru'](f, m.b); }
+  function kosuCiz(T, pet, f, hizli, yaw = -70) { temizle(T); const m = model(pet); kosuDurusu(m, pet, f, hizli); agacCiz(T, m.k, BIRIM, m.t.pal, kamera(T, yaw, 8, T.h / 22, 8)); }
+  const kosuTuru = (pet) => (KOSU[pet] || insanca).tur;
+
   // Modelin ilk duruşu: yan ve omuz aynı modeli paylaşır, birinin açısı ötekine kalmasın
   function dinlen(m) {
     if (!m.ilk) { m.ilk = []; const gez = (k) => { m.ilk.push([k, k.p.slice(), k.r.slice()]); k.k.forEach(gez); }; gez(m.k); }
@@ -796,5 +822,5 @@
     }
   }
 
-  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, YUZ, piksel, dinlen, omuzDurusu, parcaCiz, sahneCiz, skinEkle };
+  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, YUZ, piksel, dinlen, omuzDurusu, kosuDurusu, kosuTuru, kosuCiz, parcaCiz, sahneCiz, skinEkle };
 })(typeof window !== 'undefined' ? window : globalThis);

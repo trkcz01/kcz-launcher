@@ -42,6 +42,18 @@ function hareket(m, liste, kur) {
   return kanal;
 }
 
+/** Bir adım döngüsü (0..2π): başı sonuna kendiliğinden uyar */
+function adim(m, liste, kur) {
+  const N = 32, kanal = [], kareler = []; for (let i = 0; i < N; i++) { kur(i / N * 2 * Math.PI); kareler.push(liste.map(({ k }) => [...k.p, ...k.r])); }
+  liste.forEach((_, j) => { for (let n = 0; n < 6; n++) {
+    const v = kareler.map((k) => k[j][n]), enk = Math.min(...v), enb = Math.max(...v);
+    if (enb - enk < 0.004) { kanal.push([j, n, 'sabit', yuv(v[0])]); continue; }
+    const b = Buffer.alloc(N * 2); v.forEach((x, i) => b.writeUInt16LE(Math.round((x - enk) / (enb - enk) * 65535), i * 2));
+    kanal.push([j, n, 'egri', yuv(enk, 1e4), yuv(enb - enk, 1e4), b.toString('base64')]);
+  } });
+  return kanal;
+}
+
 const petler = {};
 for (const id of Object.keys(K.PET)) {
   const mini = id === 'mini', m = K.model(mini ? 'mini:kcz' : id); K.dinlen(m);
@@ -76,6 +88,7 @@ for (const id of Object.keys(K.PET)) {
   }
   c.yan = hareket(m, liste, (t) => { K.dinlen(m); if (m.t.can) m.t.can(t, m.b); });
   c.omuz = hareket(m, liste, (t) => K.omuzDurusu(m, id, t));
+  if (c.yer !== 'ucar') { c.tur = K.kosuTuru(id); c.yuru = adim(m, liste, (f) => K.kosuDurusu(m, id, f, false)); c.kos = adim(m, liste, (f) => K.kosuDurusu(m, id, f, true)); }
   petler[id] = c;
 }
 const cikti = path.join(kok, 'src/main/resources/assets/kcz-client/pet/petler.json');

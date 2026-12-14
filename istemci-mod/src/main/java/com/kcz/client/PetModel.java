@@ -51,7 +51,9 @@ public final class PetModel {
 	private final String[] renkler, boya;
 	private final int[] ust;
 	private final Kutu[] kutular;
-	private final Kanal[] yan, omuz;
+	private final Kanal[] yan, omuz, yuru, kos;
+	/** Bir adım döngüsünde kaç blok gider: yürürken, koşarken */
+	public final float yuruTur, kosTur;
 	private final float sure;
 
 	private static Map<String, PetModel> hepsi;
@@ -103,9 +105,12 @@ public final class PetModel {
 			}
 			kutular[i] = new Kutu(b.get("k").getAsInt(), sayilar(b.getAsJsonArray("a")), sayilar(b.getAsJsonArray("s")), b.has("e"), yuz);
 		}
-		int kare = o.get("kare").getAsInt();
-		yan = kanallar(o.getAsJsonArray("yan"), kare);
-		omuz = kanallar(o.getAsJsonArray("omuz"), kare);
+		yan = kanallar(o.getAsJsonArray("yan"));
+		omuz = kanallar(o.getAsJsonArray("omuz"));
+		yuru = ucar ? null : kanallar(o.getAsJsonArray("yuru"));
+		kos = ucar ? null : kanallar(o.getAsJsonArray("kos"));
+		yuruTur = ucar ? 1 : o.getAsJsonArray("tur").get(0).getAsFloat();
+		kosTur = ucar ? 1 : o.getAsJsonArray("tur").get(1).getAsFloat();
 	}
 
 	private static String[] yazilar(JsonArray a) {
@@ -120,7 +125,7 @@ public final class PetModel {
 		return s;
 	}
 
-	private static Kanal[] kanallar(JsonArray a, int kare) {
+	private static Kanal[] kanallar(JsonArray a) {
 		Kanal[] l = new Kanal[a.size()];
 		for (int i = 0; i < l.length; i++) {
 			JsonArray c = a.get(i).getAsJsonArray();
@@ -130,8 +135,8 @@ public final class PetModel {
 				case "egri" -> {
 					float alt = c.get(3).getAsFloat(), fark = c.get(4).getAsFloat();
 					byte[] b = Base64.getDecoder().decode(c.get(5).getAsString());
-					float[] v = new float[kare];
-					for (int k = 0; k < kare; k++) v[k] = alt + fark * ((b[k * 2] & 255) | (b[k * 2 + 1] & 255) << 8) / 65535f;
+					float[] v = new float[b.length / 2];
+					for (int k = 0; k < v.length; k++) v[k] = alt + fark * ((b[k * 2] & 255) | (b[k * 2 + 1] & 255) << 8) / 65535f;
 					yield new Kanal(yer, 0, 0, v);
 				}
 				default -> new Kanal(yer, c.get(3).getAsFloat(), 0, null);
@@ -141,8 +146,9 @@ public final class PetModel {
 	}
 
 	/* ---------- Hareket ---------- */
-	private void oku(Kanal[] l, double zaman, float[] cikti) {
-		float o = (float) ((zaman % sure + sure) % sure / sure);
+	/** o: döngünün neresinde (tam kısmı önemsiz) */
+	private static void oku(Kanal[] l, double yer, float[] cikti) {
+		float o = (float) (yer - Math.floor(yer));
 		for (Kanal k : l) {
 			if (k.egri == null) {
 				cikti[k.yer] = k.bas + k.tur * o;
@@ -158,13 +164,18 @@ public final class PetModel {
 	/**
 	 * Her kemiğin son yeri. otur: 0 yürür / uçar, 1 oturur, yatar ya da tüner; arası yumuşak geçiş.
 	 * @param kok petin dünyadaki yeri, yönü ve boyu
+	 * @param adim yürüyende adım döngüsü (1 = bir tam adım çifti), uçanda saniye
+	 * @param hizli 0 yürüyüş, 1 koşu
 	 */
-	public Matrix4f[] kemikler(Matrix4f kok, double yuruZamani, double durusZamani, float otur) {
+	public Matrix4f[] kemikler(Matrix4f kok, double adim, float hizli, double durusZamani, float otur) {
 		float[] a = new float[ust.length * 6];
-		if (otur < 1f) oku(yan, yuruZamani, a);
+		if (otur < 1f) {
+			if (ucar) oku(yan, adim / sure, a);
+			else karistir(a, yuru, kos, adim, adim, hizli);
+		}
 		if (otur > 0f) {
 			float[] b = new float[a.length];
-			oku(omuz, durusZamani, b);
+			oku(omuz, durusZamani / sure, b);
 			if (otur >= 1f) a = b;
 			else for (int i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * otur;
 		}
@@ -175,6 +186,14 @@ public final class PetModel {
 					(float) Math.toRadians(a[j + 4]), (float) Math.toRadians(a[j + 3]));
 		}
 		return m;
+	}
+
+	private static void karistir(float[] a, Kanal[] x, Kanal[] y, double xYer, double yYer, float oran) {
+		if (oran < 1f) oku(x, xYer, a);
+		if (oran <= 0f) return;
+		float[] b = new float[a.length];
+		oku(y, yYer, b);
+		for (int i = 0; i < a.length; i++) a[i] = oran >= 1f ? b[i] : a[i] + (b[i] - a[i]) * oran;
 	}
 
 	/** Bütün yüzleri sırayla yazar (her yüz 4 köşe, dışarıdan bakınca saat yönünün tersine) */

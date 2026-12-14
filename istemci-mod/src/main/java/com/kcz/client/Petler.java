@@ -46,8 +46,10 @@ public final class Petler {
 		String pet = "";
 		double x, y, z, ox, oy, oz;
 		float yon, oyon, otur = 1f, ootur = 1f;
-		/** Yürüyüş animasyonunun zamanı: hızlı giderse adımlar da hızlanır */
-		double adim, oadim;
+		/** Adım döngüsü (uçanda kanat zamanı): gidilen yola göre ilerler, ayak yerde kaymaz */
+		double adim, oadim, hiz;
+		/** 0 yürüyüş, 1 koşu */
+		float hizli, ohizli;
 		int durma;
 		boolean yuruyor;
 		Object dunya;
@@ -111,6 +113,7 @@ public final class Petler {
 		t.oyon = t.yon;
 		t.ootur = t.otur;
 		t.oadim = t.adim;
+		t.ohizli = t.hizli;
 		double ux = hx - t.x, uz = hz - t.z, uzak = Math.sqrt(ux * ux + uz * uz);
 		// Yeni pet, ışınlanma, dünya değişimi: sahibinin yanında belirir
 		if (t.dunya != mc.level || !t.pet.equals(d.pet()) || uzak > 12 || Math.abs(o.getY() - t.y) > 8) {
@@ -123,6 +126,7 @@ public final class Petler {
 			t.yon = t.oyon = o.yBodyRot;
 			t.yuruyor = false;
 			t.durma = 100;
+			t.hiz = 0;
 			return;
 		}
 		// Sahibi yerinde dönünce peşinden koşturmaz: belli bir uzaklıktan sonra kalkar, yanına gelince durur
@@ -131,13 +135,18 @@ public final class Petler {
 		double hiz = 0;
 		if (t.yuruyor) {
 			double sahip = Math.sqrt(Mth.square(o.getX() - o.xo) + Mth.square(o.getZ() - o.zo));
-			hiz = Math.min(uzak, Math.min(uzak * 0.22 + 0.03, Math.max(0.3, sahip * 1.25)));
+			hiz = Math.min(uzak * 0.22 + 0.03, Math.max(0.3, sahip * 1.25));
+		}
+		// Birden fırlamaz, birden durmaz
+		t.hiz = hiz = Math.min(uzak, t.hiz + (hiz - t.hiz) * (hiz > t.hiz ? 0.35 : 0.5));
+		if (hiz < 0.004) t.hiz = hiz = 0;
+		if (hiz > 0) {
 			t.x += ux / uzak * hiz;
 			t.z += uz / uzak * hiz;
 		}
 		t.durma = hiz > 0.02 ? 0 : t.durma + 1;
 		boolean hep = "boncuk".equals(m.id) || "tik".equals(m.id); // bunlar hiç konmaz, havada süzülür
-		boolean konar = t.durma > (m.ucar ? 50 : 8) && !hep;
+		boolean konar = t.durma > (m.ucar ? 50 : 4) && !hep;
 		double alt = zemin(mc, o, t.x, Math.max(t.y, Math.min(o.getY(), t.y + 2)) + 1.1, t.z);
 		if (o.isInWater() || Double.isNaN(alt)) alt = o.getY();
 		double hedefY = m.ucar && !konar ? Math.max(alt + 0.35, o.getY() + (hep ? 0.6 : 0.8)) : alt;
@@ -147,7 +156,12 @@ public final class Petler {
 		float yon = hiz > 0.02 ? (float) Math.toDegrees(Math.atan2(-ux, uz)) : (float) Math.toDegrees(Math.atan2(-(o.getX() - t.x), o.getZ() - t.z));
 		t.yon += Mth.clamp(Mth.wrapDegrees(yon - t.yon), -24, 24) * (hiz > 0.02 ? 0.6f : 0.2f);
 		t.otur = Mth.clamp(t.otur + (konar ? 0.16f : -0.25f), 0, 1);
-		t.adim += (m.ucar ? 1 + hiz * 1.5 : 0.35 + hiz * 8) / 20;
+		if (m.ucar) t.adim += (1 + hiz * 1.5) / 20;
+		else {
+			// Saniyede 2 bloğa kadar yürür, 4'ten sonra koşar
+			t.hizli += (Mth.clamp((float) (hiz * 20 - 2) / 2f, 0, 1) - t.hizli) * 0.3f;
+			t.adim += hiz / Mth.lerp(t.hizli, m.yuruTur, m.kosTur);
+		}
 		isilti(mc, d, t.x, t.y, t.z);
 	}
 
@@ -175,7 +189,7 @@ public final class Petler {
 			double durus = sn + o.getId() % 7; // herkesin peti aynı anda kıpırdamasın
 			double x, y, z;
 			Matrix4f k;
-			float otur;
+			float otur, hizli = 0;
 			double adim = 0;
 			if (d.omuzda()) {
 				if (o == mc.player && !disarida) continue;
@@ -195,12 +209,13 @@ public final class Petler {
 				y = Mth.lerp(kt, t.oy, t.y);
 				z = Mth.lerp(kt, t.oz, t.z);
 				adim = Mth.lerp(kt, t.oadim, t.adim);
+				hizli = Mth.lerp(kt, t.ohizli, t.hizli);
 				otur = Mth.lerp(kt, t.ootur, t.otur);
 				otur = otur * otur * (3 - 2 * otur);
 				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon)).scale((m.ucar ? 0.72f : 0.78f) * boy);
 				y += 0.4;
 			}
-			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, durus, otur), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));
+			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));
 		}
 		return l;
 	}
