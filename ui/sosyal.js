@@ -35,7 +35,7 @@
   // Tanımadığımız (daha yeni sürümdeki) parçalar atlanır
   function kiyafet(uuid) {
     const d = dolaplar.get(temiz(uuid)), s = (d && d.secim) || {}, o = { sv: d ? d.pet_seviye : 1, yer: s.yer };
-    if (PET[s.pet]) o.pet = s.pet;
+    if (PET[s.pet]) { o.pet = s.pet; o.petRenk = s.petRenk; }
     for (const p of ['sapka', 'maske', 'zirh', 'sirt', 'pelerin']) if (KCZ3D.TAKI[s[p]]) o[p] = s[p];
     return o;
   }

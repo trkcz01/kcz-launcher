@@ -11,7 +11,9 @@
   const GRUPLAR = [['hayvan', 'Hayvanlar'], ['kahraman', 'Kahramanlar'], ['fantastik', 'Fantastik']];
   const FANTASTIK = ['komur', 'boncuk', 'tik'];
   const PARCALAR = ['sapka', 'maske', 'zirh', 'sirt', 'pelerin'];
-  const { PET, TAKI, TAKIM, Tuval, parcaCiz, sahneCiz, skinEkle } = window.KCZ3D;
+  const { PET, TAKI, TAKIM, BOYA, petKimligi, Tuval, parcaCiz, sahneCiz, skinEkle } = window.KCZ3D;
+  const RENKLER = [['#d62f2f', 'Kırmızı'], ['#f0862e', 'Turuncu'], ['#f5c93a', 'Sarı'], ['#3fae4f', 'Yeşil'], ['#2fb8c4', 'Turkuaz'], ['#2f6fe0', 'Mavi'], ['#8a4fd8', 'Mor'], ['#f07ab4', 'Pembe'], ['#f4f4f6', 'Beyaz'], ['#2b2b33', 'Siyah']];
+  const HEX = /^#[0-9a-f]{6}$/;
   const petGrubu = (id) => PET[id].grup || (FANTASTIK.includes(id) ? 'fantastik' : 'hayvan');
 
   /* ---------- Seçim ---------- */
@@ -21,15 +23,33 @@
     const giyilir = (id) => TAKI[id] && (!TAKI[id].gun || KczGunler.acik(TAKI[id].gun));
     const s = { pet: PET[v.pet] ? v.pet : '', yer: v.yer === 'omuz' ? 'omuz' : 'yan' };
     for (const p of PARCALAR) s[p] = giyilir(v[p]) && TAKI[v[p]].tur === p ? v[p] : '';
+    // Her petin kendi rengi hatırlanır; petRenk takılı olanınki
+    s.renkler = Object.fromEntries(Object.entries(v.renkler || {}).filter(([p, r]) => BOYA[p] && HEX.test(r)));
+    s.petRenk = s.renkler[s.pet] || '';
     return s;
   }
   let secim = oku(), tur = 'takim', grup = 'hayvan';
   const takili = () => !!secim.pet || PARCALAR.some((p) => secim[p]);
   function degis(yeni) {
-    secim = { ...secim, ...yeni };
+    secim = { ...secim, ...yeni }; secim.petRenk = secim.renkler[secim.pet] || '';
     try { localStorage.setItem(ANAHTAR, JSON.stringify(secim)); } catch { /* yok */ }
     ciz('kiyafet'); ciz('pet'); gonder();
   }
+  function boya(r) { const y = { ...secim.renkler }; if (r) y[secim.pet] = r; else delete y[secim.pet]; degis({ renkler: y }); }
+  function renkCiz() {
+    const kutu = $('petRenk'), l = BOYA[secim.pet]; kutu.hidden = !l; if (!l) return;
+    const raf = $('petRenkler'), r = secim.petRenk; raf.textContent = '';
+    for (const [k, ad] of [['', 'Kendi rengi'], ...RENKLER]) {
+      const b = el('button', 'pet-renk' + (k === r ? ' aktif' : '')); b.type = 'button'; b.style.setProperty('--r', k || l[0]);
+      b.title = dilT(ad); b.setAttribute('aria-label', dilT(ad)); b.setAttribute('aria-pressed', k === r ? 'true' : 'false');
+      if (!k) b.classList.add('kendi');
+      b.addEventListener('click', () => boya(k)); raf.append(b);
+    }
+    $('petRenkSec').value = r || l[0]; $('petRenkOzel').classList.toggle('aktif', !!r && !RENKLER.some((x) => x[0] === r));
+  }
+  // Renk seçicide gezerken ana ekrandaki pet anında boyanır; kayıt seçim bitince
+  $('petRenkSec').addEventListener('input', (e) => { if (HEX.test(e.target.value)) secim = { ...secim, petRenk: e.target.value }; });
+  $('petRenkSec').addEventListener('change', (e) => { if (HEX.test(e.target.value)) boya(e.target.value); });
 
   /* ---------- KCZ Core: kıyafetini arkadaşların görsün, pet seviyeleri ---------- */
   const GIDEN = 'kcz-kozmetik-giden';
@@ -112,8 +132,9 @@
       suzgec($('petTurler'), GRUPLAR, grup, (g) => { grup = g; ciz('pet'); });
       const raf = $('petRaf'); raf.textContent = '';
       raf.append(kart('Petsiz', '', !secim.pet, null, () => degis({ pet: '' })));
-      for (const id of Object.keys(PET)) if (petGrubu(id) === grup) raf.append(kart(PET[id].ad, seviyeler[id] ? `${dilT(PET[id].tur)} · ${dilT('Sv.')} ${seviyeler[id].seviye}` : PET[id].tur, secim.pet === id, { id: id === 'mini' ? 'mini:' + skinKimligi() : id }, () => degis({ pet: secim.pet === id ? '' : id })));
+      for (const id of Object.keys(PET)) if (petGrubu(id) === grup) raf.append(kart(PET[id].ad, seviyeler[id] ? `${dilT(PET[id].tur)} · ${dilT('Sv.')} ${seviyeler[id].seviye}` : PET[id].tur, secim.pet === id, { id: petKimligi(id, secim.renkler[id], skinKimligi()) }, () => degis({ pet: secim.pet === id ? '' : id })));
       suzgec($('petYer'), [['yan', 'Yanında'], ['omuz', 'Omzunda']], secim.yer, (y) => degis({ yer: y }));
+      renkCiz();
       petCubugu($('petSeviye'), secim.pet, PET, window.KczDolap.dk(secim.pet));
     }
   }

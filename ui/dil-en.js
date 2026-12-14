@@ -1,6 +1,9 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Petin rengi": "Pet color",
+  "Kendi rengi": "Original color",
+  "Başka renk": "Other color",
   "KCZ bilgilerimi sil": "Delete my KCZ data",
   "ID'n, arkadaşların, mesajların, grupların ve pet seviyelerin sunucudan silinir. Geri alınamaz. Minecraft hesabına dokunulmaz.": "Your ID, friends, messages, groups and pet levels are deleted from the server. This can't be undone. Your Minecraft account is not touched.",
   "Bilgilerin silindi. Devam edersen yeni bir ID alırsın.": "Your data is deleted. If you continue, you get a new ID.",
@@ -1162,6 +1165,7 @@
   "Pano şu an meşgul, tekrar dene.": "The clipboard is busy, try again."
  },
  "kalip": {
+
 
   // Sosyal (0.0.124)
   "{} gün kaldı": "{1} days left",

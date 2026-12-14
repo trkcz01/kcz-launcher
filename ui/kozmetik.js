@@ -676,14 +676,43 @@
     const t = TAKI[id], k = ayir(t.kur()); if (id === 'pilot') k.p = [0, y - 7.75, 0]; else kes(k, y);
     return (onbellek[an] = { t, k, b: adlar(k) });
   }
-  function model(id) { if (onbellek[id]) return onbellek[id]; const [kk, sk] = id.split(':'), t = PET[kk] || TAKI[kk], k = ayir(t.kur(sk)); return (onbellek[id] = { t, k, b: adlar(k) }); }
+  /* Pet renkleri: petin ana rengi (ilk sıradaki) ve onunla birlikte değişen tonlar. Göz, burun, karın gibi yerler aynı kalır. */
+  const BOYA = {
+    komur: 'ff8a2b e0601f ff9a3c ffe08a c8431b', pamuk: 'f4f1ea ece7dc ffffff', karabas: 'd9b67c f2e2c0 ecd7ae e6c78f ead3a6', marti: 'f6f7f8 c6ccd3 e7eaed 9aa3ad 808a95',
+    boncuk: '1d3fae 16318c 3f6fe0', tik: 'ece8df e2ddd2', tavsan: 'e3c19a d8b288 c99f74', muhabbet: '8ccf4e 5fc24a 4aa63b', papagan: 'd62f2f e23a36 c22828 b32424', baykus: '9a7050 7d5840 6b4a30 8a6242',
+    penguen: '2b3348 23293a', panda: '33323a 26252b', tilkicik: 'e8762c df6c24 c8571d', sincap: 'b0602f a15528 b86a36 c67a42 d48d55 c98a3c 7a3f1f', kaplumbaga: '5a9140 4c7d36 5d8a38 6aa24b 3f6a2d',
+    yildirim: 'f5c22e', kuzgun: '6d3fc0 7d4fd0 b58cff', ayaz: '3f9bd8 2b6ea8 5cc2ee 2f86d0 8fdcff', pars: 'f0962e c96f16', celik: '3b6fc4', kor2: 'ff5a1f ff7d24 ff9a2e ffa52e ffb02e ffd95a a82420 7d1512'
+  };
+  for (const k of Object.keys(BOYA)) BOYA[k] = BOYA[k].split(' ').map((x) => '#' + x);
+  function hsl(h) { const [r, g, b] = renk(h).map((x) => x / 255), u = Math.max(r, g, b), a = Math.min(r, g, b), f = u - a, l = (u + a) / 2; return [f ? (u === r ? ((g - b) / f + 6) % 6 : u === g ? (b - r) / f + 2 : (r - g) / f + 4) * 60 : 0, f ? f / (1 - Math.abs(2 * l - 1)) : 0, l]; }
+  function hex(h, s, l) { const a = s * Math.min(l, 1 - l); return '#' + [0, 8, 4].map((n) => { const k = (n + h / 30 + 12) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join(''); }
+  const arada = (v, a, b) => Math.max(a, Math.min(b, v));
+  /** Tonlar arasındaki fark korunur: gölge gölge kalır, kor renginin sarısı yine daha açık olur */
+  function boyaci(pet, hedef) {
+    const l = BOYA[pet], m = hsl(l[0]), y = hsl(hedef);
+    return (c) => { if (!l.includes(c)) return c; const q = hsl(c), canli = m[1] > 0.2 && q[1] > 0.2; return hex((y[0] + (canli ? (q[0] - m[0] + 540) % 360 - 180 : 0) + 360) % 360, arada(y[1] * (canli ? arada(q[1] / m[1], 0.7, 1.15) : 1), 0, 1), arada(y[2] + q[2] - m[2], 0.05, 0.96)); };
+  }
+  // Bazı kutular (kahramanların kulakları) tanımda bir kez üretilir: her modelin kendi kopyası olmalı
+  const kopya = (k) => ({ ...k, b: k.b.map((b) => ({ ...b, _t: undefined })), k: k.k.map(kopya) });
+  const boyali = []; // renk seçerken biriken modeller: en eskisi silinir
+  /** id: 'tilkicik', 'mini:<skin>' ya da boyalı 'tilkicik#d63b3b' */
+  function model(id) {
+    if (onbellek[id]) return onbellek[id];
+    const [ad, boya] = id.split('#'), [kk, sk] = ad.split(':'); let t = PET[kk] || TAKI[kk]; const k = ayir(kopya(t.kur(sk)));
+    if (boya && BOYA[kk]) {
+      const f = boyaci(kk, '#' + boya), gez = (q) => { for (const b of q.b) if (b.c) b.c = f(b.c); if (q.pal) q.pal = cevir(q.pal); q.k.forEach(gez); }, cevir = (p) => Object.fromEntries(Object.entries(p).map(([h, c]) => [h, h === 'w' || h === 'k' ? c : f(c)]));
+      gez(k); t = Object.assign(Object.create(t), { pal: t.pal && cevir(t.pal) }); boyali.push(id); if (boyali.length > 40) delete onbellek[boyali.shift()];
+    }
+    return (onbellek[id] = { t, k, b: adlar(k) });
+  }
+  const petKimligi = (pet, r, skin) => pet === 'mini' ? 'mini:' + (skin || 'kcz') : BOYA[pet] && /^#[0-9a-f]{6}$/.test(r || '') ? pet + r : pet;
 
   /** Tek parça (kart resmi) */
   function parcaCiz(T, id, t, yaw, doner) {
     temizle(T);
     if (SKIN[id]) { const a = karakter(id); agacCiz(T, a, BIRIM, null, kamera(T, yaw, 8, T.h / 37, 16)); return; }
-    const m = model(id); if (m.t.can) m.t.can(t, m.b);
-    const ek = m.t.yer === 'sirt' ? 180 : 0, an = id + '|' + T.w + 'x' + T.h + (doner ? 'd' : yaw), o = sigdir[an] || (sigdir[an] = olc(m, T, yaw + ek, doner));
+    const m = model(id); dinlen(m); if (m.t.can) m.t.can(t, m.b);
+    const ek = m.t.yer === 'sirt' ? 180 : 0, an = id.split('#')[0] + '|' + T.w + 'x' + T.h + (doner ? 'd' : yaw), o = sigdir[an] || (sigdir[an] = olc(m, T, yaw + ek, doner));
     agacCiz(T, m.k, BIRIM, m.t.pal, { ...kamera(T, yaw + ek, 16, o.s, 0), cx: T.w / 2 - o.x * o.s, cy: T.h / 2 + o.y * o.s });
   }
   // Modelin ekrandaki sınırları: karta tam otursun (dönen modelde bütün açılar)
@@ -699,6 +728,44 @@
     return { s: 0.84 * Math.min(T.w / (x1 - x0), T.h / (y1 - y0)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
   }
   /** Giyinmiş karakter: k = { skin, pet, sapka, sirt, pelerin, yer: 'omuz' | 'yan' } */
+  /* ---------- Omuz duruşları: pet yürümez ve uçmaz; türüne göre oturur, yatar ya da tüner. Sadece nefes alır ve etrafa bakar. ---------- */
+  const DURUS = {
+    // Karnının üstünde yatar: ön ayaklar önde, arka ayaklar karnın altında
+    yatar(t, b, o) { const n = sin(t * 1.5); b.kok.r = [0, 0, n * 0.6]; for (const x of ['b1', 'b2']) b[x].r = [-84, 0, 0]; for (const x of ['b3', 'b4']) b[x].r = [-78, 0, 0]; b.kafa.p[1] += o.bas || 0; b.kafa.r = [8 + n * 1.5, sin(t * 0.45) * 12, 6]; },
+    // Köpek gibi oturur: sırt dik, ön ayaklar yere basar
+    oturur(t, b) { const n = sin(t * 1.5); b.kok.r = [-34, 0, 0]; b.b1.r = b.b2.r = [32, 0, 0]; b.b3.r = b.b4.r = [-52, 0, 0]; b.kafa.r = [32 + n * 1.5, sin(t * 0.45) * 16, sin(t * 0.3) * 5]; },
+    tuner(t, b) { const n = sin(t * 1.5); b.kok.r = [-14 + n * 0.6, 0, 0]; b.kanatS.r = [180, -62, 90]; b.kanatD.r = [180, 62, -90]; b.kafa.r = [14 + n, sin(t * 0.45) * 24, sin(t * 0.3) * 6]; if (b.kuyruk) b.kuyruk.r = [-30, 0, 0]; },
+    insan(t, b) { const n = sin(t * 1.5), s = sin(t * 1.1) * 5; b.kok.p[1] = 0; b.kok.r = [0, 0, 0]; b.bacS.r = [-84 + s, 7, 0]; b.bacD.r = [-84 - s, -7, 0]; b.kolS.r = [-22 + n, 0, -7]; b.kolD.r = [-22 + n, 0, 7]; b.kafa.r = [2 + n, sin(t * 0.45) * 16, sin(t * 0.3) * 4]; if (b.pelerin) b.pelerin.r = [6, 0, 0]; }
+  };
+  const kuyruk = (t, b, a) => { const n = sin(t * 0.9) * 5; b.kuy1.r = [a[0], a[1], 0]; b.kuy2.r = [0, a[2], 0]; b.kuy3.r = [0, a[3] + n, 0]; };
+  const OMUZ = {
+    komur(t, b) { DURUS.yatar(t, b, { bas: -1 }); b.kanatS.r = [0, -66, -10]; b.kanatD.r = [0, 66, 10]; kuyruk(t, b, [-6, 40, 45, 45]); },
+    pamuk(t, b) { DURUS.oturur(t, b); kuyruk(t, b, [34, 50, 50, 40]); },
+    karabas(t, b) { DURUS.oturur(t, b); b.kuy.r = [0, sin(t * 2.4) * 12, 0]; },
+    panda(t, b) { DURUS.oturur(t, b); b.b1.r = b.b2.r = [-30, 0, 0]; b.bambu.r = [0, 0, 8 + sin(t * 2) * 4]; },
+    tilkicik(t, b) { DURUS.yatar(t, b, { bas: -1.6 }); kuyruk(t, b, [0, 62, 58, 50]); },
+    kaplumbaga(t, b) { const n = sin(t * 1.2); b.b1.r = [0, 0, -70]; b.b3.r = [0, 0, -70]; b.b2.r = [0, 0, 70]; b.b4.r = [0, 0, 70]; b.kafa.r = [6 + n * 2, sin(t * 0.45) * 14, 0]; },
+    tavsan(t, b) { const n = sin(t * 1.8); b.kafa.r = [4 + n, sin(t * 0.45) * 14, 0]; b.kulS.r = [-34 + n * 2, 0, 10]; b.kulD.r = [-34 + n * 2, 0, -10]; b.ucD.r = [0, 0, sin(t * 0.6) > 0.8 ? 18 : 0]; },
+    sincap(t, b) { const n = sin(t * 1.5); b.kafa.r = [4 + n, sin(t * 0.45) * 18, 0]; b.kollar.r = [sin(t * 3) * 3, 0, 0]; b.kuy2.r = [6 + n * 2, 0, 0]; b.kuy3.r = [-4 + n * 3, 0, 0]; },
+    penguen(t, b) { const n = sin(t * 1.5); b.kok.r = [-6, 0, n * 0.8]; b.ayS.r = [-40, 0, 0]; b.ayD.r = [-40, 0, 0]; b.kanS.r = [0, 0, -8 - n * 2]; b.kanD.r = [0, 0, 8 + n * 2]; b.kafa.r = [6, sin(t * 0.45) * 18, 0]; },
+    marti: DURUS.tuner, muhabbet: DURUS.tuner, papagan: DURUS.tuner, baykus: DURUS.tuner,
+    boncuk(t, b) { const n = sin(t * 1.3); b.kok.r = [-6, 0, n * 1.5]; b.kanatS.r = [0, -50, 14]; b.kanatD.r = [0, 50, -14]; b.puskul.r = [78, 0, 0]; b.kapak.r = [0, 0, 0]; },
+    tik(t, b) { const n = sin(t * 1.5); b.kok.r = [0, sin(t * 0.45) * 10, 0]; b.kolS.r = [-10 + n * 3, 0, -6]; b.kolD.r = [-10 - n * 3, 0, 6]; }
+  };
+  // Modelin ilk duruşu: yan ve omuz aynı modeli paylaşır, birinin açısı ötekine kalmasın
+  function dinlen(m) {
+    if (!m.ilk) { m.ilk = []; const gez = (k) => { m.ilk.push([k, k.p.slice(), k.r.slice()]); k.k.forEach(gez); }; gez(m.k); }
+    for (const [k, p, r] of m.ilk) { k.p = p.slice(); k.r = r.slice(); }
+  }
+  function enAlt(k, M) { let y = 1e9; const N = carp(M, don(k.p, k.r)); for (const b of k.b) for (let i = 0; i < 8; i++) y = Math.min(y, N[4] * (b.a[0] + (i & 1) * b.s[0]) + N[5] * (b.a[1] + (i >> 1 & 1) * b.s[1]) + N[6] * (b.a[2] + (i >> 2) * b.s[2]) + N[7]); for (const c of k.k) if (!/^(kuy|kanat|kan|pelerin|puskul|bambu|simit)/.test(c.n)) y = Math.min(y, enAlt(c, N)); return y; }
+  function omuzDurusu(m, pet, t) {
+    const f = OMUZ[pet] || DURUS.insan; dinlen(m);
+    if (m.alt === undefined) { if (!OMUZ[pet] && m.t.can) m.t.can(0, m.b); f(0, m.b); m.alt = enAlt(m.k, BIRIM); dinlen(m); }
+    if (!OMUZ[pet] && m.t.can) m.t.can(t, m.b); f(t, m.b); m.k.p[1] -= m.alt;
+  }
+  // Omzun üstü: zırhın omuzluğu varsa onun üstü
+  function omuzUstu(zirh) { if (!zirh) return 24.2; const z = model(zirh).b.zkolD; return Math.max(24.2, ...z.b.filter((b) => b.a[0] < 2.6 && b.a[0] + b.s[0] > 0.4).map((b) => 22 + b.a[1] + b.s[1])); }
+
   function sahneCiz(T, k, t, yaw) {
     temizle(T);
     const a = karakter(k.skin || 'kcz', 1), b = adlar(a), sn = sin(t * 1.6);
@@ -711,8 +778,9 @@
     const kam = kamera(T, yaw, 9, T.h / 46, 17.5, k.pet ? -T.w * 0.07 : 0);
     agacCiz(T, a, BIRIM, null, kam);
     if (k.pet) {
-      const m = model(k.pet === 'mini' ? 'mini:' + (k.skin || 'kcz') : k.pet), ucar = m.t.yer === 'ucar', omuz = k.yer === 'omuz', sv = Math.max(1, Math.min(50, k.sv || 1)), by = 0.94 + sv * 0.0046; if (m.t.can) m.t.can(t, m.b);
-      const M = omuz ? olcekle(don([6.4, 23.4 - (ucar ? 1.6 : 0.2), 0.4], [0, 10, 0]), 0.5 * by) : ucar ? olcekle(don([13.5, 15 + sin(t * 1.1), 3], [0, -16, 0]), 0.78 * by) : olcekle(don([13, 0, 4], [0, -22, 0]), 0.85 * by);
+      const m = model(petKimligi(k.pet, k.petRenk, k.skin)), ucar = m.t.yer === 'ucar', omuz = k.yer === 'omuz', sv = Math.max(1, Math.min(50, k.sv || 1)), by = 0.94 + sv * 0.0046; if (omuz) omuzDurusu(m, k.pet, t); else { dinlen(m); if (m.t.can) m.t.can(t, m.b); }
+      // Omuzdaki pet gövdeyle birlikte hareket eder (zıplama, dans)
+      const M = omuz ? olcekle(carp(don(a.p, a.r), don([6.5, omuzUstu(k.zirh) - 0.1, 0.3], [0, 10, 0])), 0.5 * by) : ucar ? olcekle(don([13.5, 15 + sin(t * 1.1), 3], [0, -16, 0]), 0.78 * by) : olcekle(don([13, 0, 4], [0, -22, 0]), 0.85 * by);
       agacCiz(T, m.k, M, m.t.pal, kam);
       // Seviye ışıltısı: 10'dan sonra gümüş, 25'ten sonra altın, 50'de renkli
       if (sv >= 10) {
@@ -722,5 +790,5 @@
     }
   }
 
-  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, parcaCiz, sahneCiz, skinEkle };
+  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, parcaCiz, sahneCiz, skinEkle };
 })(typeof window !== 'undefined' ? window : globalThis);
