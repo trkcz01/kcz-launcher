@@ -129,7 +129,7 @@
   "Yanında": "Neben dir",
   "Omzunda": "Auf der Schulter",
   "Deneme sürümü: kıyafetler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Vorschau: Outfits sind vorerst nur im Launcher sichtbar, nicht im Spiel.",
-  "Deneme sürümü: petler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Vorschau: Haustiere sind vorerst nur im Launcher sichtbar, nicht im Spiel.",
+  "Petin oyunda da yanında. KCZ kullanan oyuncular görür.": "Dein Begleiter ist auch im Spiel dabei. Spieler mit KCZ können ihn sehen.",
   "Mini sen": "Mini-Du",
   "Kendi skinin": "Dein eigener Skin",
   "Yavru ejderha": "Babydrache",

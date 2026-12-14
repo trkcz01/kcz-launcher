@@ -448,6 +448,27 @@ fn tarayici_ac(adres: &str) {
    oyundaki menüden yapılan davetler config/kcz-davet-istek.json'dan okunup gönderilir. */
 static KOPRU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+fn uuid_temiz(u: &str) -> String {
+    u.replace('-', "").to_lowercase()
+}
+
+/// Oyuncuların dolapta taktıkları (uuid -> seçim + "sv" pet seviyesi); alınamazsa boş
+async fn dolaplari_al(uuidler: Vec<String>) -> std::collections::HashMap<String, Value> {
+    let mut m = std::collections::HashMap::new();
+    for parca in uuidler.chunks(100) {
+        if let Ok(l) = rpc("dolap_al", json!({ "p_uuidler": parca }), None).await {
+            for x in l.as_array().cloned().unwrap_or_default() {
+                let mut d = x["secim"].clone();
+                if d.is_object() {
+                    d["sv"] = x["pet_seviye"].clone();
+                    m.insert(uuid_temiz(&metin(&x, "uuid")), d);
+                }
+            }
+        }
+    }
+    m
+}
+
 pub fn oyun_kopru_baslat() {
     if KOPRU.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
@@ -475,6 +496,9 @@ pub fn oyun_kopru_baslat() {
         let mut oturum_zamani: Option<std::time::Instant> = None;
         // Oyunda tab listesindeki KÇZ kullanıcıları (ad + uuid); oyun dakikada bir sorar
         let mut kcz_oyuncular: Vec<Value> = vec![];
+        // Oyunda görünen petler: kendi dolabın (dakikada bir yenilenir)
+        let mut dolabim: Value = Value::Null;
+        let mut dolap_zamani: Option<std::time::Instant> = None;
         // Tek oyunculu dünyaya davetler: e4mc adresi gelince gönderilir (zaman, kime, ad)
         let mut dunya_davetleri: Vec<(std::time::Instant, String, String)> = vec![];
         // Oyuna verilen tek seferlik sunucu şifresi dosyası (okunmazsa 15 sn sonra silinir)
@@ -610,6 +634,13 @@ pub fn oyun_kopru_baslat() {
                                             bulunan.push(json!({ "ad": x["ad"], "uuid": x["uuid"] }));
                                         }
                                     }
+                                }
+                            }
+                            let uuidler = bulunan.iter().map(|x| metin(x, "uuid")).collect();
+                            let dolaplar = dolaplari_al(uuidler).await;
+                            for x in bulunan.iter_mut() {
+                                if let Some(d) = dolaplar.get(&uuid_temiz(&metin(x, "uuid"))) {
+                                    x["dolap"] = d.clone();
                                 }
                             }
                             kcz_oyuncular = bulunan;
@@ -808,6 +839,16 @@ pub fn oyun_kopru_baslat() {
                     }
                 }
             }
+            if dolap_zamani.map_or(true, |z| z.elapsed().as_secs() >= 60) {
+                dolap_zamani = Some(std::time::Instant::now());
+                if let Some((_, uuid)) = crate::hesap::mevcut() {
+                    let uuid = uuid_temiz(&uuid);
+                    // İnternet kesilirse eldeki kalır
+                    if let Some(d) = dolaplari_al(vec![uuid.clone()]).await.remove(&uuid) {
+                        dolabim = d;
+                    }
+                }
+            }
             let veri = json!({
                 "zaman": simdi,
                 "arkadaslar": arkadaslar,
@@ -820,6 +861,7 @@ pub fn oyun_kopru_baslat() {
                 "hesapGiris": hesap_giris,
                 "hesapSonuc": hesap_sonuc,
                 "kczOyuncular": kcz_oyuncular,
+                "dolabim": dolabim,
                 // Oyundaki Kayıt menüsü: geçmiş kaydının durumu, ayarları, mikrofonlar, son klipler
                 "klip": crate::klip::kopru_json(),
             });

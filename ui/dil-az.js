@@ -131,7 +131,7 @@
   "Yanında": "Yanında",
   "Omzunda": "Çiynində",
   "Deneme sürümü: kıyafetler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Sınaq versiyası: geyimlər hələlik yalnız launcherdə görünür, oyunda görünmür.",
-  "Deneme sürümü: petler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Sınaq versiyası: petlər hələlik yalnız launcherdə görünür, oyunda görünmür.",
+  "Petin oyunda da yanında. KCZ kullanan oyuncular görür.": "Petin oyunda da yanındadır. KCZ istifadə edən oyunçular görür.",
   "Mini sen": "Mini sən",
   "Kendi skinin": "Öz skinin",
   "Yavru ejderha": "Bala əjdaha",

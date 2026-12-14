@@ -602,6 +602,13 @@
   const YON = [-0.42, 0.74, 0.62];
   function Tuval(w, h) { return { w, h, px: new Uint8ClampedArray(w * h * 4), z: new Float32Array(w * h) }; }
   function temizle(T) { T.px.fill(0); T.z.fill(-1e9); }
+  /** Bir yüzün tek pikseli: [renk, parlaklık] ya da null (delik). Oyundaki mod da (istemci-mod/pet-uret.mjs) bunu kullanır. */
+  function piksel(b, pal, ad, harita, nu, tu, tv) {
+    const ch = harita ? harita[tv][tu] : '.'; if (ch === '_') return null;
+    let c = b.c, l = 1; const ph = ch !== '.' && pal && pal[ch]; if (ph) { if (ph.length > 7) l = 0.86; else c = ph; }
+    if (b.g) { const r = Math.imul(tu * 73 + tv * 151 + nu * 31 + ad.length * 17 + (b.a[0] * 13 | 0), 2654435761) >>> 0; l *= 1 + (((r >>> 13) & 3) - 1.5) / 1.5 * b.g; }
+    return [c, l];
+  }
   function kutuCiz(T, M, b, pal, kam) {
     const [w, h, d] = b.s, o = b.uv ? b.olcu : b.os || b.s;
     for (const ad in YUZ) {
@@ -624,9 +631,8 @@
         dk = ob[anah] = { h: harita, p: new Float32Array(nu * nv * 4) }; const taban = b.c && renk(b.c);
         for (let tv = 0; tv < nv; tv++) for (let tu = 0; tu < nu; tu++) {
           const q = (tv * nu + tu) * 4, D = dk.p; if (b.uv) { const o2 = ((sv + tv) * 64 + su + tu) * 4; if (b.d[o2 + 3] >= 128) { D[q] = b.d[o2]; D[q + 1] = b.d[o2 + 1]; D[q + 2] = b.d[o2 + 2]; D[q + 3] = 1; } continue; }
-          const ch = harita ? harita[tv][tu] : '.'; if (ch === '_') continue;
-          let c = taban, l = 1; const ph = ch !== '.' && pal && pal[ch]; if (ph) { if (ph.length > 7) l = 0.86; else c = renk(ph); }
-          if (b.g) { const r = Math.imul(tu * 73 + tv * 151 + nu * 31 + ad.length * 17 + (b.a[0] * 13 | 0), 2654435761) >>> 0; l *= 1 + (((r >>> 13) & 3) - 1.5) / 1.5 * b.g; }
+          const x = piksel(b, pal, ad, harita, nu, tu, tv); if (!x) continue;
+          const c = x[0] === b.c ? taban : renk(x[0]), l = x[1];
           D[q] = c[0] * l; D[q + 1] = c[1] * l; D[q + 2] = c[2] * l; D[q + 3] = 1;
         }
       }
@@ -790,5 +796,5 @@
     }
   }
 
-  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, parcaCiz, sahneCiz, skinEkle };
+  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, YUZ, piksel, dinlen, omuzDurusu, parcaCiz, sahneCiz, skinEkle };
 })(typeof window !== 'undefined' ? window : globalThis);

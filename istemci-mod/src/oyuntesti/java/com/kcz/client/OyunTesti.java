@@ -152,6 +152,27 @@ public final class OyunTesti {
 			adim(10.8, "ses-kapat", () -> Uyum.ekranAc(null));
 			son = 12;
 		}
+		if (senaryo.contains("pet")) {
+			// Petler: sahte 22 oyuncu, her birinde başka pet; yerde (durunca oturur), yürürken, omuzda; sonra kendi petimiz F5'te
+			adim(0.5, "pet-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-20 200 ~-20 ~20 200 ~20 minecraft:grass_block",
+					"fill ~-20 201 ~-20 ~20 212 ~20 minecraft:air", "tp @a ~ 201 ~-9 0 22"));
+			adim(5, "pet-kur", () -> { petOyuncular(mc, false); Foto.gizle = true; });
+			adim(7.5, "pet-kur-2", () -> petOyuncular(mc, false));
+			adim(11, "pet-yerde", () -> foto(mc));
+			adim(11.2, "pet-yuru", () -> petYuru = true);
+			adim(13.2, "pet-yururken", () -> foto(mc));
+			adim(13.7, "pet-yururken-2", () -> foto(mc));
+			adim(14, "pet-dur", () -> petYuru = false);
+			adim(14.1, "pet-omuz", () -> petOyuncular(mc, true));
+			adim(18, "pet-omuz-foto", () -> foto(mc));
+			adim(18.2, "pet-yakin", () -> komutlar(mc, "tp @a ~-3 201 ~2.5 0 5"));
+			adim(20, "pet-yakin-foto", () -> foto(mc));
+			adim(20.2, "pet-kendi", () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+			adim(22, "pet-kendi-foto", () -> foto(mc));
+			adim(22.2, "pet-kendi-yan", () -> petOyuncular(mc, false));
+			adim(28, "pet-kendi-yan-foto", () -> foto(mc));
+			son = 30;
+		}
 		if (senaryo.contains("kayit")) {
 			// Kayıt menüsü (F9): launcher yerine sahte köprü (klip durumu + son klipler); Yüksek, mikrofon açık, Düşük kilitli
 			adim(2.5, "kayit-hazirla", () -> kayitKoprusu("yuksek", true, true));
@@ -313,6 +334,46 @@ public final class OyunTesti {
 			KczClient.LOG.info("KCZ TEST: kayit koprusu {} acik={} mik={}", seviye, acik, mik);
 		} catch (Exception e) {
 			KczClient.LOG.error("KCZ TEST: kayit koprusu yazilamadi", e);
+		}
+	}
+
+	private static boolean petYuru = false;
+	private static final List<net.minecraft.client.player.RemotePlayer> PET_OYUNCU = new ArrayList<>();
+
+	private static void komutlar(Minecraft mc, String... l) {
+		var s = mc.getSingleplayerServer();
+		s.execute(() -> {
+			var o = s.getPlayerList().getPlayers().get(0);
+			for (String k : l) s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withPosition(o.position()).withEntity(o), k);
+		});
+	}
+
+	/** Sahte oyuncular ve köprü dosyası (launcher yerine) */
+	private static void petOyuncular(Minecraft mc, boolean omuz) {
+		String[] p = { "komur", "pamuk", "karabas", "marti", "boncuk", "tik", "tavsan", "muhabbet", "papagan", "baykus", "penguen", "panda", "tilkicik", "sincap", "kaplumbaga", "mini",
+				"yildirim", "kuzgun", "ayaz", "pars", "celik", "kor2" };
+		StringBuilder b = new StringBuilder("{\"arkadaslar\":[],\"davetler\":[],\"dolabim\":{\"pet\":\"tilkicik\",\"petRenk\":\"#d62f2f\",\"sv\":30,\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"},\"kczOyuncular\":[");
+		for (int i = 0; i < p.length; i++) b.append(i > 0 ? "," : "").append("{\"ad\":\"Oyuncu" + i + "\",\"uuid\":\"\",\"dolap\":{\"pet\":\"" + p[i] + "\",\"petRenk\":\"" + (i % 5 == 4 ? "#8a4fd8" : "") + "\",\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"}}");
+		try {
+			java.nio.file.Files.writeString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kcz-arkadaslar.json"), b + "]}");
+		} catch (java.io.IOException e) {
+			KczClient.LOG.error("KCZ TEST: köprü yazılamadı", e);
+		}
+		if (!PET_OYUNCU.isEmpty()) return;
+		for (int i = 0; i < p.length; i++) {
+			var o = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Oyuncu" + i));
+			o.setId(900000 + i);
+			double x = mc.player.getX() + (i % 8 - 3.5) * -2.4, z = mc.player.getZ() + 8 + i / 8 * 3.2;
+			o.setPos(x, 201, z);
+			o.xo = o.xOld = x;
+			o.yo = o.yOld = 201;
+			o.zo = o.zOld = z;
+			o.setYRot(180);
+			o.setYBodyRot(180);
+			o.yBodyRotO = 180;
+			o.setYHeadRot(180);
+			mc.level.addEntity(o);
+			PET_OYUNCU.add(o);
 		}
 	}
 
@@ -974,6 +1035,10 @@ public final class OyunTesti {
 
 	private static void tik(Minecraft mc) {
 		dunyaKur(mc);
+		if (petYuru) for (var o : PET_OYUNCU) {
+			o.setPos(o.getX(), o.getY(), o.getZ() - 0.1);
+			o.setYBodyRot(180);
+		}
 		var e = Uyum.ekran();
 		String ad = e == null ? "yok" : e.getClass().getSimpleName();
 		if (!ad.equals(sonEkran)) {

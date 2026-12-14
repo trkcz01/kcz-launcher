@@ -77,6 +77,7 @@ public class KczClient implements ClientModInitializer {
 		// 3D tekrar: sadece "Oyun kaydı" açıksa yüklenir (kapalıyken hiçbir sınıfı yüklenmez)
 		com.kcz.client.surum.TekrarKopru.baslat();
 		Sifreler.baslat();
+		com.kcz.client.surum.PetCizici.baslat();
 		Uyum.hudEkle("hud", Hud::ciz);
 		Uyum.hudEkle("ses", Ses::ciz);
 		Uyum.hudEkle("foto", Foto::ciz);
@@ -161,6 +162,7 @@ public class KczClient implements ClientModInitializer {
 			Sifreler.tick(mc);
 			Hesaplar.tick(mc);
 			KczOyunculari.tick(mc);
+			Petler.tick(mc);
 			Ses.tick(mc);
 			Foto.tick(mc);
 			CarkEkrani.tick(mc);

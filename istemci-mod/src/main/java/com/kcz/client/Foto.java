@@ -303,9 +303,12 @@ public final class Foto {
 
 	/* ---------- Ekran: fotoğraf kartı ve yol oku ---------- */
 
+	/** Oyun testi: fotoğraf kartı görüntüyü kapatmasın */
+	static boolean gizle = false;
+
 	public static void ciz(Ciz g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
+		if (mc.player == null || gizle) return;
 		int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
 		Ayar a = Ayar.get();
 		int zemin = Ayar.renk(a.tema.zemin, 0xE6, 0xE6232328);

@@ -129,7 +129,7 @@
   "Yanında": "Beside you",
   "Omzunda": "On shoulder",
   "Deneme sürümü: kıyafetler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Preview: outfits only show in the launcher for now, not in the game.",
-  "Deneme sürümü: petler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Preview: pets only show in the launcher for now, not in the game.",
+  "Petin oyunda da yanında. KCZ kullanan oyuncular görür.": "Your pet is with you in the game too. Players using KCZ can see it.",
   "Mini sen": "Mini you",
   "Kendi skinin": "Your own skin",
   "Yavru ejderha": "Baby dragon",

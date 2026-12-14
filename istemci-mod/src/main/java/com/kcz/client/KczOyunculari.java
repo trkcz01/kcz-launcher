@@ -27,7 +27,8 @@ import net.minecraft.world.level.Level;
  * - Böyle birine eğilip, elin boşken sağ tıklayınca sunucuya gitmeden KÇZ menüsü açılır (arkadaş ekle, mesaj).
  */
 public final class KczOyunculari {
-	public record Kisi(String ad, String uuid) {
+	/** dolap: launcher'da taktıkları (yoksa null) */
+	public record Kisi(String ad, String uuid, Dolap dolap) {
 	}
 
 	/** Tab'da isimden önce gelen simge (assets/kcz-client/font/simge.json, 8x7 piksel) */
@@ -51,14 +52,27 @@ public final class KczOyunculari {
 		return kisiler.containsKey(ad.toLowerCase(Locale.ROOT));
 	}
 
+	private static Dolap benimDolap = null;
+
+	/** Kendi dolabın: launcher'da taktıkların */
+	public static Dolap benimDolap() {
+		return benimDolap;
+	}
+
 	public static Kisi kisi(String ad) {
 		return ad == null ? null : kisiler.get(ad.toLowerCase(Locale.ROOT));
+	}
+
+	/** Tek kişilik dünya; arkadaşlara açılmış dünya sayılmaz (oradakiler de KCZ oyuncusu olabilir) */
+	private static boolean tekBasina(Minecraft mc) {
+		var d = mc.getSingleplayerServer();
+		return mc.isLocalServer() && (d == null || !d.isPublished());
 	}
 
 	/** Her tick: sunucudayken dakikada bir tab listesini launcher'a sor. */
 	public static void tick(Minecraft mc) {
 		ClientPacketListener baglanti = mc.getConnection();
-		if (baglanti == null || mc.level == null || mc.player == null || mc.isLocalServer()) {
+		if (baglanti == null || mc.level == null || mc.player == null || (tekBasina(mc) && System.getProperty("kcz.oyunTesti") == null)) {
 			if (!kisiler.isEmpty()) kisiler = Map.of();
 			sonSunucu = null;
 			return;
@@ -92,13 +106,14 @@ public final class KczOyunculari {
 
 	/** Köprü dosyası değişince (Arkadaslar.tick): launcher'ın bulduğu KÇZ oyuncuları */
 	static void oku(JsonObject k) {
+		benimDolap = Dolap.oku(k.get("dolabim"));
 		if (!k.has("kczOyuncular") || !k.get("kczOyuncular").isJsonArray()) return;
 		Map<String, Kisi> m = new HashMap<>();
 		for (JsonElement e : k.getAsJsonArray("kczOyuncular")) {
 			if (!e.isJsonObject()) continue;
 			JsonObject o = e.getAsJsonObject();
 			String ad = yazi(o, "ad");
-			if (!ad.isEmpty()) m.put(ad.toLowerCase(Locale.ROOT), new Kisi(ad, yazi(o, "uuid")));
+			if (!ad.isEmpty()) m.put(ad.toLowerCase(Locale.ROOT), new Kisi(ad, yazi(o, "uuid"), Dolap.oku(o.get("dolap"))));
 		}
 		kisiler = Map.copyOf(m);
 	}

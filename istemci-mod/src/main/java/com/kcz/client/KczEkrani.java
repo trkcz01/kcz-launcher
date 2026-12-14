@@ -41,6 +41,8 @@ public class KczEkrani extends KczEkranTabani {
 	private static int sekme = 0;
 
 	private static final float[] BASLANGIC = { 1.5f, 2f, 3f, 4f, 6f, 8f };
+	private static final String[] PETLER = { "herkes", "ben", "kapali" };
+	private static final String[] PETLER_AD = { Dil.t("Herkesin"), Dil.t("Sadece benim"), Dil.t("Kapalı") };
 	private static final String[] AKILLI_FPS = { "kapali", "hz", "pil" };
 	private static final String[] AKILLI_FPS_AD = { Dil.t("Kapalı"), Dil.t("Ekran Hz"), Dil.t("Pil") };
 	private static final String[] OYUN_ACILINCA = { "acik", "kucult", "kapat" };
@@ -114,6 +116,8 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(new Satir(Dil.t("Komut çarkı"), Dil.t("{tus} basılı tut · ⋮ ile komutları düzenle").replace("{tus}", KczClient.FOTO.getTranslatedKeyMessage().getString()),
 						() -> a.komutCarki, null, () -> a.komutCarki = !a.komutCarki,
 						() -> Uyum.ekranAc(new CarkDuzenleEkrani(this, 0))));
+				satirlar.add(new Satir(Dil.t("Petler"), Dil.t("KCZ kullananların peti"), null, () -> ad(PETLER, PETLER_AD, a.petler),
+						() -> a.petler = secimAdim(PETLER, a.petler), null));
 				// Çark tuşu: tıkla, sonra klavyede bir tuşa ya da farenin orta / yan tuşlarına bas
 				satirlar.add(new Satir(Dil.t("Çark tuşu"), null, null,
 						() -> tusBekleniyor ? Dil.t("[ Bir tuşa bas · Esc: vazgeç ]") : "[ " + KczClient.FOTO.getTranslatedKeyMessage().getString() + " ]",
