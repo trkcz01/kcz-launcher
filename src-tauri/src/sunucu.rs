@@ -198,6 +198,122 @@ fn sir(uuid: &str) -> String {
     yeni
 }
 
+/// Google ile girişte sunucunun tanıdığı yeni gizli anahtar bu bilgisayara yazılır
+fn sir_yaz(uuid: &str, yeni: &str) -> Sonuc<()> {
+    let yol = kullanici_klasoru().join("kimlik-sirlari.json");
+    let mut m: serde_json::Map<String, Value> = std::fs::read_to_string(&yol)
+        .ok()
+        .and_then(|x| serde_json::from_str(&x).ok())
+        .unwrap_or_default();
+    m.insert(uuid.to_string(), json!(yeni));
+    std::fs::write(&yol, Value::Object(m).to_string()).map_err(|_| "Giriş bu bilgisayara kaydedilemedi.".to_string())?;
+    KODLAR.lock().unwrap().remove(uuid);
+    Ok(())
+}
+
+/* ---------- Oyuncu girişi: misafir için Google, site için tek kullanımlık kod ---------- */
+const SITE: &str = "https://kcz.com.tr";
+
+async fn oyuncu(yol: &str, govde: Option<Value>) -> Sonuc<Value> {
+    let adres = format!("{ADRES}/oyuncu/{yol}");
+    let istek = match govde {
+        Some(g) => ISTEMCI.post(adres).json(&g),
+        None => ISTEMCI.get(adres),
+    };
+    let r = istek
+        .timeout(std::time::Duration::from_secs(15))
+        .send()
+        .await
+        .map_err(|_| "Sunucuya bağlanılamadı.".to_string())?;
+    let ok = r.status().is_success();
+    let v: Value = r.json().await.unwrap_or(Value::Null);
+    if ok {
+        return Ok(v);
+    }
+    let m = v.get("message").and_then(|x| x.as_str()).unwrap_or("Sunucu şu an cevap vermiyor, birazdan tekrar dene.");
+    Err(kimlik_hatasi(m.to_string()))
+}
+
+/// Google girişi sunucuda açık mı (kapalıysa düğme gösterilmez)
+#[tauri::command]
+pub async fn google_acik() -> bool {
+    oyuncu("durum", None).await.is_ok_and(|v| v["google"] == json!(true))
+}
+
+/// Tarayıcıda Google girişini açar. Sayfada da görünen iki haneli sayıyı ve adresi döndürür; sonuç "hesap-sonuc" ile gelir.
+#[tauri::command]
+pub async fn hesap_google_baslat(app: tauri::AppHandle, ad: String) -> Value {
+    let s = async {
+        let ad = ad.trim().to_string();
+        if !ad.is_empty() && !crate::cevrimdisi::gecerli_ad(&ad) {
+            return Err("Ad 3-16 karakter, sadece harf, rakam ve _ olmalı.".to_string());
+        }
+        // Bu bilgisayarda aynı adla oynanmışsa arkadaşları ve petleri Google hesabına taşınır
+        let eski = if ad.is_empty() { String::new() } else { sir(&crate::cevrimdisi::uuid_hesapla(&ad)) };
+        let yeni = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
+        let v = oyuncu("esles", Some(json!({ "ad": ad, "sir": eski, "yeni_sir": yeni }))).await?;
+        let (id, kod) = (v["id"].as_str().unwrap_or_default().to_string(), v["kod"].as_str().unwrap_or_default().to_string());
+        if id.is_empty() || kod.is_empty() {
+            return Err("Google girişi başlatılamadı, tekrar dene.".into());
+        }
+        let adres = format!("{SITE}/oyuncu/google?e={id}");
+        crate::hesap::edge_ac(&app, &adres);
+        let bu = crate::hesap::bekleyen_baslat();
+        tauri::async_runtime::spawn(async move {
+            let bitis = std::time::Instant::now() + std::time::Duration::from_secs(600);
+            let sonuc = loop {
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                if !crate::hesap::bekleyen_mi(bu) {
+                    return; // vazgeçildi ya da başka giriş başladı
+                }
+                if std::time::Instant::now() > bitis {
+                    break Err("Süre doldu, tekrar dene.".to_string());
+                }
+                let Ok(v) = oyuncu("esles/sonuc", Some(json!({ "id": id, "yeni_sir": yeni }))).await else { continue };
+                match v["durum"].as_str() {
+                    Some("tamam") => {
+                        let (u, ad) = (v["uuid"].as_str().unwrap_or_default(), v["ad"].as_str().unwrap_or_default());
+                        // Ad ile kimlik birbirini tutmalı; tutmuyorsa hesap açılmaz
+                        break if crate::cevrimdisi::gecerli_ad(ad) && crate::cevrimdisi::uuid_hesapla(ad) == u {
+                            sir_yaz(u, &yeni).map(|_| ad.to_string())
+                        } else {
+                            Err("Google girişi tamamlanamadı.".into())
+                        };
+                    }
+                    Some("doldu") => break Err("Giriş tamamlanmadı, tekrar dene.".into()),
+                    _ => {}
+                }
+            };
+            if !crate::hesap::bekleyen_mi(bu) {
+                return;
+            }
+            crate::hesap::google_bitti(sonuc);
+        });
+        Ok(json!({ "kod": kod, "adres": adres }))
+    }
+    .await;
+    sonuc_json(s)
+}
+
+/// Siteye giriş için 5 dakikalık, tek kullanımlık kod. `ac` ise site bu kodla tarayıcıda açılır.
+#[tauri::command]
+pub async fn site_kodu(app: tauri::AppHandle, ac: bool) -> Value {
+    let s = async {
+        let (u, s, _) = kimlik().await?;
+        let v = oyuncu("kod", Some(json!({ "uuid": u, "sir": s }))).await?;
+        let kod = v["kod"].as_str().unwrap_or_default().to_string();
+        if kod.len() != 8 {
+            return Err("Kod alınamadı, tekrar dene.".to_string());
+        }
+        if ac {
+            crate::hesap::edge_ac(&app, &format!("{SITE}/oyuncu/ac#giris={kod}"));
+        }
+        Ok(format!("{}-{}", &kod[..4], &kod[4..]))
+    }
+    .await;
+    sonuc_json(s)
+}
+
 pub(crate) fn kimlik_hatasi(e: String) -> String {
     let c = |k: &str| e.contains(k);
     if c("KOD_YOK") {

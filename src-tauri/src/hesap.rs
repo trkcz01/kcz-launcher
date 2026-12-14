@@ -101,6 +101,9 @@ struct HesapOzeti {
     /// İsimle (Microsoft'suz) eklenen hesap: anahtarı yok, sadece adı
     #[serde(default)]
     cevrimdisi: bool,
+    /// Google'a bağlı misafir hesabı
+    #[serde(default)]
+    google: bool,
 }
 
 fn liste_dosyasi() -> std::path::PathBuf {
@@ -136,7 +139,7 @@ fn hatirla(o: &Oturum) {
     let mut l = liste_oku();
     match l.liste.iter_mut().find(|x| x.uuid == o.uuid) {
         Some(x) => x.ad = o.ad.clone(),
-        None => l.liste.push(HesapOzeti { uuid: o.uuid.clone(), ad: o.ad.clone(), cevrimdisi: false }),
+        None => l.liste.push(HesapOzeti { uuid: o.uuid.clone(), ad: o.ad.clone(), cevrimdisi: false, google: false }),
     }
     l.aktif = o.uuid.clone();
     liste_yaz(&l);
@@ -144,7 +147,7 @@ fn hatirla(o: &Oturum) {
 
 pub fn hesaplar() -> Value {
     let l = liste_oku();
-    json!({ "aktif": l.aktif, "liste": l.liste.iter().map(|x| json!({ "uuid": x.uuid, "ad": x.ad, "cevrimdisi": x.cevrimdisi })).collect::<Vec<_>>() })
+    json!({ "aktif": l.aktif, "liste": l.liste.iter().map(|x| json!({ "uuid": x.uuid, "ad": x.ad, "cevrimdisi": x.cevrimdisi, "google": x.google })).collect::<Vec<_>>() })
 }
 
 /// Kayıtlı başka bir hesaba geçer (yeniden giriş gerekmez)
@@ -204,7 +207,8 @@ pub fn cevrimdisi_mi() -> bool {
 
 /* ---------- Yardımcılar ---------- */
 fn profil_json(o: &Oturum) -> Value {
-    json!({ "girisli": true, "ad": o.ad, "uuid": o.uuid, "cevrimdisi": o.erisim.is_empty() })
+    let google = o.erisim.is_empty() && liste_oku().liste.iter().any(|x| x.uuid == o.uuid && x.google);
+    json!({ "girisli": true, "ad": o.ad, "uuid": o.uuid, "cevrimdisi": o.erisim.is_empty(), "google": google })
 }
 
 fn xbox_hata(kod: u64) -> String {
@@ -417,6 +421,36 @@ pub async fn tarayici_baslat_ic(oyundan: bool) -> Sonuc<(String, String)> {
         }
     });
     Ok((kod, adres))
+}
+
+/// Google girişi de aynı sayacı kullanır: yeni giriş başlayınca ya da vazgeçilince eskisi durur
+pub fn bekleyen_baslat() -> u64 {
+    BEKLEYEN.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+pub fn bekleyen_mi(bu: u64) -> bool {
+    BEKLEYEN.load(Ordering::SeqCst) == bu
+}
+
+/// Google girişi bitti: misafir hesabı o adla açılır, sonuç arayüze gider
+pub fn google_bitti(sonuc: Sonuc<String>) {
+    BEKLEYEN.fetch_add(1, Ordering::SeqCst);
+    let v = match sonuc {
+        Ok(ad) => {
+            let mut v = cevrimdisi_giris(&ad);
+            let mut l = liste_oku();
+            let aktif = l.aktif.clone();
+            if let Some(h) = l.liste.iter_mut().find(|x| x.uuid == aktif) {
+                h.google = true;
+            }
+            liste_yaz(&l);
+            pencereyi_one_getir();
+            v["google"] = json!(true);
+            v
+        }
+        Err(e) => json!({ "girisli": false, "hata": e }),
+    };
+    gonder("hesap-sonuc", v);
 }
 
 pub fn tarayici_iptal() {
@@ -672,7 +706,7 @@ pub fn cevrimdisi_giris(ad: &str) -> Value {
             x.ad = o.ad.clone();
             x.cevrimdisi = true;
         }
-        None => l.liste.push(HesapOzeti { uuid: o.uuid.clone(), ad: o.ad.clone(), cevrimdisi: true }),
+        None => l.liste.push(HesapOzeti { uuid: o.uuid.clone(), ad: o.ad.clone(), cevrimdisi: true, google: false }),
     }
     l.aktif = o.uuid.clone();
     liste_yaz(&l);

@@ -432,7 +432,7 @@ function hesabiGoster(d) {
   if (window.KczSosyal) KczSosyal.yenile(false); // çıkışta ve hesap değişince eski arkadaşlar ekranda kalmasın
   if (girisli) {
     yaz('hesapAd', hesapAdi);
-    yaz('hesapTur', d.cevrimdisi ? 'Çevrimdışı · hesap değiştir' : 'Microsoft hesabı · hesap değiştir');
+    yaz('hesapTur', d.google ? 'Google · hesap değiştir' : d.cevrimdisi ? 'Misafir · hesap değiştir' : 'Microsoft hesabı · hesap değiştir');
     setTimeout(() => { kimlikGoster(''); kimlikYukle(); }, 0);
     $('hesapBtn').title = 'Hesaplar';
     yaz('hesapHarf', hesapAdi[0].toUpperCase());
@@ -462,11 +462,14 @@ function hesabiGoster(d) {
 function girisEkrani(adim) {
   $('girisSecim').hidden = adim !== 'secim';
   $('girisKod').hidden = adim !== 'kod';
+  $('girisGoogle').hidden = adim !== 'google';
 }
 function perdeyiAc() {
   girisEkrani('secim');
   yaz('girisHata', '');
+  if (!$('cevrimdisiAd').value) $('cevrimdisiAd').value = localStorage.getItem('kcz_cevrimdisi_ad') || '';
   $('girisPerde').hidden = false;
+  api.googleAcik().then((v) => { $('googleKutu').hidden = v !== true; }).catch(() => {}); // sunucuda kapalıysa gösterilmez
 }
 function girisSonucu(d) {
   if (d.girisli) {
@@ -512,6 +515,21 @@ $('girisBtn').addEventListener('click', async () => {
   btn.textContent = 'Bunun yerine launcher penceresinde giriş yap';
   girisSonucu(d);
 });
+/* ---------- Google ile giriş (misafir hesabı için, isteğe bağlı) ---------- */
+let googleAdresi = null;
+$('googleBtn').addEventListener('click', async () => {
+  const btn = $('googleBtn');
+  btn.disabled = true;
+  yaz('girisHata', '');
+  const r = await api.googleGiris($('cevrimdisiAd').value.trim());
+  btn.disabled = false;
+  if (!r.ok) { yaz('girisHata', r.hata); return; }
+  googleAdresi = r.veri.adres;
+  yaz('googleSayi', r.veri.kod);
+  girisEkrani('google');
+});
+$('googleTekrarBtn').addEventListener('click', () => { if (googleAdresi) api.tarayiciAc(googleAdresi); });
+$('googleIptalBtn').addEventListener('click', () => { api.tarayiciGirisIptal(); girisEkrani('secim'); });
 $('gecBtn').addEventListener('click', () => { $('girisPerde').hidden = true; });
 
 /* ---------- Çevrimdışı giriş ---------- */
@@ -525,7 +543,7 @@ $('cevrimdisiBtn').addEventListener('click', async () => {
   localStorage.setItem('kcz_cevrimdisi_ad', ad);
   const d = await api.cevrimdisiGiris(ad);
   btn.disabled = false;
-  btn.textContent = 'Çevrimdışı Oyna';
+  btn.textContent = 'Misafir olarak devam et';
   girisSonucu(d);
 });
 $('cevrimdisiAd').addEventListener('keydown', (e) => {
@@ -563,7 +581,7 @@ async function hesapMenusuCiz() {
     kafaKoy(img, h.cevrimdisi ? h.ad : h.uuid);
     img.alt = '';
     const ad = el('b', '', h.ad);
-    s.append(img, ad, el('small', '', aktif ? 'Açık' : h.cevrimdisi ? 'Çevrimdışı' : 'Geç'));
+    s.append(img, ad, el('small', '', aktif ? 'Açık' : h.google ? 'Google' : h.cevrimdisi ? 'Misafir' : 'Geç'));
     const sil = el('button', 'mini-ikon', '×');
     sil.title = 'Bu hesabı launcher\'dan kaldır';
     sil.addEventListener('click', async (e) => {
@@ -1036,6 +1054,8 @@ async function profilAc(uuid) {
   $('profilDuzenle').hidden = !ben;
   $('profilHakkinda').hidden = ben;
   $('profilDugmeler').hidden = ben;
+  $('profilSite').hidden = !ben;
+  $('siteKodu').hidden = true;
   $('profilHakkindaGirdi').value = '';
   $('profilKafa').removeAttribute('src');
   if (window.KczSosyal) KczSosyal.profil(null);
@@ -1078,6 +1098,19 @@ $('profilKaydet').addEventListener('click', async () => {
   b.disabled = false;
   bildirim(r.ok ? 'Profilin kaydedildi ✓' : r.hata, !r.ok);
 });
+// Siteye giriş: şifre yok, launcher tek kullanımlık kod verir
+async function siteKoduAl(ac) {
+  const b = [$('siteGirBtn'), $('siteKodBtn')];
+  b.forEach((x) => { x.disabled = true; });
+  const r = await api.siteKodu(ac);
+  b.forEach((x) => { x.disabled = false; });
+  if (!r.ok) { bildirim(r.hata, true); return; }
+  if (ac) { bildirim('Site tarayıcında açılıyor.'); return; }
+  $('siteKodu').querySelector('b').textContent = r.veri;
+  $('siteKodu').hidden = false;
+}
+$('siteGirBtn').addEventListener('click', () => siteKoduAl(true));
+$('siteKodBtn').addEventListener('click', () => siteKoduAl(false));
 $('profilMesaj').addEventListener('click', () => {
   const a = arkSon.find((x) => x.mc_uuid === profilKim);
   profilKapat();

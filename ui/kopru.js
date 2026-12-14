@@ -25,6 +25,9 @@
   ekOyunAc: (uuid) => cagir('ek_oyun_ac', { uuid: String(uuid || '') }),
     hesapGec: (uuid) => cagir('hesap_gec', { uuid: String(uuid || '') }),
     hesapUnut: (uuid) => cagir('hesap_unut', { uuid: String(uuid || '') }),
+    googleAcik: () => cagir('google_acik'),
+    googleGiris: (ad) => cagir('hesap_google_baslat', { ad: String(ad || '') }),
+    siteKodu: (ac) => cagir('site_kodu', { ac: !!ac }),
     cevrimdisiGiris: (ad) => cagir('hesap_cevrimdisi_giris', { ad: String(ad || '') }),
 
     skinListesi: () => cagir('skin_liste'),

@@ -1163,6 +1163,11 @@
       <button class="ikincil" id="profilKatil" hidden title="Arkadaşının oynadığı sunucuya katıl">Katıl</button>
       <button class="ikincil" id="profilDavet" title="Seçili sunucuna çağır">Davet et</button>
     </div>
+    <div class="profil-site" id="profilSite" hidden>
+      <button class="ikincil" id="siteGirBtn">Siteye gir</button>
+      <button class="ikincil" id="siteKodBtn" title="Telefonda kcz.com.tr'ye girmek için">Telefon için kod al</button>
+      <p id="siteKodu" hidden><b></b><small>kcz.com.tr'de "Oyuncu girişi"ne yaz. 5 dakika geçerli, kimseye verme.</small></p>
+    </div>
     <button class="birincil" id="profilPaylas" hidden>Kartımı resim olarak paylaş</button>
     <button class="bag" id="profilSikayet" hidden>Şikayet et ya da engelle</button>
   </div>
@@ -1307,14 +1312,19 @@
       <!-- Sağ panel: Çevrimdışı ad -->
       <div class="giris-panel cam">
         <div class="giris-panel-baslik">
-          <b>Adla gir</b>
-          <small>Oyuncu adını belirle ve çevrimdışı sunucularda oynamaya başla. Oyuncu adın hatırlanır, skinin otomatik olarak yüklenir.</small>
+          <b>Misafir girişi</b>
+          <small>Minecraft hesabın yoksa buradan gir, çevrimdışı sunucularda oyna.</small>
+        </div>
+        <div id="googleKutu" class="google-kutu" hidden>
+          <button class="google-btn" id="googleBtn" type="button"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Google ile gir</span></button>
+          <small class="giris-panel-not">Arkadaşların ve petlerin hesabında kalır, başka bilgisayarda da açılır. E-postanı görmeyiz.</small>
+          <div class="giris-veya"><span>ya da</span></div>
         </div>
         <label class="giris-panel-label"><b>Oyuncu adı</b></label>
         <input type="text" id="cevrimdisiAd" class="giris-panel-input" placeholder="ör. Oyuncu_42" maxlength="16"
                spellcheck="false" autocomplete="off">
         <small class="giris-panel-not">3-16 karakter; yalnız harf, rakam ve alt çizgi.</small>
-        <button class="birincil genis-btn cevrimdisi-btn" id="cevrimdisiBtn">+ Adla devam et</button>
+        <button class="birincil genis-btn cevrimdisi-btn" id="cevrimdisiBtn">Misafir olarak devam et</button>
       </div>
     </div>
     <button class="bag giris-gec" id="gecBtn">Şimdilik geç, sadece etrafa bak →</button>
@@ -1332,6 +1342,17 @@
         tıklayıp şifre ya da Authenticator ile gir. Opera kullanıyorsan VPN'i kapat.</p>
       <button class="bag" id="tarayiciTekrarBtn">Sayfa açılmadı mı? Tekrar aç</button>
       <button class="bag" id="kodIptalBtn">Vazgeç</button>
+    </div>
+  </div>
+  <!-- Google girişi bekleniyor -->
+  <div id="girisGoogle" class="giris-adim" hidden>
+    <div class="giris-kart cam">
+      <img src="logo.svg" class="giris-logo" alt="">
+      <p class="soluk">Tarayıcında Google hesabını seç. Sayfada bu sayı çıkınca onayla:</p>
+      <div class="kod" id="googleSayi">—</div>
+      <div class="bekleniyor"><span class="donen"></span>Giriş bekleniyor…</div>
+      <button class="bag" id="googleTekrarBtn">Sayfa açılmadı mı? Tekrar aç</button>
+      <button class="bag" id="googleIptalBtn">Vazgeç</button>
     </div>
   </div>
   <p class="hata" id="girisHata"></p>
