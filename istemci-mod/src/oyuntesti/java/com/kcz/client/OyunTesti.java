@@ -152,7 +152,57 @@ public final class OyunTesti {
 			adim(10.8, "ses-kapat", () -> Uyum.ekranAc(null));
 			son = 12;
 		}
-		if (senaryo.contains("kosu")) {
+		if (senaryo.contains("giysi")) {
+			// Kıyafetler: 22 oyuncu; önden, arkadan, yürürken, eğilirken, gerçek zırhla; kendi karakterimiz F5'te ve envanterde
+			adim(0.5, "giysi-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 6000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
+					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "tp @a ~ 201 ~ 0 8"));
+			adim(5, "giysi-kur", () -> { giysi = true; petOyuncular(mc, true); Foto.gizle = true; });
+			adim(7.5, "giysi-kur-2", () -> petOyuncular(mc, true));
+			adim(9, "giysi-on", () -> foto(mc));
+			adim(9.2, "giysi-yakin-git", () -> komutlar(mc, "tp @a ~ 201 ~4.2 0 10"));
+			adim(10.4, "giysi-yakin", () -> foto(mc));
+			adim(10.6, "giysi-don", () -> { for (var o : PET_OYUNCU) { o.setYRot(0); o.setYBodyRot(0); o.yBodyRotO = 0; o.setYHeadRot(0); o.yHeadRotO = 0; } });
+			adim(11.4, "giysi-arka", () -> foto(mc));
+			adim(11.6, "giysi-yuru", () -> { petYuru = true; petYan = 0.216; komutlar(mc, "tp @a ~ 201 ~-2.5 0 8"); });
+			adim(13.6, "giysi-yuruyor", () -> foto(mc));
+			adim(13.8, "giysi-zirh", () -> { petYuru = false; for (int i = 0; i < PET_OYUNCU.size(); i++) { var o = PET_OYUNCU.get(i); o.setYRot(180); o.setYBodyRot(180); o.setYHeadRot(180);
+				o.setPos(mc.player.getX() + (i % 8 - 3.5) * -1.6, 201, mc.player.getZ() + 6 + i / 8 * 3.2);
+				o.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET));
+				if (i % 2 == 0) o.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(i % 4 == 0 ? net.minecraft.world.item.Items.ELYTRA : net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)); } });
+			adim(15.2, "giysi-zirhli", () -> foto(mc));
+			adim(15.4, "giysi-f5", () -> { for (var o : PET_OYUNCU) o.discard(); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); });
+			adim(17, "giysi-ben", () -> foto(mc));
+			adim(17.2, "giysi-f5-arka", () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+			adim(18, "giysi-ben-arka", () -> foto(mc));
+			adim(18.2, "giysi-env", () -> Uyum.ekranAc(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			adim(19.4, "giysi-envanter", () -> foto(mc));
+			son = 21;
+		} else if (senaryo.contains("hareket")) {
+			// Pet hareketleri: zıplama, dönme, sevinme
+			adim(0.5, "hareket-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 6000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
+					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "tp @a ~ 201 ~2 0 10"));
+			adim(5, "hareket-kur", () -> { petOyuncular(mc, false); Foto.gizle = true; });
+			adim(7.5, "hareket-kur-2", () -> petOyuncular(mc, false));
+			for (int i = 0; i < 3; i++) {
+				int t = i;
+				adim(10 + i * 4, "hareket-bas-" + i, () -> { for (var o : PET_OYUNCU) Petler.oynat(o.getId(), t); });
+				adim(10.4 + i * 4, "hareket-" + i + "-a", () -> foto(mc));
+				adim(10.8 + i * 4, "hareket-" + i + "-b", () -> foto(mc));
+			}
+			// Tuşun kendisi: basılı tut (bekle), uzaklaş, kısa bas (hareket), basılı tut (gel)
+			Runnable bas = () -> { net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.h")); KczClient.PET.setDown(true); };
+			adim(21, "tus-tut", () -> { for (var o : PET_OYUNCU) o.discard(); bas.run(); });
+			adim(22, "tus-birak", () -> KczClient.PET.setDown(false));
+			adim(22.2, "tus-uzaklas", () -> komutlar(mc, "tp @a ~ 201 ~-5 0 10"));
+			adim(24.2, "tus-bekliyor", () -> foto(mc));
+			adim(24.4, "tus-kisa", bas);
+			adim(24.6, "tus-kisa-birak", () -> KczClient.PET.setDown(false));
+			adim(25.1, "tus-hareket", () -> foto(mc));
+			adim(27, "tus-cagir", bas);
+			adim(28, "tus-cagir-birak", () -> KczClient.PET.setDown(false));
+			adim(28.3, "tus-geliyor", () -> foto(mc));
+			son = 30;
+		} else if (senaryo.contains("kosu")) {
 			// Yürüme / koşma: oyuncular yandan, art arda kareler
 			adim(0.5, "kosu-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
 					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "tp @a ~ 201 ~-3 0 12"));
@@ -346,7 +396,18 @@ public final class OyunTesti {
 		}
 	}
 
-	private static boolean petYuru = false;
+	private static boolean petYuru = false, giysi = false;
+	private static String sec(String l, int i) {
+		String[] a = l.split(" ");
+		return a[i % a.length];
+	}
+
+	private static String giysiler(int i) {
+		return !giysi ? "" : ",\"sapka\":\"" + sec("kovboy tac kulaklik bere migfer komando viking sovalye buyucu korsan samuray silindir fes kep boynuz hale astronot parti noel takke balkabak", i) + "\",\"maske\":\""
+				+ sec("yok gunes vizor ninjam gaz karmaske kurukafa yok oni pilot yok gecegorus hokey tilki", i) + "\",\"zirh\":\"" + sec("serif plaka siber yok asker samurayz ejder uzay kurk", i) + "\",\""
+				+ (i % 2 == 0 ? "pelerin\":\"" + sec("kral ayyildiz kor gece kamuflaj buz simsek galaksi kuru neon karpel albayrak", i / 2) : "sirt\":\"" + sec("kanat melek jet canta mekanik kilic kalkan gitar sadak askercanta balonlar hediye sekerlik bayrakli yarasa", i / 2)) + "\"";
+	}
+
 	/** Yandan çekimde oyuncuların tick başına sola gittiği yol */
 	private static double petYan = 0;
 	private static final List<net.minecraft.client.player.RemotePlayer> PET_OYUNCU = new ArrayList<>();
@@ -363,8 +424,8 @@ public final class OyunTesti {
 	private static void petOyuncular(Minecraft mc, boolean omuz) {
 		String[] p = { "komur", "pamuk", "karabas", "marti", "boncuk", "tik", "tavsan", "muhabbet", "papagan", "baykus", "penguen", "panda", "tilkicik", "sincap", "kaplumbaga", "mini",
 				"yildirim", "kuzgun", "ayaz", "pars", "celik", "kor2" };
-		StringBuilder b = new StringBuilder("{\"arkadaslar\":[],\"davetler\":[],\"dolabim\":{\"pet\":\"tilkicik\",\"petRenk\":\"#d62f2f\",\"sv\":30,\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"},\"kczOyuncular\":[");
-		for (int i = 0; i < p.length; i++) b.append(i > 0 ? "," : "").append("{\"ad\":\"Oyuncu" + i + "\",\"uuid\":\"\",\"dolap\":{\"pet\":\"" + p[i] + "\",\"petRenk\":\"" + (i % 5 == 4 ? "#8a4fd8" : "") + "\",\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"}}");
+		StringBuilder b = new StringBuilder("{\"arkadaslar\":[],\"davetler\":[],\"dolabim\":{\"pet\":\"tilkicik\",\"petRenk\":\"#d62f2f\",\"sv\":30,\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"" + (giysi ? ",\"sapka\":\"sovalye\",\"zirh\":\"plaka\",\"pelerin\":\"kral\"" : "") + "},\"kczOyuncular\":[");
+		for (int i = 0; i < p.length; i++) b.append(i > 0 ? "," : "").append("{\"ad\":\"Oyuncu" + i + "\",\"uuid\":\"\",\"dolap\":{\"pet\":\"" + p[i] + "\",\"petRenk\":\"" + (i % 5 == 4 ? "#8a4fd8" : "") + "\",\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"" + giysiler(i) + "}}");
 		try {
 			java.nio.file.Files.writeString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kcz-arkadaslar.json"), b + "]}");
 		} catch (java.io.IOException e) {

@@ -15,7 +15,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Launcher'daki petlerin oyundaki modeli. Veri assets/kcz-client/pet/petler.json'da; onu pet-uret.mjs launcher'ın
+ * Launcher'daki petlerin ve kıyafetlerin oyundaki modeli. Veri assets/kcz-client/pet altında; onu pet-uret.mjs launcher'ın
  * çizimlerinden (ui/kozmetik.js) üretir. Birim: 1 = 1 skin pikseli, y yukarı, ön yüz +z.
  */
 public final class PetModel {
@@ -34,7 +34,7 @@ public final class PetModel {
 			{ { 0, 1, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 } },
 			{ { 0, 0, 1 }, { 1, 0, 0 }, { 0, 0, -1 }, { 0, -1, 0 } } };
 
-	private record Kutu(int kemik, float[] a, float[] s, boolean parlak, int[][] yuz) {
+	private record Kutu(int kemik, float[] a, float[] s, boolean parlak, float[][] yuz) {
 	}
 
 	/** Hareketin bir değeri: sabit, sürekli dönen (pervane) ya da eğri */
@@ -55,29 +55,46 @@ public final class PetModel {
 	/** Bir adım döngüsünde kaç blok gider: yürürken, koşarken */
 	public final float yuruTur, kosTur;
 	private final float sure;
+	/** Kıyafet türü (sapka, maske, zirh, sirt, pelerin); pette boş */
+	public final String tur;
+	/** Şapka: altındaki maskenin kesildiği yükseklik (yoksa boş). Zırh: omzun üstü */
+	public final String kes;
+	public final float omuzUstu;
 
-	private static Map<String, PetModel> hepsi;
+	private static Map<String, PetModel> hepsi, kiyafetler;
 
 	/** Petler ilk kullanımda okunur; okunamazsa boş kalır (oyun bozulmaz) */
 	public static PetModel al(String id) {
-		if (hepsi == null) {
-			Map<String, PetModel> m = new HashMap<>();
-			try (InputStream g = PetModel.class.getResourceAsStream("/assets/kcz-client/pet/petler.json")) {
-				JsonObject o = JsonParser.parseReader(new InputStreamReader(g, StandardCharsets.UTF_8)).getAsJsonObject();
-				for (var e : o.entrySet()) m.put(e.getKey(), new PetModel(e.getKey(), e.getValue().getAsJsonObject()));
-			} catch (Exception e) {
-				KczClient.LOG.warn("Petler okunamadı: {}", e.toString());
-			}
-			hepsi = m;
-		}
+		if (hepsi == null) hepsi = dosya("petler.json");
 		return id == null ? null : hepsi.get(id);
+	}
+
+	public static PetModel kiyafet(String id) {
+		if (id == null || id.isEmpty()) return null;
+		if (kiyafetler == null) kiyafetler = dosya("kiyafetler.json");
+		return kiyafetler.get(id);
+	}
+
+	private static Map<String, PetModel> dosya(String ad) {
+		Map<String, PetModel> m = new HashMap<>();
+		try (InputStream g = PetModel.class.getResourceAsStream("/assets/kcz-client/pet/" + ad)) {
+			JsonObject o = JsonParser.parseReader(new InputStreamReader(g, StandardCharsets.UTF_8)).getAsJsonObject();
+			for (var e : o.entrySet()) m.put(e.getKey(), new PetModel(e.getKey(), e.getValue().getAsJsonObject()));
+		} catch (Exception e) {
+			KczClient.LOG.warn("{} okunamadı: {}", ad, e.toString());
+		}
+		return m;
 	}
 
 	private PetModel(String id, JsonObject o) {
 		this.id = id;
-		ucar = "ucar".equals(o.get("yer").getAsString());
+		tur = o.has("tur") && o.get("tur").isJsonPrimitive() ? o.get("tur").getAsString() : "";
+		boolean pet = tur.isEmpty();
+		kes = o.has("kes") ? o.get("kes").getAsString() : "";
+		omuzUstu = !pet && o.has("omuz") ? o.get("omuz").getAsFloat() : 24.2f;
+		ucar = pet && "ucar".equals(o.get("yer").getAsString());
 		sure = o.get("sure").getAsFloat();
-		boya = yazilar(o.getAsJsonArray("boya"));
+		boya = pet ? yazilar(o.getAsJsonArray("boya")) : new String[0];
 		renkler = yazilar(o.getAsJsonArray("renkler"));
 		skinli = o.get("doku").isJsonNull();
 		if (skinli) {
@@ -97,20 +114,17 @@ public final class PetModel {
 		kutular = new Kutu[kl.size()];
 		for (int i = 0; i < kutular.length; i++) {
 			JsonObject b = kl.get(i).getAsJsonObject(), y = b.getAsJsonObject("y");
-			int[][] yuz = new int[6][];
-			for (int f = 0; f < 6; f++) {
-				if (!y.has(YUZ_AD[f])) continue;
-				float[] r = sayilar(y.getAsJsonArray(YUZ_AD[f]));
-				yuz[f] = new int[] { (int) r[0], (int) r[1], (int) r[2], (int) r[3] };
-			}
+			float[][] yuz = new float[6][];
+			for (int f = 0; f < 6; f++) if (y.has(YUZ_AD[f])) yuz[f] = sayilar(y.getAsJsonArray(YUZ_AD[f]));
 			kutular[i] = new Kutu(b.get("k").getAsInt(), sayilar(b.getAsJsonArray("a")), sayilar(b.getAsJsonArray("s")), b.has("e"), yuz);
 		}
 		yan = kanallar(o.getAsJsonArray("yan"));
-		omuz = kanallar(o.getAsJsonArray("omuz"));
-		yuru = ucar ? null : kanallar(o.getAsJsonArray("yuru"));
-		kos = ucar ? null : kanallar(o.getAsJsonArray("kos"));
-		yuruTur = ucar ? 1 : o.getAsJsonArray("tur").get(0).getAsFloat();
-		kosTur = ucar ? 1 : o.getAsJsonArray("tur").get(1).getAsFloat();
+		boolean yurur = pet && !ucar;
+		omuz = pet ? kanallar(o.getAsJsonArray("omuz")) : null;
+		yuru = yurur ? kanallar(o.getAsJsonArray("yuru")) : null;
+		kos = yurur ? kanallar(o.getAsJsonArray("kos")) : null;
+		yuruTur = yurur ? o.getAsJsonArray("tur").get(0).getAsFloat() : 1;
+		kosTur = yurur ? o.getAsJsonArray("tur").get(1).getAsFloat() : 1;
 	}
 
 	private static String[] yazilar(JsonArray a) {
@@ -179,10 +193,23 @@ public final class PetModel {
 			if (otur >= 1f) a = b;
 			else for (int i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * otur;
 		}
+		return yerlestir(new Matrix4f[] { kok }, a);
+	}
+
+	/** Kıyafet: kökler oyuncunun kemikleri (kafa, gövde, sağ kol, sol kol, sağ bacak, sol bacak, sırt); null = o parça çizilmez */
+	public Matrix4f[] giyili(Matrix4f[] kokler, double zaman) {
+		float[] a = new float[ust.length * 6];
+		oku(yan, zaman / sure, a);
+		return yerlestir(kokler, a);
+	}
+
+	private Matrix4f[] yerlestir(Matrix4f[] kokler, float[] a) {
 		Matrix4f[] m = new Matrix4f[ust.length];
 		for (int i = 0; i < m.length; i++) {
 			int j = i * 6;
-			m[i] = new Matrix4f(ust[i] < 0 ? kok : m[ust[i]]).translate(a[j], a[j + 1], a[j + 2]).rotateZYX((float) Math.toRadians(a[j + 5]),
+			Matrix4f u = ust[i] < 0 ? kokler[-1 - ust[i]] : m[ust[i]];
+			if (u == null) continue;
+			m[i] = new Matrix4f(u).translate(a[j], a[j + 1], a[j + 2]).rotateZYX((float) Math.toRadians(a[j + 5]),
 					(float) Math.toRadians(a[j + 4]), (float) Math.toRadians(a[j + 3]));
 		}
 		return m;
@@ -201,8 +228,9 @@ public final class PetModel {
 		Vector3f p = new Vector3f(), n = new Vector3f();
 		for (Kutu k : kutular) {
 			Matrix4f d = m[k.kemik];
+			if (d == null) continue;
 			for (int f = 0; f < 6; f++) {
-				int[] r = k.yuz[f];
+				float[] r = k.yuz[f];
 				if (r == null) continue;
 				float[][] q = YUZ[f];
 				d.transformDirection(n.set(q[3][0], q[3][1], q[3][2])).normalize();

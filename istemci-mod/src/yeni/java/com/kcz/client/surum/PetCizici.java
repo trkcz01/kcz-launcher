@@ -27,6 +27,7 @@ public final class PetCizici {
 	private static final Map<String, Doku> DOKULAR = new LinkedHashMap<>(16, 0.75f, true);
 
 	public static void baslat() {
+		KiyafetKatmani.baslat();
 		LevelRenderEvents.COLLECT_SUBMITS.register(c -> {
 			if (bozuk) return;
 			try {
@@ -51,8 +52,8 @@ public final class PetCizici {
 		return LightCoordsUtil.getLightCoords(dunya, yer);
 	}
 
-	private static Identifier doku(PetModel m, String renk) {
-		String ad = "pet/" + m.id + (renk.isEmpty() ? "" : "_" + renk.substring(1));
+	static Identifier doku(PetModel m, String renk) {
+		String ad = "pet/" + m.id.replace('@', '_') + (renk.isEmpty() ? "" : "_" + renk.substring(1));
 		Doku d = DOKULAR.get(ad);
 		if (d == null) {
 			int[] p = m.doku(renk);
@@ -61,7 +62,7 @@ public final class PetCizici {
 			d = new Doku(ad);
 			d.yukle(r, "KCZ " + ad);
 			DOKULAR.put(ad, d);
-			if (DOKULAR.size() > 64) {
+			if (DOKULAR.size() > 160) {
 				var ilk = DOKULAR.entrySet().iterator();
 				ilk.next().getValue().birak();
 				ilk.remove();

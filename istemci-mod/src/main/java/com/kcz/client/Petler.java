@@ -56,6 +56,110 @@ public final class Petler {
 	}
 
 	private static final Map<Integer, Takip> takipler = new HashMap<>();
+
+	/* ---------- Pet hareketleri: tuşa basınca (sadece kendi ekranında) ya da iki kez hızlı eğilince (KCZ kullanan herkes görür) ---------- */
+	private static final class Oyun {
+		/** 0 zıplar, 1 döner, 2 sevinir */
+		int tur, sure, gecen;
+	}
+
+	private static final int[] OYUN_SURE = { 30, 24, 44 };
+	private static final Map<Integer, Oyun> oyunlar = new HashMap<>();
+	/** Son eğilmenin zamanı (tick) ve bir önceki tickte eğik miydi */
+	private static final Map<Integer, long[]> egilmeler = new HashMap<>();
+	private static int sira = 0, basili = 0;
+	/** Kendi petim: "otur, bekle" dendi */
+	private static boolean bekliyor = false;
+
+	static void oynat(int kim, int tur) {
+		if (oyunlar.containsKey(kim)) return;
+		Oyun y = new Oyun();
+		y.tur = tur;
+		y.sure = OYUN_SURE[tur];
+		oyunlar.put(kim, y);
+	}
+
+	/** Pet tuşu: kısa basış sıradaki hareket, basılı tutuş otur-bekle / gel */
+	private static void tus(Minecraft mc) {
+		boolean basiliMi = Uyum.ekran() == null && KczClient.PET.isDown();
+		while (KczClient.PET.consumeClick()) {
+			if (basili == 0) basili = 1; // aynı tick içinde basılıp bırakılmış olabilir
+		}
+		if (basili == 0) return;
+		Dolap d = KczOyunculari.benimDolap();
+		PetModel m = d == null ? null : PetModel.al(d.pet());
+		if (m == null || Uyum.ekran() != null) {
+			if (m == null && basili == 1 && Uyum.ekran() == null) Arkadaslar.bildir(mc, Dil.t("Petin yok"), Dil.t("Launcher'da Dolap > Petler'den bir pet tak"));
+			basili = basiliMi ? 1000 : 0;
+			return;
+		}
+		if (basiliMi) {
+			if (++basili == 9 && !d.omuzda()) {
+				bekliyor = !bekliyor;
+				Arkadaslar.bildir(mc, Dil.t(bekliyor ? "Petin burada bekliyor" : "Petin geliyor"), Dil.t("{tus} basılı tut: bekle / gel").replace("{tus}", KczClient.PET.getTranslatedKeyMessage().getString()));
+			}
+			return;
+		}
+		if (basili < 9) {
+			oynat(mc.player.getId(), sira);
+			sira = (sira + 1) % OYUN_SURE.length;
+		}
+		basili = 0;
+	}
+
+	private static void oyunTick(Minecraft mc, List<AbstractClientPlayer> l) {
+		Set<Integer> var = new HashSet<>();
+		long simdi = mc.level.getGameTime();
+		for (AbstractClientPlayer o : l) {
+			int id = o.getId();
+			var.add(id);
+			long[] e = egilmeler.computeIfAbsent(id, k -> new long[] { -100, 0 });
+			boolean egik = o.isCrouching();
+			if (egik && e[1] == 0) {
+				if (simdi - e[0] <= 8 && simdi >= e[0]) {
+					oynat(id, 2);
+					e[0] = -100;
+				} else e[0] = simdi;
+			}
+			e[1] = egik ? 1 : 0;
+			Oyun y = oyunlar.get(id);
+			if (y == null) continue;
+			if (++y.gecen >= y.sure) {
+				oyunlar.remove(id);
+				continue;
+			}
+			if (y.tur == 2 && y.gecen % 9 == 2 && gorunur(mc, o)) {
+				Dolap d = dolap(mc, o);
+				Takip t = takipler.get(id);
+				double aci = Math.toRadians(o.yBodyRot), x, yy, z;
+				if (d != null && d.omuzda()) {
+					x = o.getX() + Math.cos(aci) * 0.4;
+					yy = o.getY() + 1.9;
+					z = o.getZ() + Math.sin(aci) * 0.4;
+				} else if (t != null) {
+					x = t.x;
+					yy = t.y + 0.7;
+					z = t.z;
+				} else continue;
+				var r = mc.level.getRandom();
+				mc.level.addParticle(ParticleTypes.HEART, x + (r.nextDouble() - 0.5) * 0.5, yy, z + (r.nextDouble() - 0.5) * 0.5, 0, 0.02, 0);
+			}
+		}
+		oyunlar.keySet().retainAll(var);
+		egilmeler.keySet().retainAll(var);
+	}
+
+	/** Harekete göre yükselme (blok), dönme ve yana sallanma (derece) */
+	private static float[] oyunDurusu(int kim, float kt) {
+		Oyun y = oyunlar.get(kim);
+		if (y == null) return null;
+		float t = Math.min(y.sure, y.gecen + kt), o = t / y.sure;
+		return switch (y.tur) {
+			case 0 -> new float[] { Math.abs(Mth.sin(o * Mth.PI * 2)) * 0.55f, 0, 0 };
+			case 1 -> new float[] { Mth.sin(o * Mth.PI) * 0.3f, 360 * o * o * (3 - 2 * o), 0 };
+			default -> new float[] { Math.abs(Mth.sin(o * Mth.PI * 5)) * 0.24f, 0, Mth.sin(o * Mth.PI * 10) * 9 };
+		};
+	}
 	private static List<AbstractClientPlayer> yakin = List.of();
 
 	private static Dolap dolap(Minecraft mc, AbstractClientPlayer o) {
@@ -72,6 +176,13 @@ public final class Petler {
 	public static void tick(Minecraft mc) {
 		if (mc.level == null || mc.player == null || "kapali".equals(Ayar.get().petler)) {
 			if (!takipler.isEmpty()) takipler.clear();
+			oyunlar.clear();
+			egilmeler.clear();
+			bekliyor = false;
+			while (KczClient.PET.consumeClick()) {
+				// petler kapalıyken basılan tuş sonra çalışmasın
+			}
+			basili = 0;
 			yakin = List.of();
 			return;
 		}
@@ -87,6 +198,8 @@ public final class Petler {
 			l.sort(Comparator.comparingDouble(o -> o.distanceToSqr(mc.player)));
 			l = new ArrayList<>(l.subList(0, EN_COK));
 		}
+		tus(mc);
+		oyunTick(mc, l);
 		Set<Integer> kalan = new HashSet<>();
 		for (AbstractClientPlayer o : l) {
 			Dolap d = dolap(mc, o);
@@ -115,8 +228,12 @@ public final class Petler {
 		t.oadim = t.adim;
 		t.ohizli = t.hizli;
 		double ux = hx - t.x, uz = hz - t.z, uzak = Math.sqrt(ux * ux + uz * uz);
+		boolean yeni = t.dunya != mc.level || !t.pet.equals(d.pet());
+		boolean bekle = bekliyor && o == mc.player && !yeni;
+		if (bekle && uzak > 32) bekle = bekliyor = false; // sahibi çok uzaklaştı: yanına gelir
 		// Yeni pet, ışınlanma, dünya değişimi: sahibinin yanında belirir
-		if (t.dunya != mc.level || !t.pet.equals(d.pet()) || uzak > 12 || Math.abs(o.getY() - t.y) > 8) {
+		if (yeni || !bekle && (uzak > 12 || Math.abs(o.getY() - t.y) > 8)) {
+			if (o == mc.player) bekliyor = false;
 			double y = zemin(mc, o, hx, o.getY() + 1.2, hz);
 			t.dunya = mc.level;
 			t.pet = d.pet();
@@ -130,7 +247,8 @@ public final class Petler {
 			return;
 		}
 		// Sahibi yerinde dönünce peşinden koşturmaz: belli bir uzaklıktan sonra kalkar, yanına gelince durur
-		if (!t.yuruyor && uzak > 1.5) t.yuruyor = true;
+		if (bekle) t.yuruyor = false;
+		else if (!t.yuruyor && uzak > 1.5) t.yuruyor = true;
 		else if (t.yuruyor && uzak < 0.2) t.yuruyor = false;
 		double hiz = 0;
 		if (t.yuruyor) {
@@ -146,9 +264,11 @@ public final class Petler {
 		}
 		t.durma = hiz > 0.02 ? 0 : t.durma + 1;
 		boolean hep = "boncuk".equals(m.id) || "tik".equals(m.id); // bunlar hiç konmaz, havada süzülür
-		boolean konar = t.durma > (m.ucar ? 50 : 4) && !hep;
-		double alt = zemin(mc, o, t.x, Math.max(t.y, Math.min(o.getY(), t.y + 2)) + 1.1, t.z);
-		if (o.isInWater() || Double.isNaN(alt)) alt = o.getY();
+		boolean oynuyor = oyunlar.containsKey(o.getId());
+		boolean konar = (bekle || t.durma > (m.ucar ? 50 : 4)) && !hep && !oynuyor;
+		double alt = zemin(mc, o, t.x, (bekle ? t.y : Math.max(t.y, Math.min(o.getY(), t.y + 2))) + 1.1, t.z);
+		if (bekle && Double.isNaN(alt)) alt = t.y;
+		else if (!bekle && (o.isInWater() || Double.isNaN(alt))) alt = o.getY();
 		double hedefY = m.ucar && !konar ? Math.max(alt + 0.35, o.getY() + (hep ? 0.6 : 0.8)) : alt;
 		double dy = hedefY - t.y;
 		t.y += m.ucar ? dy * 0.18 : dy > 0 ? Math.min(dy, Math.max(0.12, dy * 0.5)) : Math.max(dy, Math.min(-0.12, dy * 0.4));
@@ -160,7 +280,7 @@ public final class Petler {
 		else {
 			// Saniyede 2 bloğa kadar yürür, 4'ten sonra koşar
 			t.hizli += (Mth.clamp((float) (hiz * 20 - 2) / 2f, 0, 1) - t.hizli) * 0.3f;
-			t.adim += hiz / Mth.lerp(t.hizli, m.yuruTur, m.kosTur);
+			t.adim += hiz > 0.02 ? hiz / Mth.lerp(t.hizli, m.yuruTur, m.kosTur) : oynuyor ? 0.09 : hiz;
 		}
 		isilti(mc, d, t.x, t.y, t.z);
 	}
@@ -190,6 +310,7 @@ public final class Petler {
 			double x, y, z;
 			Matrix4f k;
 			float otur, hizli = 0;
+			float[] oyun = oyunDurusu(o.getId(), kt);
 			double adim = 0;
 			if (d.omuzda()) {
 				if (o == mc.player && !disarida) continue;
@@ -198,8 +319,9 @@ public final class Petler {
 				x = Mth.lerp(kt, o.xo, o.getX());
 				y = Mth.lerp(kt, o.yo, o.getY());
 				z = Mth.lerp(kt, o.zo, o.getZ());
-				float ust = 24.1f + (o.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0 : 1f) - (egik ? 5f : 0);
-				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, o.yBodyRotO, o.yBodyRot)).scale(PIKSEL).translate(6.5f, ust, 0.3f).rotateY((float) Math.toRadians(10)).scale(0.5f * boy / PIKSEL);
+				float ust = Math.max(Kiyafet.omuzUstu(o) - 0.1f, o.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0 : 25.1f) - (egik ? 5f : 0);
+				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, o.yBodyRotO, o.yBodyRot)).scale(PIKSEL).translate(6.5f, ust + (oyun == null ? 0 : oyun[0] * 8), 0.3f).rotateY((float) Math.toRadians(10 + (oyun == null ? 0 : oyun[1])))
+						.rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2])).scale(0.5f * boy / PIKSEL);
 				otur = 1f;
 				y += 1.4;
 			} else {
@@ -212,7 +334,8 @@ public final class Petler {
 				hizli = Mth.lerp(kt, t.ohizli, t.hizli);
 				otur = Mth.lerp(kt, t.ootur, t.otur);
 				otur = otur * otur * (3 - 2 * otur);
-				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon)).scale((m.ucar ? 0.72f : 0.78f) * boy);
+				if (oyun != null) y += oyun[0];
+				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon) + (oyun == null ? 0 : oyun[1])).rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2])).scale((m.ucar ? 0.72f : 0.78f) * boy);
 				y += 0.4;
 			}
 			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));

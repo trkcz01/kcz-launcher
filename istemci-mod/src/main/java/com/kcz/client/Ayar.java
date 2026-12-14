@@ -158,6 +158,8 @@ public class Ayar {
 	public boolean arkadasBildirim = true;
 	/** Oyundaki petler: "herkes" (KCZ kullanan herkesinki), "ben" (sadece kendi petim), "kapali" */
 	public String petler = "herkes";
+	/** Oyundaki kıyafetler (şapka, maske, zırh, sırt, pelerin): "herkes", "ben", "kapali" */
+	public String kiyafetler = "herkes";
 	/** Sunucu şifresi (/login) hatırlansın ve aynı sunucuda otomatik girilsin (Sifreler) */
 	public boolean sifreHatirla = true;
 	/** Sessiz giriş: şifre kayıtlıysa sunucunun giriş mesajları giriş bitene kadar gizlenir (Sifreler) */

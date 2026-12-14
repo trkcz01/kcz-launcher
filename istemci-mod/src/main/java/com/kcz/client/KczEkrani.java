@@ -118,6 +118,8 @@ public class KczEkrani extends KczEkranTabani {
 						() -> Uyum.ekranAc(new CarkDuzenleEkrani(this, 0))));
 				satirlar.add(new Satir(Dil.t("Petler"), Dil.t("KCZ kullananların peti"), null, () -> ad(PETLER, PETLER_AD, a.petler),
 						() -> a.petler = secimAdim(PETLER, a.petler), null));
+				satirlar.add(new Satir(Dil.t("Kıyafetler"), Dil.t("Şapka, maske, zırh, kanat, pelerin"), null, () -> ad(PETLER, PETLER_AD, a.kiyafetler),
+						() -> a.kiyafetler = secimAdim(PETLER, a.kiyafetler), null));
 				// Çark tuşu: tıkla, sonra klavyede bir tuşa ya da farenin orta / yan tuşlarına bas
 				satirlar.add(new Satir(Dil.t("Çark tuşu"), null, null,
 						() -> tusBekleniyor ? Dil.t("[ Bir tuşa bas · Esc: vazgeç ]") : "[ " + KczClient.FOTO.getTranslatedKeyMessage().getString() + " ]",

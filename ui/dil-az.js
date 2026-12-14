@@ -130,7 +130,7 @@
   "Boş": "Boş",
   "Yanında": "Yanında",
   "Omzunda": "Çiynində",
-  "Deneme sürümü: kıyafetler şimdilik sadece launcher'da görünür, oyunda görünmez.": "Sınaq versiyası: geyimlər hələlik yalnız launcherdə görünür, oyunda görünmür.",
+  "Giydiklerin oyunda da üstünde. KCZ kullanan oyuncular görür.": "Geyindiklərin oyunda da üstündədir. KCZ istifadə edən oyunçular görür.",
   "Petin oyunda da yanında. KCZ kullanan oyuncular görür.": "Petin oyunda da yanındadır. KCZ istifadə edən oyunçular görür.",
   "Mini sen": "Mini sən",
   "Kendi skinin": "Öz skinin",

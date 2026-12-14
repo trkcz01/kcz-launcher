@@ -822,5 +822,5 @@
     }
   }
 
-  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, YUZ, piksel, dinlen, omuzDurusu, kosuDurusu, kosuTuru, kosuCiz, parcaCiz, sahneCiz, skinEkle };
+  kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, YUZ, piksel, dinlen, omuzDurusu, kosuDurusu, kosuTuru, kosuCiz, maskeModel, SINIR, omuzUstu, parcaCiz, sahneCiz, skinEkle };
 })(typeof window !== 'undefined' ? window : globalThis);

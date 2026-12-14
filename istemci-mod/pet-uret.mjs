@@ -1,5 +1,5 @@
-// ui/kozmetik.js'teki petleri oyunun içindeki mod için veriye çevirir: modeller, piksel dokuları ve hareketler.
-// Pet tasarımı değişince: node istemci-mod/pet-uret.mjs   (modu derlemeden önce)
+// ui/kozmetik.js'teki petleri ve kıyafetleri oyunun içindeki mod için veriye çevirir: modeller, piksel dokuları ve hareketler.
+// Pet ya da kıyafet tasarımı değişince: node istemci-mod/pet-uret.mjs   (modu derlemeden önce)
 // Koordinatlar launcher'daki gibi: 1 birim = 1 skin pikseli, y yukarı, ön yüz +z.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ const K = w.KCZ3D;
 const SURE = 8, KARE = 128, GECIS = 1.5, BAS = 100; // saniye, kare sayısı, döngü sonundaki yumuşak geçiş, başlangıç anı
 const yuv = (v, n = 1000) => Math.round(v * n) / n;
 
-function kemikler(k, ust, liste) { const i = liste.length; liste.push({ k, u: ust }); k.k.forEach((c) => kemikler(c, i, liste)); return liste; }
+function kemikler(k, ust, liste, pal) { const i = liste.length, p = k.pal || pal; liste.push({ k, u: ust, pal: p }); k.k.forEach((c) => kemikler(c, i, liste, p)); return liste; }
 
 /** Yüzleri tek dokuya yerleştirir (raf raf) */
 function yerlestir(yuzler) {
@@ -54,13 +54,11 @@ function adim(m, liste, kur) {
   return kanal;
 }
 
-const petler = {};
-for (const id of Object.keys(K.PET)) {
-  const mini = id === 'mini', m = K.model(mini ? 'mini:kcz' : id); K.dinlen(m);
-  const liste = kemikler(m.k, -1, []), renkler = [], yuzler = [], kutular = [];
+/** Kutular, yüzlerin dokudaki yeri ve dokunun kendisi. skinli: doku oyuncunun skini */
+function govde(liste, skinli) {
+  const renkler = [], yuzler = [], kutular = [];
   const renkNo = (h) => { let i = renkler.indexOf(h); if (i < 0) i = renkler.push(h) - 1; return i; };
-  liste.forEach(({ k }, no) => {
-    const pal = m.t.pal; // petlerde kemiğin kendi paleti yok
+  liste.forEach(({ k, pal }, no) => {
     for (const b of k.b) {
       const kt = { k: no, a: b.a.map((v) => yuv(v)), s: b.s.map((v) => yuv(v)), y: {} }; if (b.e) kt.e = 1; kutular.push(kt);
       const o = b.uv ? b.olcu : b.os || b.s;
@@ -73,24 +71,55 @@ for (const id of Object.keys(K.PET)) {
         const harita = b[ad], W = harita ? harita[0].length : Math.max(1, Math.round(boyu(uy))), H = harita ? harita.length : Math.max(1, Math.round(boyu(vy)));
         const p = []; for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) p.push(K.piksel(b, pal, ad, harita, W, u, v));
         if (!p.some(Boolean)) continue; // tamamen delik yüz
-        const f = { w: W, h: H, p, kt, ad }; yuzler.push(f);
+        yuzler.push({ w: W, h: H, p, kt, ad, kk: ad === 'ust' || ad === 'alt' ? 1 : b.kk || 1 });
       }
     }
   });
-  const c = { ad: K.PET[id].ad, yer: K.PET[id].yer, boya: K.BOYA[id] || [], renkler, sure: SURE, kare: KARE,
-    kemik: liste.map(({ u }) => u), kutu: kutular };
-  if (mini) c.doku = null;
-  else {
-    const [en, boy] = yerlestir(yuzler), i = Buffer.alloc(en * boy, 255), l = Buffer.alloc(en * boy);
-    for (const f of yuzler) { f.kt.y[f.ad] = [f.x, f.y, f.w, f.h]; f.p.forEach((q, n) => { if (!q) return; const yer = (f.y + (n / f.w | 0)) * en + f.x + n % f.w; i[yer] = renkNo(q[0]); l[yer] = Math.min(255, Math.round(q[1] * 128)); }); }
-    if (renkler.length > 250) throw new Error(id + ': çok renk');
-    c.doku = { en, boy, renk: i.toString('base64'), isik: l.toString('base64') };
+  const c = { renkler, sure: SURE, kemik: liste.map(({ u }) => u), kutu: kutular, doku: null };
+  if (skinli) return c;
+  const [en, boy] = yerlestir(yuzler), i = Buffer.alloc(en * boy, 255), l = Buffer.alloc(en * boy);
+  for (const f of yuzler) {
+    f.kt.y[f.ad] = [f.x, yuv(f.y + (1 - f.kk) * f.h), f.w, yuv(f.kk * f.h)]; // üstü kesilmiş kutuda dokunun altı kalır
+    f.p.forEach((q, n) => { if (!q) return; const yer = (f.y + (n / f.w | 0)) * en + f.x + n % f.w; i[yer] = renkNo(q[0]); l[yer] = Math.min(255, Math.round(q[1] * 128)); });
   }
+  if (renkler.length > 250) throw new Error('çok renk');
+  c.doku = { en, boy, renk: i.toString('base64'), isik: l.toString('base64') };
+  return c;
+}
+
+const petler = {};
+for (const id of Object.keys(K.PET)) {
+  const mini = id === 'mini', m = K.model(mini ? 'mini:kcz' : id); K.dinlen(m);
+  const liste = kemikler(m.k, -1, [], m.t.pal), c = { yer: K.PET[id].yer, boya: K.BOYA[id] || [], ...govde(liste, mini) };
   c.yan = hareket(m, liste, (t) => { K.dinlen(m); if (m.t.can) m.t.can(t, m.b); });
   c.omuz = hareket(m, liste, (t) => K.omuzDurusu(m, id, t));
   if (c.yer !== 'ucar') { c.tur = K.kosuTuru(id); c.yuru = adim(m, liste, (f) => K.kosuDurusu(m, id, f, false)); c.kos = adim(m, liste, (f) => K.kosuDurusu(m, id, f, true)); }
   petler[id] = c;
 }
-const cikti = path.join(kok, 'src/main/resources/assets/kcz-client/pet/petler.json');
-fs.mkdirSync(path.dirname(cikti), { recursive: true }); const m = JSON.stringify(petler); fs.writeFileSync(cikti, m);
-console.log(Object.keys(petler).length, 'pet', m.length, 'bayt');
+/* Kıyafetler. Kök kemiğin üstü: -1 kafa, -2 gövde, -3 sağ kol, -4 sol kol, -5 sağ bacak, -6 sol bacak, -7 sırt (PetModel.kemikler) */
+const YER = { bas: -1, zgovde: -2, zkolS: -3, zkolD: -4, zbacS: -5, zbacD: -6, sirt: -7 };
+const kiyafet = {};
+function ekle(id, tur, m) {
+  K.dinlen(m); let liste;
+  if (tur === 'zirh') {
+    liste = []; for (const k of m.k.k) kemikler(k, YER[k.n], liste, m.k.pal || m.t.pal);
+    for (const x of liste) if (x.u < 0) m.ilk.find((y) => y[0] === x.k)[1] = x.k.n === 'zbacD' ? [0.01, 0.01, 0.03] : [0, 0, 0]; // yeri oyuncunun kemiğinden gelir
+  } else liste = kemikler(m.k, YER[m.t.yer], [], m.t.pal);
+  const c = { tur, ...govde(liste, false) };
+  // Pelerinin sallanmasını oyun hesaplar (koşunca havalanır)
+  c.yan = hareket(m, liste, (t) => { K.dinlen(m); if (m.t.can && tur !== 'pelerin') m.t.can(t, m.b); });
+  if (tur === 'zirh') c.omuz = yuv(K.omuzUstu(id));
+  kiyafet[id] = c;
+}
+for (const id of Object.keys(K.TAKI)) ekle(id, K.TAKI[id].tur, K.model(id));
+for (const sapka of Object.keys(K.SINIR)) kiyafet[sapka].kes = K.SINIR[sapka];
+// Şapkayla takılan maske: şapkanın altında kalan kısmı kesik ("vizor@5.6")
+for (const id of Object.keys(K.TAKI)) if (K.TAKI[id].tur === 'maske') for (const sapka of Object.keys(K.SINIR)) {
+  const ad = id + '@' + K.SINIR[sapka]; if (!kiyafet[ad]) ekle(ad, 'maske', K.maskeModel(id, sapka));
+}
+
+function yaz(ad, o) {
+  const cikti = path.join(kok, 'src/main/resources/assets/kcz-client/pet', ad); fs.mkdirSync(path.dirname(cikti), { recursive: true });
+  const m = JSON.stringify(o); fs.writeFileSync(cikti, m); console.log(ad, Object.keys(o).length, 'parça', m.length, 'bayt');
+}
+yaz('petler.json', petler); yaz('kiyafetler.json', kiyafet);
