@@ -39,7 +39,14 @@
     for (const p of ['sapka', 'maske', 'zirh', 'sirt', 'pelerin']) if (KCZ3D.TAKI[s[p]]) o[p] = s[p];
     return o;
   }
+  // Bütün arkadaşlar tek ekran kartı yüzeyinde çizilir, oradan kendi tuvallerine geçer
+  let G = KczGL(document.createElement('canvas'));
   function tuvaleCiz(c, kisi, t, aci, poz) {
+    if (G && (G.olu || KczGL.yavas)) G = null;
+    if (G) {
+      try { sahneCiz(G.yuzey(c.width, c.height), { ...kisi, poz }, t, aci); } catch (x) { console.error('lobi', x); return; }
+      const g = c.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(G.tuval, 0, 0, c.width, c.height, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; return;
+    }
     const T = c.__T && c.__T.w === c.width && c.__T.h === c.height ? c.__T : (c.__T = Tuval(c.width, c.height));
     try { sahneCiz(T, { ...kisi, poz }, t, aci); } catch (x) { console.error('lobi', x); return; }
     c.getContext('2d').putImageData(new ImageData(T.px, c.width, c.height), 0, 0);
@@ -77,7 +84,7 @@
     const sirali = [...arkSon].sort((a, b) => (b.oyunda - a.oyunda) || (b.cevrimici - a.cevrimici) || (new Date(b.son || 0) - new Date(a.son || 0)) || String(a.ad).localeCompare(String(b.ad)));
     const sigan = Math.max(1, Math.min(6, Math.floor((y.sag - (arkSon.length > 4 ? 60 : 8)) / y.aralik)));
     const liste = sirali.slice(0, sigan), fazla = sirali.length - liste.length;
-    const dpr = Math.min(1.25, window.devicePixelRatio || 1) * kalite, w = Math.round(y.boy * 0.9 * dpr), h = Math.round(y.boy * dpr);
+    const dpr = Math.min(G ? 2 : 1.25, window.devicePixelRatio || 1) * (G ? 1 : kalite), w = Math.round(y.boy * 0.9 * dpr), h = Math.round(y.boy * dpr);
     const im = JSON.stringify([liste.map((a) => [a.mc_uuid, a.ad, a.oyunda, a.cevrimici, a.sunucu, (dolaplar.get(temiz(a.mc_uuid)) || {}).dogum_bugun]), fazla, y, w]);
     if (im === lobiImza) return;
     const ayni = kisiler.length === liste.length && kisiler.every((k, i) => k.uuid === liste[i].mc_uuid);
@@ -123,10 +130,10 @@
     requestAnimationFrame(kare);
     if (document.hidden || oyunDurumu === 'acik') return;
     profilKare(ms);
-    if (!kisiler.length || lobi.hidden || ms - lobiSon < Math.max(34, sure * 5)) return;
+    if (!kisiler.length || lobi.hidden || ms - lobiSon < (G ? 30 : Math.max(34, sure * 5))) return;
     if (!$('sayfa-ana').classList.contains('aktif') || dolapAcik()) return;
     lobiSon = ms;
-    // Her karede bir arkadaş çizilir; çevrimdışı olanlar ve hafif modda herkes sadece değişince
+    // İşlemciyle çizerken her karede bir arkadaş, ekran kartıyla hepsi; çevrimdışı olanlar ve hafif modda herkes sadece değişince
     for (let i = 0; i < kisiler.length; i++) {
       const k = kisiler[lobiSira++ % kisiler.length], d = kiyafet(k.uuid); d.skin = skin(k.uuid);
       const sabit = durgun() || (!k.a.cevrimici && !k.a.oyunda);
@@ -136,6 +143,7 @@
       const t = sabit ? 1.2 : ms / 1000 + k.faz;
       const selam = !sabit && (k.ustunde || (k.a.oyunda && t % 7 < 2.6)), bas = performance.now();
       tuvaleCiz(k.c, d, t, 22, selam || (sabit && k.a.oyunda) ? (b, a) => KczDolap.poz('salla')(b, a, t) : null);
+      if (G) continue;
       sure += (performance.now() - bas - sure) * 0.15;
       if (sure > 12 && kalite > 0.6) { kalite = Math.max(0.6, kalite * 0.8); sure = 7; lobiCiz(); }
       break;
@@ -161,7 +169,7 @@
   const benimKiyafet = () => { const s = KczDolap.secim(); return { ...s, sv: KczDolap.seviye(s.pet) }; };
   const profilKisi = () => ({ ...(profilVeri.ben ? benimKiyafet() : kiyafet(profilVeri.uuid)), skin: skin(profilVeri.uuid) });
   function profilKare(ms) {
-    if (!profilVeri || ms - profilSon < 48) return; profilSon = ms;
+    if (!profilVeri || ms - profilSon < (G ? 14 : 48)) return; profilSon = ms;
     const t = durgun() ? 1.2 : ms / 1000;
     tuvaleCiz($('profilKarakter'), profilKisi(), t, durgun() ? -20 : -14 + Math.sin(t * 0.6) * 20, t % 8 < 2.4 && !durgun() ? (b, a) => KczDolap.poz('salla')(b, a, t) : null);
   }

@@ -296,6 +296,7 @@
   "Senin ID'n": "Sənin ID-n",
   "Profil ekle": "Profil əlavə et",
   "Sürüm": "Versiya",
+  "Ekran kartı hızlandırması çalışmıyor: launcher akıcı olsun diye hafif moda geçti.": "Qrafik kartı sürətləndirməsi işləmir: launcher axıcı olsun deyə yüngül rejimə keçdi.",
   "Misafir girişi": "Qonaq girişi",
   "Minecraft hesabın yoksa buradan gir, çevrimdışı sunucularda oyna.": "Minecraft hesabın yoxdursa buradan gir, oflayn serverlərdə oyna.",
   "Google ile gir": "Google ilə gir",

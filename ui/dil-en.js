@@ -293,6 +293,7 @@
   "Senin ID'n": "Your ID",
   "Profil ekle": "Add profile",
   "Sürüm": "Version",
+  "Ekran kartı hızlandırması çalışmıyor: launcher akıcı olsun diye hafif moda geçti.": "Graphics acceleration isn't working: the launcher switched to light mode to stay smooth.",
   "Misafir girişi": "Guest sign-in",
   "Minecraft hesabın yoksa buradan gir, çevrimdışı sunucularda oyna.": "No Minecraft account? Sign in here and play on offline servers.",
   "Google ile gir": "Sign in with Google",

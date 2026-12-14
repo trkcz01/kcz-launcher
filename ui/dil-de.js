@@ -293,6 +293,7 @@
   "Senin ID'n": "Deine ID",
   "Profil ekle": "Profil hinzufügen",
   "Sürüm": "Version",
+  "Ekran kartı hızlandırması çalışmıyor: launcher akıcı olsun diye hafif moda geçti.": "Die Grafikbeschleunigung funktioniert nicht: Der Launcher läuft jetzt im leichten Modus, damit er flüssig bleibt.",
   "Misafir girişi": "Als Gast spielen",
   "Minecraft hesabın yoksa buradan gir, çevrimdışı sunucularda oyna.": "Kein Minecraft-Konto? Melde dich hier an und spiel auf Offline-Servern.",
   "Google ile gir": "Mit Google anmelden",

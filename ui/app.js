@@ -143,11 +143,29 @@ function kafaKoy(img, kimlik, boyut = 68) {
 /* Hafif mod: Performans teması ya da Düşük / Çok düşük ayar seçiliyse launcher'daki tüm
    animasyonlar, bulanık cam ve süsler kapanır; skinler durur (zayıf bilgisayarda kasmasın). */
 if (window.__KCZ_DUZ) document.documentElement.classList.add('duz');
+if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) document.documentElement.classList.add('linux');
 function hafifMi() {
-  return ayarlar.tema === 'performans' || ayarlar.tema === 'sade' || ['cokdusuk', 'dusuk'].includes(ayarlar.performansSeviye)
+  return yavasEkran || ayarlar.tema === 'performans' || ayarlar.tema === 'sade' || ['cokdusuk', 'dusuk'].includes(ayarlar.performansSeviye)
     || (!ayarlar.performansSeviye && ayarlar.sistemZayif === true);
 }
 let hafifOnceki = null;
+/* Linux'ta ekran kartı hızlandırması çalışmıyorsa süsler pencereyi dondurur (saniyede 1-2 kare).
+   Açılışta kare hızı ölçülür; çok düşükse bu açılış için hafif moda geçilir. */
+var yavasEkran = false;
+function ekranHiziOlc() {
+  if (!document.documentElement.classList.contains('linux') || hafifMi()) return;
+  let n = 0, bas = 0;
+  const kare = (ms) => {
+    if (document.hidden || oyunDurumu === 'acik') { n = 0; bas = 0; setTimeout(() => requestAnimationFrame(kare), 2000); return; }
+    if (!bas) bas = ms; else n++;
+    if (ms - bas < 3000) { requestAnimationFrame(kare); return; }
+    if (n / (ms - bas) * 1000 > 18 || hafifMi()) return;
+    yavasEkran = true; hafifOnceki = null; hafifUygula();
+    bildirim('Ekran kartı hızlandırması çalışmıyor: launcher akıcı olsun diye hafif moda geçti.');
+  };
+  requestAnimationFrame(kare);
+}
+setTimeout(ekranHiziOlc, 5000);
 function hafifUygula() {
   const h = hafifMi();
   document.body.classList.toggle('hafif', h);

@@ -188,36 +188,49 @@
     egil: (b, a, t) => { const q = (1 - Math.cos(t * 2 * PI / 1.2)) / 2; b.bas.r = [q * 32, 0, 0]; b.kolS.r = [q * 22, 0, -4]; b.kolD.r = [q * 22, 0, 4]; },
     don: (b, a, t) => { const q = Math.min(1, t / 1.6); a.r = [0, 360 * (q * q * (3 - 2 * q)), 0]; b.kolS.r = [0, 0, -100]; b.kolD.r = [0, 0, 100]; }
   };
-  const tuval = document.createElement('canvas'); tuval.className = 'koz-karakter'; tuval.setAttribute('aria-hidden', 'true');
+  const tuvalYap = () => { const c = document.createElement('canvas'); c.className = 'koz-karakter'; c.setAttribute('aria-hidden', 'true'); return c; };
+  let tuval = tuvalYap(), G = KczGL(tuval); if (!G) tuval = tuvalYap(); // G: ekran kartıyla çizim; yoksa işlemciyle
   const EN = 520, BOY = 460; // css pikseli; karakter tam 320 (Skin3D ile aynı)
   let T = null, g = null, aci = null, son = 0, emote = '', emoteBas = 0;
   const azHareket = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
-  let durgunImza = '', sure = 8, kalite = 1; // sure: bir karenin ortalama çizim süresi (ms)
+  let durgunImza = '', sure = 8, kalite = 1, denemeZaman = 0, denemeAra = 8000, olcum = [], bakis = [0, 0, 0]; // sure: bir karenin ortalama süresi (ms)
   function kapat() { if (tuval.parentNode) { tuval.parentNode.classList.remove('kozmetikli'); tuval.remove(); } aci = null; }
   function kare(ms) {
     requestAnimationFrame(kare);
     const hafif = hafifMi();
-    if (ms - son < Math.max(hafif ? 64 : 31, sure * 3)) return; // işlemcinin en çok üçte biri
+    if (G && (G.olu || KczGL.yavas)) { kapat(); tuval = tuvalYap(); G = null; T = null; sure = 8; kalite = 1; } // ekran kartı bağlantısı koptu
+    const gecen = ms - son;
+    if (gecen < (G ? (hafif || !document.hasFocus() ? 30 : 14) : Math.max(hafif ? 48 : 31, sure * 2))) return;
     if (document.hidden || (typeof oyunDurumu !== 'undefined' && oyunDurumu === 'acik')) return;
     const s = skinler[skinSecili];
-    if (!takili() || !s || !s.el || !$('sayfa-ana').classList.contains('aktif')) { if (!takili() || !s || !s.el) kapat(); return; }
+    // Ekran kartı varsa kıyafetsiz karakter de burada çizilir (skini okunabildiyse)
+    const var_ = s && s.el && (takili() || (G && !hafif && skinKimligi() !== 'kcz'));
+    if (!var_ || !$('sayfa-ana').classList.contains('aktif')) { if (!var_) kapat(); return; }
     son = ms;
     const anne = s.el.donus.parentNode;
     if (tuval.parentNode !== anne) { kapat(); anne.append(tuval); anne.classList.add('kozmetikli'); durgunImza = ''; }
-    // Çözünürlük ekrandaki boya göre; yavaş bilgisayarda düşük
-    if (sure > 14 && kalite > 0.5) { kalite = Math.max(0.5, kalite * 0.85); sure = 10; }
-    const oran = kalite * Math.min(hafif ? 1 : 1.6, Math.max(0.8, vitrinOlcegi() * (window.devicePixelRatio || 1))), w = Math.round(EN * oran), h = Math.round(BOY * oran);
-    if (!T || T.w !== w || T.h !== h) { T = Tuval(w, h); tuval.width = w; tuval.height = h; g = tuval.getContext('2d'); durgunImza = ''; }
+    // Çözünürlük ekrandaki boya göre. Bilgisayar yetişemezse biraz düşer, rahatlayınca geri yükselir.
+    const agir = G ? 30 : 16, rahat = G ? 19 : 8;
+    if (sure > agir && kalite > 0.7) { kalite = Math.max(0.7, kalite * 0.85); sure = rahat + 2; if (ms - denemeZaman < 4000) denemeAra = Math.min(300000, denemeAra * 3); denemeZaman = ms; }
+    else if (kalite < 1 && sure < rahat && ms - denemeZaman > denemeAra) { kalite = Math.min(1, kalite * 1.18); denemeZaman = ms; }
+    const oran = Math.max(0.9, kalite * Math.min(G ? 2.5 : hafif ? 1.2 : 1.6, Math.max(1, vitrinOlcegi() * 1.05 * (window.devicePixelRatio || 1)))), w = Math.round(EN * oran), h = Math.round(BOY * oran);
+    if (!T || T.w !== w || T.h !== h) { T = G ? G.yuzey(w, h) : Tuval(w, h); tuval.width = w; tuval.height = h; g = G ? null : tuval.getContext('2d', { willReadFrequently: true }); durgunImza = ''; }
     const hareketsiz = azHareket && azHareket.matches, t = hareketsiz ? 1.2 : ms / 1000;
     const cevriliyor = s.el.yer.classList.contains('ceviriliyor');
-    aci = aci === null || cevriliyor || hareketsiz ? onAci : aci + (onAci - aci) * 0.25;
+    aci = aci === null || cevriliyor || hareketsiz ? onAci : aci + (onAci - aci) * (1 - Math.exp(-Math.min(gecen, 100) / 90));
+    // Kafa fareyi izler (yumuşak); 3. sayı: ne kadar izliyor
+    const st = s.el.model.style, izle = s.el.model.classList.contains('takip') ? [-parseFloat(st.getPropertyValue('--by')) || 0, parseFloat(st.getPropertyValue('--bx')) || 0, 1] : [0, 0, 0];
+    bakis = bakis.map((v, i) => v + (izle[i] - v) * (1 - Math.exp(-Math.min(gecen, 100) / 80)));
     const e = s.el.model.dataset.emote || ''; if (e !== emote) { emote = e; emoteBas = ms; }
     const sk = skinKimligi(), poz = !hareketsiz && POZLAR[e], resmi = !secim.pelerin && aktifPelerin ? pikselAl(aktifPelerin, 64, 32) : null;
     if (hareketsiz) { const im = JSON.stringify([secim, sk, s.doku, s.ince, aci, !!resmi]); if (im === durgunImza) return; durgunImza = im; }
     const bas = performance.now();
-    try { sahneCiz(T, { ...secim, sv: (seviyeler[secim.pet] || {}).seviye, skin: sk, resmi, poz: poz ? (b, a) => poz(b, a, (ms - emoteBas) / 1000) : null }, t, aci); } catch (x) { console.error('kozmetik', x); secim = { ...secim, pet: '', sapka: '', maske: '', zirh: '', sirt: '', pelerin: '' }; return; }
-    g.putImageData(new ImageData(T.px, w, h), 0, 0);
-    sure += (performance.now() - bas - sure) * 0.08;
+    try { sahneCiz(T, { ...secim, sv: (seviyeler[secim.pet] || {}).seviye, skin: sk, resmi, bak: hareketsiz ? null : bakis, poz: poz ? (b, a) => poz(b, a, (ms - emoteBas) / 1000) : null }, t, aci); } catch (x) { console.error('kozmetik', x); secim = { ...secim, pet: '', sapka: '', maske: '', zirh: '', sirt: '', pelerin: '' }; return; }
+    // İlk karelerde ekran kartının gerçek hızı ölçülür; yavaşsa işlemciyle çizime dönülür (bazı Linux sürücüleri)
+    if (G && olcum.length < 8) { G.bekle(); olcum.push(performance.now() - bas); const sirali = olcum.slice(2).sort((a, b) => a - b); if ((olcum.length === 8 && sirali[3] > 16) || (olcum.length > 2 && sirali[0] > 60)) { KczGL.yavas = true; console.info('Ekran kartı çizimi yavaş, işlemciye dönüldü'); } }
+    if (!G) g.putImageData(new ImageData(T.px, w, h), 0, 0);
+    // Ekran kartında çizim süresi ölçülemez: kareler arası süreye bakılır
+    if (!G) sure += (performance.now() - bas - sure) * 0.08; else if (gecen < 200 && !hafif && document.hasFocus()) sure += (gecen - sure) * 0.04;
   }
   requestAnimationFrame(kare);
   setInterval(() => { if (!document.hidden && oyunDurumu !== 'acik') { gunDenetle(); window.KczDolap.yenile(); } }, 10 * 60000);

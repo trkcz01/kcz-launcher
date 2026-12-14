@@ -601,7 +601,7 @@
   const YUZ = { on: [[0, 1, 1], [1, 0, 0], [0, -1, 0], [0, 0, 1]], arka: [[1, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]], sol: [[1, 1, 1], [0, 0, -1], [0, -1, 0], [1, 0, 0]], sag: [[0, 1, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0]], ust: [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, 1, 0]], alt: [[0, 0, 1], [1, 0, 0], [0, 0, -1], [0, -1, 0]] };
   const YON = [-0.42, 0.74, 0.62];
   function Tuval(w, h) { return { w, h, px: new Uint8ClampedArray(w * h * 4), z: new Float32Array(w * h) }; }
-  function temizle(T) { T.px.fill(0); T.z.fill(-1e9); }
+  function temizle(T) { if (T.gl) { T.gl.basla(T); return; } T.px.fill(0); T.z.fill(-1e9); }
   /** Bir yüzün tek pikseli: [renk, parlaklık] ya da null (delik). Oyundaki mod da (istemci-mod/pet-uret.mjs) bunu kullanır. */
   function piksel(b, pal, ad, harita, nu, tu, tv) {
     const ch = harita ? harita[tv][tu] : '.'; if (ch === '_') return null;
@@ -636,22 +636,29 @@
           D[q] = c[0] * l; D[q + 1] = c[1] * l; D[q + 2] = c[2] * l; D[q + 3] = 1;
         }
       }
-      const xs = [P[0], U[0], W[0], U[0] + vx], ys = [P[1], U[1], W[1], U[1] + vY];
-      const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(T.w - 1, Math.ceil(Math.max(...xs))), y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(T.h - 1, Math.ceil(Math.max(...ys)));
-      const kk = b.kk && ad !== 'ust' && ad !== 'alt' ? b.kk : 1, k0v = 1 - kk, ua = vY / det, ub = -vx / det, va = -uY / det, vb = ux / det, za = U[2] - P[2], zb = W[2] - P[2], px = T.px, Z = T.z, D = dk.p, TW = T.w;
-      for (let y = y0; y <= y1; y++) {
-        const dy = y + 0.5 - P[1]; let bas = x0, son = x1;
-        for (const [a, e] of [[ua, ub * dy], [va, vb * dy]]) { // 0 <= a*dx + e < 1
-          if (Math.abs(a) < 1e-9) { if (e < 0 || e >= 1) son = -1; continue; }
-          const q = -e / a, w2 = (1 - e) / a; bas = Math.max(bas, Math.floor(P[0] + Math.min(q, w2) - 0.5)); son = Math.min(son, Math.ceil(P[0] + Math.max(q, w2) - 0.5));
-        }
-        for (let x = bas; x <= son; x++) {
-          const dx = x + 0.5 - P[0], u = dx * ua + dy * ub, v = dx * va + dy * vb;
-          if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
-          const z = P[2] + u * za + v * zb, i = y * TW + x; if (z <= Z[i]) continue;
-          const q = ((((k0v + v * kk) * nv) | 0) * nu + ((u * nu) | 0)) * 4; if (!D[q + 3]) continue;
-          Z[i] = z; const j = i * 4; px[j] = D[q] * isik; px[j + 1] = D[q + 1] * isik; px[j + 2] = D[q + 2] * isik; px[j + 3] = 255;
-        }
+      if (T.gl) { T.gl.yuz(P, U, W, dk, nu, nv, b.kk && ad !== 'ust' && ad !== 'alt' ? 1 - b.kk : 0, isik); continue; } // ekran kartı (cizim-gl.js)
+      boya(T.px, T.z, T.w, T.h, dk.p, nu, nv, b.kk && ad !== 'ust' && ad !== 'alt' ? b.kk : 1, isik, P[0], P[1], P[2], ux, uY, U[2] - P[2], vx, vY, W[2] - P[2], det);
+    }
+  }
+  /* Tek yüzü işlemciyle boyar. Ayrı ve küçük bir işlev: büyük kutuCiz'in içindeyken Linux'taki motor (WebKit)
+     bunu hızlandıramıyor, çizim 20 kat yavaşlıyordu. */
+  function boya(px, Z, TW, TH, D, nu, nv, kk, isik, p0, p1, p2, ux, uY, za, vx, vY, zb, det) {
+    const x0 = Math.max(0, Math.floor(p0 + Math.min(0, ux, vx, ux + vx))), x1 = Math.min(TW - 1, Math.ceil(p0 + Math.max(0, ux, vx, ux + vx)));
+    const y0 = Math.max(0, Math.floor(p1 + Math.min(0, uY, vY, uY + vY))), y1 = Math.min(TH - 1, Math.ceil(p1 + Math.max(0, uY, vY, uY + vY)));
+    const k0v = 1 - kk, ua = vY / det, ub = -vx / det, va = -uY / det, vb = ux / det;
+    for (let y = y0; y <= y1; y++) {
+      const dy = y + 0.5 - p1, eu = ub * dy, ev = vb * dy; let bas = x0, son = x1;
+      // 0 <= a*dx + e < 1
+      if (Math.abs(ua) < 1e-9) { if (eu < 0 || eu >= 1) continue; }
+      else { const q = -eu / ua, r = (1 - eu) / ua; bas = Math.max(bas, Math.floor(p0 + Math.min(q, r) - 0.5)); son = Math.min(son, Math.ceil(p0 + Math.max(q, r) - 0.5)); }
+      if (Math.abs(va) < 1e-9) { if (ev < 0 || ev >= 1) continue; }
+      else { const q = -ev / va, r = (1 - ev) / va; bas = Math.max(bas, Math.floor(p0 + Math.min(q, r) - 0.5)); son = Math.min(son, Math.ceil(p0 + Math.max(q, r) - 0.5)); }
+      for (let x = bas; x <= son; x++) {
+        const dx = x + 0.5 - p0, u = dx * ua + eu, v = dx * va + ev;
+        if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
+        const z = p2 + u * za + v * zb, i = y * TW + x; if (z <= Z[i]) continue;
+        const q = ((((k0v + v * kk) * nv) | 0) * nu + ((u * nu) | 0)) * 4; if (D[q + 3] === 0) continue;
+        Z[i] = z; const j = i * 4; px[j] = D[q] * isik; px[j + 1] = D[q + 1] * isik; px[j + 2] = D[q + 2] * isik; px[j + 3] = 255;
       }
     }
   }
@@ -802,6 +809,7 @@
     temizle(T);
     const a = karakter(k.skin || 'kcz', 1), b = adlar(a), sn = sin(t * 1.6);
     b.kolS.r = [sn * 4, 0, -4 - sn * 1.5]; b.kolD.r = [-sn * 4, 0, 4 + sn * 1.5]; b.bas.r = [sn * 1.5, sin(t * 0.5) * 10, 0];
+    if (k.bak) b.bas.r = [b.bas.r[0] * (1 - k.bak[2]) + k.bak[0], b.bas.r[1] * (1 - k.bak[2]) + k.bak[1], 0];
     b.bacS.r = [0, 0, 0]; b.bacD.r = [0, 0, 0]; b.govde.r = [0, 0, 0]; a.p = [0, 0, 0]; a.r = [0, 0, 0]; if (k.poz) k.poz(b, a);
     const tak = (id, kem, kay) => { if (!id) return; const m = kem === b.bas && id === k.maske ? maskeModel(id, k.sapka) : model(id); if (m.t.can) m.t.can(t, m.b); m.k.pal = m.t.pal; kem.k.push({ n: '', p: kay || [0, 0, 0], r: [0, 0, 0], b: [], k: [m.k], pal: m.t.pal }); };
     if (k.resmi && !k.pelerin) b.sirt.k.push(kemik('', [0, 0, -0.1], [{ a: [-5, -16, 0], s: [10, 16, 1], uv: [0, 0], olcu: [10, 16, 1], d: k.resmi }], [], [6 + sn * 2, 180, 0]));
@@ -820,6 +828,7 @@
         agacCiz(T, kemik('', [0, 0, 0], [], Array.from({ length: n }, (_, i) => { const q = t * 0.9 + i * 2 * Math.PI / n, b = 0.9 + sin(t * 3 + i * 2) * 0.35; return kemik('', [Math.cos(q) * 8.5, 6 + sin(t * 1.3 + i * 1.7) * 5, sin(q) * 8.5], [K([-b / 2, -b / 2, -b / 2], [b, b, b], R[i % R.length], { e: 1, g: 0 })], [], [45, i * 40, 45]); })), M, null, kam);
       }
     }
+    if (T.gl) T.gl.bitir();
   }
 
   kok.KCZ3D = { model, PET, TAKI, TAKIM, SKIN, Tuval, BOYA, petKimligi, YUZ, piksel, dinlen, omuzDurusu, kosuDurusu, kosuTuru, kosuCiz, maskeModel, SINIR, omuzUstu, parcaCiz, sahneCiz, skinEkle };
