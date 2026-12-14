@@ -1,4 +1,4 @@
-// KCZ sunucusu (Supabase): isimsiz kullanım sayımı, öneri/hata bildirimi ve yönetim paneli.
+// KCZ sunucusu (KCZ Core): isimsiz kullanım sayımı, öneri/hata bildirimi ve yönetim paneli.
 // Sunucu adresi ve herkese açık (anon) anahtar aşağıda. Boşken bu özellikler sessizce kapalı kalır.
 use crate::ortak::*;
 use serde_json::{json, Value};
