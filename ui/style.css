@@ -2689,3 +2689,35 @@ body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-
 @media (prefers-reduced-motion: reduce) { .hesap, .hesap:hover, .hesap:active { transform: none; transition: none; } }
 .hesap-satir.profilim b { flex: none; }
 .hesap-satir.profilim small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Hesap menüsü (12-15): kart kadar büyük satırlar, düz koyu zemin; OYNA ve arkadaki hiçbir şey içinden görünmez */
+.hesap { z-index: 30; }
+.hesap-menu {
+  bottom: calc(100% + 10px); gap: 4px; padding: 10px; border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--v) 8%, #17171c), #111115);
+  border: 1px solid color-mix(in srgb, var(--v) 30%, rgba(255, 255, 255, .12));
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .8), 0 0 0 1px rgba(0, 0, 0, .4);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.hesap-menu .hesap-satir { gap: 12px; min-height: 58px; padding: 8px 10px 8px 8px; border-radius: 14px; }
+.hesap-menu .hesap-satir .avatar { width: 42px; height: 42px; border-radius: 11px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .08); }
+.hesap-menu .hesap-satir .avatar-yedek { font-size: 18px; background: rgba(255, 255, 255, .1); color: var(--yazi, #fff); }
+.hesap-menu .hesap-satir b { font-size: 15px; font-weight: 700; }
+.hesap-menu .hesap-satir small { font-size: 12px; }
+.hesap-menu .hesap-satir.aktif { background: color-mix(in srgb, var(--v) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v) 40%, transparent); }
+.hesap-menu .hesap-satir .mini-ikon { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+.hesap-menu .hesap-satir.profilim { background: rgba(255, 255, 255, .05); }
+/* İsim üstte, küçük yazı altında: uzun isimler kesilmesin */
+.hesap-menu .hesap-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 1px; align-items: center; }
+.hesap-menu .hesap-satir > .avatar { grid-row: 1 / 3; }
+.hesap-menu .hesap-satir > b { grid-column: 2; grid-row: 1; align-self: end; }
+.hesap-menu .hesap-satir > small { grid-column: 2; grid-row: 2; align-self: start; margin: 0; text-align: left; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hesap-menu .hesap-satir > .mini-ikon { grid-column: 3; grid-row: 1 / 3; }
+.hesap-menu .hesap-satir > b:last-child { grid-row: 1 / 3; align-self: center; }
+.hesap-menu .hesap-satir.ekle { border: 1px dashed rgba(255, 255, 255, .16); }
+.hesap-menu .acilir-baslik { padding: 8px 10px 2px; }
+/* Kaldır (×) düğmesi sadece satırın üstüne gelince görünür: isme yer kalsın */
+.hesap-menu .hesap-satir { position: relative; }
+.hesap-menu .hesap-satir > .mini-ikon { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity .15s; }
+.hesap-menu .hesap-satir:hover > .mini-ikon, .hesap-menu .hesap-satir > .mini-ikon:focus-visible, .hesap-menu .hesap-satir > .mini-ikon.emin { opacity: 1; }
+.hesap-menu .hesap-satir:hover > b { padding-right: 34px; }
