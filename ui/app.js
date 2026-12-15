@@ -204,12 +204,8 @@ function temaUygula() {
   } else {
     ['--taban', '--cam', '--ton', '--za', '--zb'].forEach((x) => bs.removeProperty(x));
   }
-  // Siyah'ta OYNA'nın renkleri tema renginden: koyu, kendisi, açık (siyah ve gride gümüş)
-  if (ton && !['siyah', 'gri'].includes(ton.id)) {
-    const k = (h, c, o) => '#' + rgb(h).map((x) => Math.round(x + (c - x) * o).toString(16).padStart(2, '0')).join('');
-    bs.setProperty('--so1', k(ton.canli, 0, .3)); bs.setProperty('--so2', ton.canli); bs.setProperty('--so3', k(ton.canli, 255, .5));
-  } else ['--so1', '--so2', '--so3'].forEach((x) => bs.removeProperty(x));
-  manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t);
+  // Siyah: kendi görünümü, ama yerleşim End'deki gibi (OYNA sahnede sol altta, sunucu adı büyük, karakter sağda)
+  manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t, ayarlar.tema === 'siyah');
   // Karakterin boyu temaya göre değişebilir (Siyah'ta küçük)
   try { if (skinler.length) vitrinGuncelle(); } catch { /* vitrin henüz kurulmadı */ }
   // Performans teması: saydamlık ve efektler kapalı (en az işlemci ve ekran kartı kullanımı)
@@ -225,8 +221,10 @@ function temaUygula() {
 /* Manzara temaları (Cam, Sinema, Gece): OYNA ve sürüm menüsü sol panelden ana sahneye taşınır,
    başka temaya geçince sol paneldeki yerlerine döner. Olay dinleyicileri ve id'ler aynı kalır. */
 const manzaraYer = { blok: null, acilir: null };
-function manzaraYerlesim(acik) {
+function manzaraYerlesim(acik, endDuzen = false) {
   document.body.classList.toggle('manzara', acik);
+  document.body.classList.toggle('end-duzen', endDuzen && !acik);
+  acik = acik || endDuzen;
   const blok = document.querySelector('.oyna-blok'), acilir = $('surumAcilir'), sahne = $('sahne');
   if (!blok || !acilir || !sahne) return;
   if (!manzaraYer.blok) {

@@ -2722,19 +2722,42 @@ body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-
 .hesap-menu .hesap-satir:hover > .mini-ikon, .hesap-menu .hesap-satir > .mini-ikon:focus-visible, .hesap-menu .hesap-satir > .mini-ikon.emin { opacity: 1; }
 .hesap-menu .hesap-satir:hover > b { padding-right: 34px; }
 
-/* Siyah tema (12-15): gümüş logo; OYNA End'deki gibi (akan renk, Anton yazı, nefes alan ışık), renkleri tema renginden (--so1..3, app.js) */
+/* Siyah tema (12-15): gümüş logo; yerleşim End'deki gibi (body.end-duzen), görünüm Siyah'ın kendisi; OYNA cam gibi */
 body:is([data-tema="siyah"], [data-tema="gri"]) :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-siyah.svg); }
-body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris) {
-  background: linear-gradient(90deg, var(--so1, #52525b), var(--so2, #a1a1aa) 55%, var(--so3, #e4e4e7)); background-size: auto; color: #fff;
-  font-family: 'KCZ Anton', 'Segoe UI', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .12em; text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 18px 44px -14px var(--so2, #a1a1aa), 0 0 40px color-mix(in srgb, var(--so2, #a1a1aa) 25%, transparent);
-  animation: siyah-oyna 2.6s ease-in-out infinite;
+body.end-duzen .ozet, body.end-duzen .dev-yazi { display: none; }
+body.end-duzen .sahne-bilgi { left: 30px; top: 70px; right: auto; width: 54%; gap: 6px; }
+body.end-duzen .ust-etiket { font-size: 11.5px; font-weight: 800; letter-spacing: .3em; color: rgba(255, 255, 255, .7); }
+body.end-duzen .sahne-bilgi b {
+  font-family: 'KCZ Anton', 'Segoe UI', sans-serif; font-weight: 400; font-size: 78px; line-height: .95; letter-spacing: .01em; text-transform: uppercase;
+  background: linear-gradient(180deg, #fff 35%, #a1a1aa); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .5)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris)::after { background: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, .28), transparent 55%); }
-body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna-blok.ustunde .oyna:not(.yukleniyor):not(.acik):not(.giris) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), 0 18px 54px -12px var(--so2, #a1a1aa), 0 0 60px color-mix(in srgb, var(--so2, #a1a1aa) 40%, transparent); }
-@keyframes siyah-oyna { 50% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 18px 54px -12px var(--so2, #a1a1aa), 0 0 60px color-mix(in srgb, var(--so2, #a1a1aa) 40%, transparent); } }
-@media (prefers-reduced-motion: reduce) { body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna { animation: none !important; } }
-/* Siyah temada alttaki özet kutuları (Sunucuda, Bu hafta, Öneri) yok: sahne aşağıya kadar uzar */
-body:is([data-tema="siyah"], [data-tema="gri"]) .ozet { display: none; }
+body.end-duzen .sahne-bilgi span:last-child { font-size: 14px; color: rgba(255, 255, 255, .75); }
+body.end-duzen .sahne > .oyna-blok { position: absolute; z-index: 12; left: 30px; bottom: 30px; width: 300px; padding: 0; gap: 8px; }
+body.end-duzen .sahne > .oyna-blok .oyna { height: 64px; border-radius: 20px; font-size: 19px; letter-spacing: .16em; }
+body.end-duzen .sahne > .oyna-blok .oyna svg { width: 20px; height: 20px; }
+body.end-duzen .sahne > .oyna-blok .oyna-alt, body.end-duzen .sahne > .oyna-blok .surum-satir { text-align: left; padding-left: 6px; font-size: 12.5px; color: rgba(255, 255, 255, .72); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); }
+body.end-duzen .sahne > .surum-acilir { left: 30px; right: auto; bottom: 20px; width: 320px; max-height: 360px; z-index: 45; }
+body.end-duzen .vitrin { left: 44%; }
+body.end-duzen .skin-alt { left: 40%; }
+body.end-duzen .zemin { left: 72%; }
+body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) {
+  color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .35); animation: none; background-size: auto;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .1));
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 14px 34px -14px rgba(0, 0, 0, .9), 0 0 28px -10px rgba(255, 255, 255, .25);
+  backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+}
+body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris)::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .22) 45%, transparent 60%) -120% 0 / 220% 100% no-repeat;
+  transition: background-position .8s var(--egri);
+}
+body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris):hover:not(:disabled), body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok.ustunde .oyna:not(.yukleniyor):not(.acik):not(.giris) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .09) 55%, rgba(255, 255, 255, .14));
+  border-color: rgba(255, 255, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 18px 40px -14px rgba(0, 0, 0, .9), 0 0 36px -8px rgba(255, 255, 255, .35);
+}
+body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris):hover::after { background-position: 120% 0; }
+html.linux body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1)); }
 /* Dünya'da OYNA da End ve Nether'daki gibi altta */
 body[data-tema="cam"] .sahne > .oyna-blok { top: auto; bottom: 30px; }
