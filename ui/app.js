@@ -457,6 +457,7 @@ function hesabiGoster(d) {
     yaz('hesapTur', d.google ? 'Google · hesap değiştir' : d.cevrimdisi ? 'Misafir · hesap değiştir' : 'Microsoft hesabı · hesap değiştir');
     setTimeout(() => { kimlikGoster(''); kimlikYukle(); }, 0);
     $('hesapBtn').title = 'Hesaplar';
+    $('hesapKart').classList.add('girisli');
     yaz('hesapHarf', hesapAdi[0].toUpperCase());
     if (d.uuid) {
       const img = $('hesapAvatar');
@@ -469,6 +470,7 @@ function hesabiGoster(d) {
     yaz('hesapAd', kaydedilenAd || 'Giriş yapılmadı');
     yaz('hesapTur', kaydedilenAd ? 'Çevrimdışı Mod · Oyna\'ya bas' : 'Ad gir veya Microsoft ile giriş yap');
     $('hesapBtn').title = 'Giriş yap';
+    $('hesapKart').classList.remove('girisli');
     $('hesapAvatar').hidden = true;
     $('hesapHarf').hidden = false;
     yaz('hesapHarf', kaydedilenAd ? kaydedilenAd[0].toUpperCase() : '?');
@@ -634,6 +636,9 @@ $('hesapBtn').addEventListener('click', async (e) => {
   m.hidden = !m.hidden;
   if (!m.hidden) hesapMenusuCiz();
 });
+// Kartın tamamı düğme: basınca hesaplar açılır
+$('hesapKart').addEventListener('click', (e) => { if ($('hesapMenu').contains(e.target)) return; e.stopPropagation(); $('hesapBtn').click(); });
+$('hesapKart').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('hesapKart')) { e.preventDefault(); $('hesapBtn').click(); } });
 $('hesapMenu').addEventListener('click', (e) => e.stopPropagation());
 document.addEventListener('click', () => { $('hesapMenu').hidden = true; });
 $('hesapEkle').addEventListener('click', () => { $('hesapMenu').hidden = true; perdeyiAc(); });
@@ -861,7 +866,6 @@ function kimlikGoster(kod) {
   benimKod = kod || '';
   $('benimIdKutu').hidden = !benimKod;
   yaz('benimId', benimKod);
-  if (girisli) yaz('hesapTur', benimKod ? `ID: ${benimKod} · hesap değiştir` : 'Microsoft hesabı · hesap değiştir');
 }
 async function kimlikYukle() {
   if (!girisli) { kimlikGoster(''); return; }

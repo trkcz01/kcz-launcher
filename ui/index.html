@@ -126,14 +126,15 @@
       <button class="surum-satir" id="surumSatir" title="Sürümü ya da mod yükleyiciyi değiştir">26.2 · Fabric ▾</button>
     </div>
 
-    <div class="hesap" id="hesapKart">
+    <div class="hesap" id="hesapKart" role="button" tabindex="0" aria-haspopup="menu" aria-label="Hesaplar">
       <img id="hesapAvatar" class="avatar" alt="" hidden>
       <span id="hesapHarf" class="avatar avatar-yedek">?</span>
       <span class="hesap-bilgi">
         <b id="hesapAd">Giriş yapılmadı</b>
         <small id="hesapTur">Oynamak için giriş yap</small>
       </span>
-      <button id="hesapBtn" class="mini-ikon" title="Giriş yap" aria-label="Giriş yap">
+      <svg class="hesap-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+      <button id="hesapBtn" class="mini-ikon" title="Giriş yap" aria-label="Giriş yap" tabindex="-1">
         <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
       </button>
       <div class="hesap-menu cam" id="hesapMenu" hidden>

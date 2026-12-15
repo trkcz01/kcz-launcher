@@ -2666,3 +2666,26 @@ body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { anim
 /* Temanın kendi logosu: End mor, Dünya yeşil, Nether (asıl logo) turuncu */
 body[data-tema="gece"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-end.svg); }
 body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-dunya.svg); }
+
+/* Hesap kartı (12-15): kartın tamamı büyük bir düğme. Büyük kafa + ad; ID yok (Profilim'de). Basınca hesaplar açılır. */
+.hesap {
+  gap: 12px; min-height: 66px; padding: 9px 12px 9px 9px; border-radius: 18px; cursor: pointer; user-select: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--v) 16%, rgba(255, 255, 255, .06)), rgba(255, 255, 255, .03) 70%);
+  border: 1px solid color-mix(in srgb, var(--v) 30%, rgba(255, 255, 255, .1));
+  box-shadow: 0 10px 26px -16px color-mix(in srgb, var(--v) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, .08);
+  transition: transform .18s var(--egri, ease), box-shadow .2s, border-color .2s, background .2s;
+}
+.hesap:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--v) 55%, transparent); box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--v) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.hesap:active { transform: translateY(0) scale(.98); }
+.hesap:focus-visible { outline: 2px solid var(--v); outline-offset: 2px; }
+.hesap > .avatar { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .7), 0 0 0 2px rgba(255, 255, 255, .1); }
+.hesap > .avatar-yedek { font-size: 20px; }
+.hesap-bilgi b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.hesap.girisli .hesap-bilgi small { display: none; }
+.hesap-ok { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .55; transition: opacity .2s; }
+.hesap:hover .hesap-ok { opacity: .9; }
+#hesapBtn { display: none; }
+.hesap-menu { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .hesap, .hesap:hover, .hesap:active { transform: none; transition: none; } }
+.hesap-satir.profilim b { flex: none; }
+.hesap-satir.profilim small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
