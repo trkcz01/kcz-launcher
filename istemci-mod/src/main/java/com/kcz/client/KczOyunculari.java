@@ -31,7 +31,7 @@ public final class KczOyunculari {
 	public record Kisi(String ad, String uuid, Dolap dolap) {
 	}
 
-	/** Tab'da isimden önce gelen simge (assets/kcz-client/font/simge.json, 8x7 piksel) */
+	/** Tab'da isimden önce gelen simge (assets/kcz-client/font/simge.json, yeni KCZ logosu, 32x32 renkli) */
 	public static final Component SIMGE = Uyum.yaziTipi(Component.literal(""), "simge")
 			.withStyle(s -> s.withColor(0xFFFFFF));
 

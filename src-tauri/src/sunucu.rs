@@ -131,6 +131,8 @@ pub fn oyun_durumu(acik: bool, sunucu: Option<String>) {
 
 /// Son bildirimde ad ve sunucu paylaşıldı mı (paylaşım kapatılınca bir kez "gizle" göndermek için)
 static PAYLASILDI: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Sunucuda "KCZ ile oyunda" işareti açık mı (oyundan çıkınca kaldırmak için)
+static OYUNDA_ISARET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub async fn kalp_atisi() {
     use std::sync::atomic::Ordering::SeqCst;
@@ -141,6 +143,16 @@ pub async fn kalp_atisi() {
     let (ad, uuid) = crate::hesap::mevcut().unwrap_or_default();
     let paylas = a.durum_paylas && !ad.is_empty() && !uuid.is_empty();
     let gizle = PAYLASILDI.swap(paylas, SeqCst) && !paylas;
+    // Oyundaki KCZ simgesi (tab'da K): "Durumumu paylaş"tan bağımsız, sadece "bu isim şu an KCZ ile oyunda"
+    // (sunucu gönderilmez). Oyundan çıkınca bir kez kaldırılır.
+    let oyunda = OYUN.lock().unwrap().is_some();
+    if !ad.is_empty() && (oyunda || OYUNDA_ISARET.load(SeqCst)) {
+        if let Ok((u, s, _)) = kimlik().await {
+            if rpc("kcz_oyunda", json!({ "p_uuid": u, "p_sir": s, "p_oyunda": oyunda }), None).await.is_ok() {
+                OYUNDA_ISARET.store(oyunda, SeqCst);
+            }
+        }
+    }
     if !a.istatistik_gonder && !paylas && !gizle {
         return;
     }
@@ -869,7 +881,12 @@ pub fn oyun_kopru_baslat() {
                                 .unwrap_or_default();
                             let mut bulunan: Vec<Value> = vec![];
                             for parca in adlar.chunks(100) {
-                                if let Ok(l) = rpc("durumlar", json!({ "p_adlar": parca }), None).await {
+                                // Yeni: durum paylaşımından bağımsız liste; sunucu eskiyse durumlar
+                                let l = match rpc("kcz_oyuncular", json!({ "p_adlar": parca }), None).await {
+                                    Ok(l) => Ok(l.as_array().cloned().unwrap_or_default().into_iter().map(|mut x| { x["oyunda"] = json!(true); x }).collect::<Vec<Value>>().into()),
+                                    Err(_) => rpc("durumlar", json!({ "p_adlar": parca }), None).await,
+                                };
+                                if let Ok(l) = l {
                                     for x in l.as_array().cloned().unwrap_or_default() {
                                         if x["oyunda"].as_bool() == Some(true) && !metin(&x, "ad").is_empty() {
                                             bulunan.push(json!({ "ad": x["ad"], "uuid": x["uuid"] }));
