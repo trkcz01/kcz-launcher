@@ -204,6 +204,11 @@ function temaUygula() {
   } else {
     ['--taban', '--cam', '--ton', '--za', '--zb'].forEach((x) => bs.removeProperty(x));
   }
+  // Siyah'ta OYNA'nın renkleri tema renginden: koyu, kendisi, açık (siyah ve gride gümüş)
+  if (ton && !['siyah', 'gri'].includes(ton.id)) {
+    const k = (h, c, o) => '#' + rgb(h).map((x) => Math.round(x + (c - x) * o).toString(16).padStart(2, '0')).join('');
+    bs.setProperty('--so1', k(ton.canli, 0, .3)); bs.setProperty('--so2', ton.canli); bs.setProperty('--so3', k(ton.canli, 255, .5));
+  } else ['--so1', '--so2', '--so3'].forEach((x) => bs.removeProperty(x));
   manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t);
   // Karakterin boyu temaya göre değişebilir (Siyah'ta küçük)
   try { if (skinler.length) vitrinGuncelle(); } catch { /* vitrin henüz kurulmadı */ }

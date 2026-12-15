@@ -2722,23 +2722,19 @@ body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-
 .hesap-menu .hesap-satir:hover > .mini-ikon, .hesap-menu .hesap-satir > .mini-ikon:focus-visible, .hesap-menu .hesap-satir > .mini-ikon.emin { opacity: 1; }
 .hesap-menu .hesap-satir:hover > b { padding-right: 34px; }
 
-/* Siyah tema (12-15): gümüş logo ve cam gibi OYNA */
+/* Siyah tema (12-15): gümüş logo; OYNA End'deki gibi (akan renk, Anton yazı, nefes alan ışık), renkleri tema renginden (--so1..3, app.js) */
 body:is([data-tema="siyah"], [data-tema="gri"]) :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-siyah.svg); }
 body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris) {
-  color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .35); animation: none; background-size: auto;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .1));
-  border: 1px solid rgba(255, 255, 255, .28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 14px 34px -14px rgba(0, 0, 0, .9), 0 0 28px -10px rgba(255, 255, 255, .25);
-  backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  background: linear-gradient(90deg, var(--so1, #52525b), var(--so2, #a1a1aa) 55%, var(--so3, #e4e4e7)); background-size: auto; color: #fff;
+  font-family: 'KCZ Anton', 'Segoe UI', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .12em; text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 18px 44px -14px var(--so2, #a1a1aa), 0 0 40px color-mix(in srgb, var(--so2, #a1a1aa) 25%, transparent);
+  animation: siyah-oyna 2.6s ease-in-out infinite;
 }
-body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris)::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .22) 45%, transparent 60%) -120% 0 / 220% 100% no-repeat;
-  transition: background-position .8s var(--egri);
-}
-body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris):hover:not(:disabled), body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna-blok.ustunde .oyna:not(.yukleniyor):not(.acik):not(.giris) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .09) 55%, rgba(255, 255, 255, .14));
-  border-color: rgba(255, 255, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 18px 40px -14px rgba(0, 0, 0, .9), 0 0 36px -8px rgba(255, 255, 255, .35);
-}
-body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris):hover::after { background-position: 120% 0; }
-html.linux body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris) { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1)); }
+body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna:not(.yukleniyor):not(.acik):not(.giris)::after { background: radial-gradient(120% 90% at 50% -20%, rgba(255, 255, 255, .28), transparent 55%); }
+body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna-blok.ustunde .oyna:not(.yukleniyor):not(.acik):not(.giris) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), 0 18px 54px -12px var(--so2, #a1a1aa), 0 0 60px color-mix(in srgb, var(--so2, #a1a1aa) 40%, transparent); }
+@keyframes siyah-oyna { 50% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 18px 54px -12px var(--so2, #a1a1aa), 0 0 60px color-mix(in srgb, var(--so2, #a1a1aa) 40%, transparent); } }
+@media (prefers-reduced-motion: reduce) { body:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .oyna { animation: none !important; } }
+/* Siyah temada alttaki özet kutuları (Sunucuda, Bu hafta, Öneri) yok: sahne aşağıya kadar uzar */
+body:is([data-tema="siyah"], [data-tema="gri"]) .ozet { display: none; }
+/* Dünya'da OYNA da End ve Nether'daki gibi altta */
+body[data-tema="cam"] .sahne > .oyna-blok { top: auto; bottom: 30px; }
