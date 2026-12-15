@@ -2379,9 +2379,9 @@ body[data-tema="gece"]   { --taban: 10, 12, 40;  --za: #11143a; --zb: #04061a; }
 body.manzara .dunya-arka { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 body.manzara .dunya-arka::before { content: ''; position: absolute; inset: -1%; background: center / cover no-repeat; animation: manzara-kb 50s ease-in-out infinite alternate; }
 body.manzara .dunya-arka::after { content: ''; position: absolute; inset: 0; }
-body[data-tema="cam"] .dunya-arka::before { background-image: url(dunya/gun.webp); }
-body[data-tema="sinema"] .dunya-arka::before { background-image: url(dunya/aksam.webp); }
-body[data-tema="gece"] .dunya-arka::before { background-image: url(dunya/gece.webp); }
+body[data-tema="cam"] .dunya-arka::before { background-image: url(dunya/dunya.webp); }
+body[data-tema="sinema"] .dunya-arka::before { background-image: url(dunya/nether.webp); }
+body[data-tema="gece"] .dunya-arka::before { background-image: url(dunya/end.webp); }
 @keyframes manzara-kb { from { transform: scale(1.02); } to { transform: scale(1.09) translate(-1.2%, -.8%); } }
 body[data-tema="cam"] .dunya-arka::after { background: linear-gradient(90deg, rgba(6, 8, 12, .55) 0, rgba(6, 8, 12, .5) 40%, rgba(6, 8, 12, .08) 72%), linear-gradient(0deg, rgba(6, 8, 12, .55) 0, transparent 34%), linear-gradient(180deg, rgba(6, 8, 12, .35) 0, transparent 16%); }
 body[data-tema="sinema"] .dunya-arka::after { background: linear-gradient(90deg, rgba(10, 6, 20, .78) 0, rgba(10, 6, 20, .55) 42%, rgba(10, 6, 20, .05) 72%), linear-gradient(0deg, rgba(10, 6, 20, .7) 0, transparent 36%), linear-gradient(180deg, rgba(10, 6, 20, .45) 0, transparent 16%); }
@@ -2431,7 +2431,7 @@ body[data-tema="cam"] .sahne-bilgi b { font-size: 46px; font-weight: 800; letter
 body[data-tema="cam"] .sahne-bilgi span:last-child { font-size: 14px; color: rgba(255, 255, 255, .84); text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 body[data-tema="cam"] .sahne > .oyna-blok { left: 30px; top: 276px; width: 300px; }
 body[data-tema="cam"] .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) {
-  background: linear-gradient(100deg, var(--v2), var(--v) 55%, #c6ffdd); color: #0b0a10;
+  background: linear-gradient(100deg, #4f9f2b, var(--v) 55%, var(--v2)); color: #0b0a10;
   box-shadow: 0 22px 46px -18px var(--v), inset 0 1px 0 rgba(255, 255, 255, .55);
 }
 body[data-tema="cam"] .sahne > .oyna-blok .oyna-alt, body[data-tema="cam"] .sahne > .oyna-blok .surum-satir { text-align: left; padding-left: 6px; }
@@ -2470,7 +2470,7 @@ body[data-tema="gece"] .sahne-bilgi b {
 body[data-tema="gece"] .sahne-bilgi span:last-child { font-size: 14px; color: #c7d2fe; }
 body[data-tema="gece"] .sahne > .oyna-blok { left: 30px; bottom: 30px; width: 300px; }
 body[data-tema="gece"] .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) {
-  background: linear-gradient(90deg, #06b6d4, #7c3aed 55%, #db2777); color: #fff;
+  background: linear-gradient(90deg, #6d28d9, #a855f7 55%, #d8b4fe); color: #fff;
   font-family: 'KCZ Anton', 'Segoe UI', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: .12em;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 18px 44px -14px rgba(124, 58, 237, .9), 0 0 40px rgba(34, 211, 238, .25);
   animation: gece-oyna 2.6s ease-in-out infinite;
@@ -2487,15 +2487,15 @@ body[data-tema="gece"] .isik {
   background: radial-gradient(closest-side, rgba(139, 92, 246, .3), rgba(34, 211, 238, .07) 60%, transparent); animation: gece-nefes 4.5s ease-in-out infinite;
 }
 @keyframes gece-nefes { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
-body[data-tema="gece"] .dunya-sus.atesbocegi { background: #ffe39a; box-shadow: 0 0 10px 4px rgba(255, 200, 90, .55); }
+body[data-tema="gece"] .dunya-sus.atesbocegi { background: #e9d5ff; box-shadow: 0 0 10px 4px rgba(168, 85, 247, .55); }
 
 /* Tema kartı önizlemeleri */
-#sayfa-ayarlar .tema[data-tema="cam"] .tema-onizleme { background: linear-gradient(90deg, rgba(6, 8, 12, .55), transparent 70%), url(dunya/gun.webp) center / cover; }
-#sayfa-ayarlar .tema[data-tema="sinema"] .tema-onizleme { background: linear-gradient(90deg, rgba(10, 6, 20, .6), transparent 70%), url(dunya/aksam.webp) center / cover; }
-#sayfa-ayarlar .tema[data-tema="gece"] .tema-onizleme { background: linear-gradient(0deg, rgba(4, 6, 26, .5), transparent 60%), url(dunya/gece.webp) center / cover; }
-#sayfa-ayarlar .tema[data-tema="cam"] .tema-onizleme u { background: linear-gradient(90deg, #f7797d, #fbd786, #c6ffdd); }
+#sayfa-ayarlar .tema[data-tema="cam"] .tema-onizleme { background: linear-gradient(90deg, rgba(6, 8, 12, .55), transparent 70%), url(dunya/dunya.webp) center / cover; }
+#sayfa-ayarlar .tema[data-tema="sinema"] .tema-onizleme { background: linear-gradient(90deg, rgba(10, 6, 20, .6), transparent 70%), url(dunya/nether.webp) center / cover; }
+#sayfa-ayarlar .tema[data-tema="gece"] .tema-onizleme { background: linear-gradient(0deg, rgba(4, 6, 26, .5), transparent 60%), url(dunya/end.webp) center / cover; }
+#sayfa-ayarlar .tema[data-tema="cam"] .tema-onizleme u { background: linear-gradient(90deg, #4f9f2b, #7ed957, #c8ef8a); }
 #sayfa-ayarlar .tema[data-tema="sinema"] .tema-onizleme u { background: #ff7a1a; }
-#sayfa-ayarlar .tema[data-tema="gece"] .tema-onizleme u { background: linear-gradient(90deg, #06b6d4, #7c3aed, #db2777); box-shadow: 0 0 10px rgba(124, 58, 237, .8); }
+#sayfa-ayarlar .tema[data-tema="gece"] .tema-onizleme u { background: linear-gradient(90deg, #7c3aed, #c084fc, #e9d5ff); box-shadow: 0 0 10px rgba(124, 58, 237, .8); }
 
 /* =========================================================
    DOLAP: skinler, pelerinler, skin ekle (app.js "Dolap")
@@ -2662,3 +2662,7 @@ body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { anim
 .koz-yok { flex: 1; min-height: 80px; display: grid; place-items: center; font-size: 26px; color: var(--cok-soluk); }
 .koz-karakter { position: absolute; left: -180px; top: -85px; width: 520px; height: 460px; pointer-events: none; }
 .skin-suzul.kozmetikli .skin-donus { opacity: 0; }
+
+/* Temanın kendi logosu: End mor, Dünya yeşil, Nether (asıl logo) turuncu */
+body[data-tema="gece"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-end.svg); }
+body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-dunya.svg); }

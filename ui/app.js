@@ -60,10 +60,11 @@ const TEMALAR = {
   // Gri ayrı tema değil (12-07): Siyah'ın "Tema rengi" seçeneği (eski ayar launcher'da çevrilir)
   siyah: { ad: 'Siyah', alt: 'Koyu · Tema rengi seçilir', v: '#fafafa', v2: '#737373' },
   // Manzara temaları: arka planda çizilmiş blok dünyası, OYNA ana alanda (body.manzara).
-  // Eski End / Nether / Normal Dünya temaları kalktı; karakterleri buraya taşındı (ayarlar.rs eski seçimi çevirir).
-  cam: { ad: 'Cam', alt: 'Gündüz manzarası · Creeper', v: '#fbd786', v2: '#f7797d', manzara: true },
-  sinema: { ad: 'Sinema', alt: 'Gün batımı · Ghast', v: '#ff7a1a', v2: '#ffc89a', manzara: true },
-  gece: { ad: 'Gece', alt: 'Yıldızlı gece · Enderman', v: '#a78bfa', v2: '#22d3ee', manzara: true },
+  // 12-15: kimlikler eski (cam/sinema/gece, oyun içi mod da bunları tanır), görünen adlar Dünya / Nether / End.
+  // Her birinin kendi logosu (logo-dunya.svg, logo.svg, logo-end.svg) ve logoyla aynı piksel bloklu arka planı var.
+  gece: { ad: 'End', alt: 'Mor bloklar · Enderman', v: '#c084fc', v2: '#e9d5ff', manzara: true },
+  sinema: { ad: 'Nether', alt: 'Kara taş ve lav · Ghast', v: '#ff7a1a', v2: '#ffc89a', manzara: true },
+  cam: { ad: 'Dünya', alt: 'Çimen ve toprak · Creeper', v: '#7ed957', v2: '#c8ef8a', manzara: true },
   performans: { ad: 'Performans', alt: 'Animasyonsuz, en hafif', v: '#22c55e', v2: '#a3e635' },
   // Sade: ayrı kart değil, Performans'ın alt seçeneği (Performans seçiliyken altta "Sade görünüm")
   sade: { ad: 'Sade', alt: 'Sadece OYNA, en sade', v: '#fafafa', v2: '#a1a1aa', kartYok: true }
