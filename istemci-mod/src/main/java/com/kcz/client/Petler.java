@@ -18,6 +18,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
@@ -51,8 +52,14 @@ public final class Petler {
 		/** 0 yürüyüş, 1 koşu */
 		float hizli, ohizli;
 		int durma;
-		boolean yuruyor;
 		Object dunya;
+		/** Gideceği yer: sahibinin peşi (takip) ya da sahibi AFK'yken etrafta gezinti (gezer) */
+		double hedefX, hedefZ;
+		boolean hedefVar, gezer;
+		/** Sahibi kaç tick'tir yerinde; bir sonraki gezintiye kalan; durunca kaç tick sonra oturur */
+		int sahipDurgun, bekle, oturEsik = 40;
+		/** 0 karada, 1 yüzüyor (yumuşak geçiş) */
+		float yuz, oyuz;
 	}
 
 	private static final Map<Integer, Takip> takipler = new HashMap<>();
@@ -211,15 +218,50 @@ public final class Petler {
 		yakin = l;
 	}
 
+	/** Oyun testi için: her petin sahibine göre yeri, yüksekliği ve yüzüp yüzmediği */
+	static void testYaz(String ne) {
+		Minecraft mc = Minecraft.getInstance();
+		StringBuilder b = new StringBuilder("KCZ TEST: pet ").append(ne).append(':');
+		for (AbstractClientPlayer o : yakin) {
+			Takip t = takipler.get(o.getId());
+			if (t != null) b.append(String.format(java.util.Locale.ROOT, " %s(%.2f,%.2f y%.2f%s%s)", t.pet, t.x - o.getX(), t.z - o.getZ(), t.y, t.yuz > 0.5f ? " yuz" : "", t.otur > 0.5f ? " otur" : ""));
+		}
+		KczClient.LOG.info(b.toString());
+	}
+
 	/** Noktanın altındaki zemin; yoksa NaN */
 	private static double zemin(Minecraft mc, AbstractClientPlayer o, double x, double ust, double z) {
 		HitResult r = mc.level.clip(new ClipContext(new Vec3(x, ust, z), new Vec3(x, ust - 6, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, o));
 		return r.getType() == HitResult.Type.MISS ? Double.NaN : r.getLocation().y;
 	}
 
+	/** Sütundaki suyun yüzeyi (y'den yukarı bakar); su yoksa NaN */
+	private static double suYuzeyi(Minecraft mc, double x, double y, double z) {
+		boolean su = false;
+		for (int i = 0; i < 12; i++) {
+			BlockPos p = BlockPos.containing(x, y + i, z);
+			boolean b = mc.level.getFluidState(p).is(FluidTags.WATER);
+			if (b) su = true;
+			else if (su) return p.getY() - 0.1;
+			else if (i > 1) return Double.NaN;
+		}
+		return Double.NaN;
+	}
+
+	/** Suda ne kadar batık durur (blok): penguen dalar, kaplumbağa sırtı görünür, diğerleri başı dışarıda kürek çeker */
+	private static double batma(PetModel m) {
+		return switch (m.id) {
+			case "penguen" -> 0.5;
+			case "kaplumbaga" -> 0.3;
+			default -> 0.42;
+		};
+	}
+
+	/**
+	 * Gerçek bir hayvan gibi: sahibi dönünce dönmez, uzaklaşınca peşinden gelir ve bulunduğu taraftan yaklaşır (sabit bir
+	 * noktaya kilitlenmez). Sahibi AFK'yken 1.5-3 blok etrafta gezinir, arada oturur kalkar. Suda yüzer (kuşlar uçar).
+	 */
 	private static void ilerlet(Minecraft mc, AbstractClientPlayer o, Dolap d, PetModel m, Takip t) {
-		double aci = Math.toRadians(o.yBodyRot), ileriX = -Math.sin(aci), ileriZ = Math.cos(aci), solX = Math.cos(aci), solZ = Math.sin(aci);
-		double hx = o.getX() + solX * 1.15 - ileriX * 0.35, hz = o.getZ() + solZ * 1.15 - ileriZ * 0.35;
 		t.ox = t.x;
 		t.oy = t.y;
 		t.oz = t.z;
@@ -227,13 +269,15 @@ public final class Petler {
 		t.ootur = t.otur;
 		t.oadim = t.adim;
 		t.ohizli = t.hizli;
-		double ux = hx - t.x, uz = hz - t.z, uzak = Math.sqrt(ux * ux + uz * uz);
+		t.oyuz = t.yuz;
+		double sx = o.getX(), sz = o.getZ(), px = t.x - sx, pz = t.z - sz, uzak = Math.sqrt(px * px + pz * pz);
 		boolean yeni = t.dunya != mc.level || !t.pet.equals(d.pet());
 		boolean bekle = bekliyor && o == mc.player && !yeni;
 		if (bekle && uzak > 32) bekle = bekliyor = false; // sahibi çok uzaklaştı: yanına gelir
-		// Yeni pet, ışınlanma, dünya değişimi: sahibinin yanında belirir
-		if (yeni || !bekle && (uzak > 12 || Math.abs(o.getY() - t.y) > 8)) {
+		// Yeni pet, ışınlanma, dünya değişimi: sahibinin sol arkasında belirir
+		if (yeni || !bekle && (uzak > 14 || Math.abs(o.getY() - t.y) > 8)) {
 			if (o == mc.player) bekliyor = false;
+			double aci = Math.toRadians(o.yBodyRot), hx = sx + Math.cos(aci) * 1.15 + Math.sin(aci) * 0.35, hz = sz + Math.sin(aci) * 1.15 - Math.cos(aci) * 0.35;
 			double y = zemin(mc, o, hx, o.getY() + 1.2, hz);
 			t.dunya = mc.level;
 			t.pet = d.pet();
@@ -241,48 +285,100 @@ public final class Petler {
 			t.z = t.oz = hz;
 			t.y = t.oy = Double.isNaN(y) ? o.getY() : y;
 			t.yon = t.oyon = o.yBodyRot;
-			t.yuruyor = false;
+			t.hedefVar = t.gezer = false;
 			t.durma = 100;
 			t.hiz = 0;
+			t.sahipDurgun = 0;
+			t.bekle = 60;
+			t.yuz = t.oyuz = 0;
 			return;
 		}
-		// Sahibi yerinde dönünce peşinden koşturmaz: belli bir uzaklıktan sonra kalkar, yanına gelince durur
-		if (bekle) t.yuruyor = false;
-		else if (!t.yuruyor && uzak > 1.5) t.yuruyor = true;
-		else if (t.yuruyor && uzak < 0.2) t.yuruyor = false;
-		double hiz = 0;
-		if (t.yuruyor) {
-			double sahip = Math.sqrt(Mth.square(o.getX() - o.xo) + Mth.square(o.getZ() - o.zo));
-			hiz = Math.min(uzak * 0.22 + 0.03, Math.max(0.3, sahip * 1.25));
+		var r = mc.level.getRandom();
+		double sahipHiz = Math.sqrt(Mth.square(o.getX() - o.xo) + Mth.square(o.getZ() - o.zo));
+		t.sahipDurgun = sahipHiz > 0.02 ? 0 : t.sahipDurgun + 1;
+		boolean afk = t.sahipDurgun > 200; // 10 saniye kıpırdamadı
+		if (bekle) t.hedefVar = false;
+		else {
+			// Sahibi uzaklaşınca peşinden: sahibine 1.8 blok kalana kadar, kendi bulunduğu taraftan yaklaşır
+			boolean takip = t.hedefVar && !t.gezer;
+			if (!takip && uzak > (sahipHiz > 0.02 ? 2.4 : 3.6)) takip = true;
+			if (takip) {
+				double k = 1.8 / Math.max(uzak, 0.001);
+				t.hedefX = sx + px * k;
+				t.hedefZ = sz + pz * k;
+				t.hedefVar = true;
+				t.gezer = false;
+			} else if (afk && !t.hedefVar && --t.bekle <= 0) {
+				// AFK: sahibinin 1.5-3 blok etrafında bir yere gezinmeye gider
+				double a = r.nextDouble() * Math.PI * 2, rr = 1.5 + r.nextDouble() * 1.5, gx = sx + Math.cos(a) * rr, gz = sz + Math.sin(a) * rr;
+				double gy = zemin(mc, o, gx, o.getY() + 1.2, gz);
+				if (m.ucar || !Double.isNaN(gy) && (Math.abs(gy - o.getY()) < 1.2 || !Double.isNaN(suYuzeyi(mc, gx, gy + 0.05, gz)))) {
+					t.hedefX = gx;
+					t.hedefZ = gz;
+					t.hedefVar = t.gezer = true;
+				}
+				t.bekle = 60 + r.nextInt(140);
+			}
 		}
+		double ux = t.hedefX - t.x, uz = t.hedefZ - t.z, kalan = Math.sqrt(ux * ux + uz * uz);
+		if (t.hedefVar && kalan < 0.15) {
+			t.hedefVar = false;
+			t.gezer = false;
+			t.oturEsik = 30 + r.nextInt(110); // durunca hemen değil, biraz sonra oturur
+		}
+		boolean yuzuyor = t.yuz > 0.5f;
+		double hiz = 0;
+		if (t.hedefVar) hiz = t.gezer ? 0.05 : Math.min(kalan * 0.22 + 0.03, Math.max(0.3, sahipHiz * 1.25));
+		if (yuzuyor) hiz *= "penguen".equals(m.id) ? 1.4 : "kaplumbaga".equals(m.id) ? 0.9 : 0.6;
 		// Birden fırlamaz, birden durmaz
-		t.hiz = hiz = Math.min(uzak, t.hiz + (hiz - t.hiz) * (hiz > t.hiz ? 0.35 : 0.5));
+		t.hiz = hiz = Math.min(kalan, t.hiz + (hiz - t.hiz) * (hiz > t.hiz ? 0.35 : 0.5));
 		if (hiz < 0.004) t.hiz = hiz = 0;
 		if (hiz > 0) {
-			t.x += ux / uzak * hiz;
-			t.z += uz / uzak * hiz;
+			t.x += ux / kalan * hiz;
+			t.z += uz / kalan * hiz;
 		}
 		t.durma = hiz > 0.02 ? 0 : t.durma + 1;
 		boolean hep = "boncuk".equals(m.id) || "tik".equals(m.id); // bunlar hiç konmaz, havada süzülür
 		boolean oynuyor = oyunlar.containsKey(o.getId());
-		boolean konar = (bekle || t.durma > (m.ucar ? 50 : 4)) && !hep && !oynuyor;
 		double alt = zemin(mc, o, t.x, (bekle ? t.y : Math.max(t.y, Math.min(o.getY(), t.y + 2))) + 1.1, t.z);
-		if (bekle && Double.isNaN(alt)) alt = t.y;
-		else if (!bekle && (o.isInWater() || Double.isNaN(alt))) alt = o.getY();
-		double hedefY = m.ucar && !konar ? Math.max(alt + 0.35, o.getY() + (hep ? 0.6 : 0.8)) : alt;
+		double su = suYuzeyi(mc, t.x, (Double.isNaN(alt) ? t.y - 1 : alt) + 0.05, t.z);
+		boolean suda = !Double.isNaN(su) && (Double.isNaN(alt) || su - alt > 0.45);
+		boolean yuzer = suda && !m.ucar;
+		boolean konar = (bekle || t.durma > (m.ucar ? 50 : t.oturEsik)) && !hep && !oynuyor && !suda;
+		if (Double.isNaN(alt)) alt = bekle ? t.y : o.getY();
+		double sn = mc.level.getGameTime() + o.getId() % 40;
+		double hedefY;
+		if (yuzer) {
+			// Su yüzeyinde hafif dalgalanır; penguen hızlıyken yunus gibi inip çıkar
+			hedefY = su - batma(m) + Mth.sin((float) (sn * 0.16)) * 0.03;
+			if ("penguen".equals(m.id) && hiz > 0.08) hedefY += Mth.sin((float) (t.adim * 2.2)) * 0.18 - 0.1;
+		} else if (m.ucar && !konar) hedefY = Math.max((suda ? su : alt) + 0.35, o.getY() + (hep ? 0.6 : 0.8));
+		else hedefY = alt;
 		double dy = hedefY - t.y;
-		t.y += m.ucar ? dy * 0.18 : dy > 0 ? Math.min(dy, Math.max(0.12, dy * 0.5)) : Math.max(dy, Math.min(-0.12, dy * 0.4));
-		// Giderken gittiği yöne, dururken sahibine bakar
-		float yon = hiz > 0.02 ? (float) Math.toDegrees(Math.atan2(-ux, uz)) : (float) Math.toDegrees(Math.atan2(-(o.getX() - t.x), o.getZ() - t.z));
-		t.yon += Mth.clamp(Mth.wrapDegrees(yon - t.yon), -24, 24) * (hiz > 0.02 ? 0.6f : 0.2f);
-		t.otur = Mth.clamp(t.otur + (konar ? 0.16f : -0.25f), 0, 1);
+		t.y += m.ucar || yuzer || t.yuz > 0.05f ? dy * 0.2 : dy > 0 ? Math.min(dy, Math.max(0.12, dy * 0.5)) : Math.max(dy, Math.min(-0.12, dy * 0.4));
+		t.yuz = Mth.clamp(t.yuz + (yuzer ? 0.12f : -0.12f), 0, 1);
+		// Giderken gittiği yöne, dururken arada bir yavaşça sahibine bakar (sahibi dönünce peşinden dönmez)
+		if (hiz > 0.02) {
+			float yon = (float) Math.toDegrees(Math.atan2(-ux, uz));
+			t.yon += Mth.clamp(Mth.wrapDegrees(yon - t.yon), -24, 24) * 0.6f;
+		} else if (uzak > 0.5 && t.durma % 160 < 50) {
+			float yon = (float) Math.toDegrees(Math.atan2(px, -pz));
+			t.yon += Mth.clamp(Mth.wrapDegrees(yon - t.yon), -6, 6) * 0.25f;
+		}
+		t.otur = Mth.clamp(t.otur + (konar ? 0.1f : -0.25f), 0, 1);
 		if (m.ucar) t.adim += (1 + hiz * 1.5) / 20;
-		else {
+		else if (yuzuyor) {
+			// Yüzerken ayaklar durmaz: penguen kanat çırpar, kaplumbağa ağır kürek, diğerleri köpek kürekleri
+			boolean tosba = "kaplumbaga".equals(m.id);
+			t.hizli += ((tosba ? 0 : 1) - t.hizli) * 0.2f;
+			t.adim += (tosba ? 0.025 : "penguen".equals(m.id) ? 0.05 : 0.07) + hiz * 0.6;
+		} else {
 			// Saniyede 2 bloğa kadar yürür, 4'ten sonra koşar
 			t.hizli += (Mth.clamp((float) (hiz * 20 - 2) / 2f, 0, 1) - t.hizli) * 0.3f;
 			t.adim += hiz > 0.02 ? hiz / Mth.lerp(t.hizli, m.yuruTur, m.kosTur) : oynuyor ? 0.09 : hiz;
 		}
-		isilti(mc, d, t.x, t.y, t.z);
+		if (!yuzer) isilti(mc, d, t.x, t.y, t.z);
+		else if (hiz > 0.05 && r.nextFloat() < 0.3f) mc.level.addParticle(ParticleTypes.SPLASH, t.x, su, t.z, 0, 0.05, 0);
 	}
 
 	/** 10. seviyeden sonra arada bir ışıltı: gümüş, 25'ten sonra altın, 50'de karışık */
@@ -335,7 +431,10 @@ public final class Petler {
 				otur = Mth.lerp(kt, t.ootur, t.otur);
 				otur = otur * otur * (3 - 2 * otur);
 				if (oyun != null) y += oyun[0];
-				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon) + (oyun == null ? 0 : oyun[1])).rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2])).scale((m.ucar ? 0.72f : 0.78f) * boy);
+				// Yüzerken gövde: penguen yatay dalar, kaplumbağa düz süzülür, diğerleri başı yukarıda
+				float yuz = Mth.lerp(kt, t.oyuz, t.yuz), egim = yuz * ("penguen".equals(m.id) ? 72 : "kaplumbaga".equals(m.id) ? 0 : -14);
+				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon) + (oyun == null ? 0 : oyun[1])).rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2]))
+						.rotateX((float) Math.toRadians(egim)).scale((m.ucar ? 0.72f : 0.78f) * boy);
 				y += 0.4;
 			}
 			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));

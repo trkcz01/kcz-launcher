@@ -14,6 +14,24 @@
   const { PET, TAKI, TAKIM, BOYA, petKimligi, Tuval, parcaCiz, sahneCiz, skinEkle } = window.KCZ3D;
   const RENKLER = [['#d62f2f', 'Kırmızı'], ['#f0862e', 'Turuncu'], ['#f5c93a', 'Sarı'], ['#3fae4f', 'Yeşil'], ['#2fb8c4', 'Turkuaz'], ['#2f6fe0', 'Mavi'], ['#8a4fd8', 'Mor'], ['#f07ab4', 'Pembe'], ['#f4f4f6', 'Beyaz'], ['#2b2b33', 'Siyah']];
   const HEX = /^#[0-9a-f]{6}$/;
+  // Hayvanlar her renge boyanmaz: sadece o hayvanda gerçekten olan renkler (ilk: kendi rengi). Fantastik petler ve
+  // kahramanlar her rengi alır.
+  const GERCEK = {
+    pamuk: [['#ead8b8', 'Krem'], ['#e09a4f', 'Sarman'], ['#9a9ba0', 'Gri'], ['#8a6a4a', 'Tekir'], ['#2e2b2e', 'Siyah']],
+    karabas: [['#efe8dc', 'Beyaz'], ['#ecdcb8', 'Açık krem'], ['#b8a78a', 'Boz'], ['#a8743e', 'Kahverengi']],
+    marti: [['#c8ccd2', 'Gri'], ['#b9a58e', 'Yavru (kahverengi)']],
+    tavsan: [['#f4f2ee', 'Beyaz'], ['#ead9bf', 'Krem'], ['#a7a5a3', 'Gri'], ['#8a6446', 'Kahverengi'], ['#33302f', 'Siyah']],
+    muhabbet: [['#5aa8e6', 'Mavi'], ['#f2d64b', 'Sarı'], ['#4cc4b4', 'Turkuaz'], ['#eef2f4', 'Beyaz'], ['#a9b3b8', 'Gri']],
+    papagan: [['#2f7fd8', 'Mavi'], ['#3fae4f', 'Yeşil'], ['#f2c23a', 'Sarı'], ['#9aa1a8', 'Gri']],
+    baykus: [['#eeeae2', 'Kar beyazı'], ['#8f8a84', 'Gri'], ['#6a4a32', 'Koyu kahve'], ['#b07a4a', 'Kızıl']],
+    penguen: [['#22252c', 'Siyah'], ['#5a6270', 'Gri'], ['#6d5a4a', 'Yavru (kahverengi)']],
+    panda: [['#6b4a36', 'Kahverengi panda']],
+    tilkicik: [['#b5501f', 'Koyu kızıl'], ['#d9b78a', 'Çöl tilkisi'], ['#f0ece6', 'Kutup tilkisi'], ['#4a4a52', 'Gümüş tilki']],
+    sincap: [['#8d8a88', 'Gri'], ['#b88a5c', 'Açık kahve'], ['#2f2b29', 'Siyah']],
+    kaplumbaga: [['#7a6038', 'Kahverengi'], ['#6f7a3c', 'Zeytin'], ['#3d4a2c', 'Koyu yeşil']]
+  };
+  const renkleri = (pet) => GERCEK[pet] ? GERCEK[pet].map(([r, ad]) => [r, ad]) : RENKLER;
+  const renkUyar = (pet, r) => !GERCEK[pet] || GERCEK[pet].some((x) => x[0] === r);
   const petGrubu = (id) => PET[id].grup || (FANTASTIK.includes(id) ? 'fantastik' : 'hayvan');
 
   /* ---------- Seçim ---------- */
@@ -24,7 +42,7 @@
     const s = { pet: PET[v.pet] ? v.pet : '', yer: v.yer === 'omuz' ? 'omuz' : 'yan' };
     for (const p of PARCALAR) s[p] = giyilir(v[p]) && TAKI[v[p]].tur === p ? v[p] : '';
     // Her petin kendi rengi hatırlanır; petRenk takılı olanınki
-    s.renkler = Object.fromEntries(Object.entries(v.renkler || {}).filter(([p, r]) => BOYA[p] && HEX.test(r)));
+    s.renkler = Object.fromEntries(Object.entries(v.renkler || {}).filter(([p, r]) => BOYA[p] && HEX.test(r) && renkUyar(p, r)));
     s.petRenk = s.renkler[s.pet] || '';
     return s;
   }
@@ -39,12 +57,14 @@
   function renkCiz() {
     const kutu = $('petRenk'), l = BOYA[secim.pet]; kutu.hidden = !l; if (!l) return;
     const raf = $('petRenkler'), r = secim.petRenk; raf.textContent = '';
-    for (const [k, ad] of [['', 'Kendi rengi'], ...RENKLER]) {
+    for (const [k, ad] of [['', 'Kendi rengi'], ...renkleri(secim.pet)]) {
       const b = el('button', 'pet-renk' + (k === r ? ' aktif' : '')); b.type = 'button'; b.style.setProperty('--r', k || l[0]);
       b.title = dilT(ad); b.setAttribute('aria-label', dilT(ad)); b.setAttribute('aria-pressed', k === r ? 'true' : 'false');
       if (!k) b.classList.add('kendi');
       b.addEventListener('click', () => boya(k)); raf.append(b);
     }
+    // Hayvanlarda istenen renk yok, sadece gerçek renkleri
+    $('petRenkOzel').hidden = !!GERCEK[secim.pet];
     $('petRenkSec').value = r || l[0]; $('petRenkOzel').classList.toggle('aktif', !!r && !RENKLER.some((x) => x[0] === r));
   }
   // Renk seçicide gezerken ana ekrandaki pet anında boyanır; kayıt seçim bitince

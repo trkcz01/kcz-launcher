@@ -152,7 +152,25 @@ public final class OyunTesti {
 			adim(10.8, "ses-kapat", () -> Uyum.ekranAc(null));
 			son = 12;
 		}
-		if (senaryo.contains("giysi")) {
+		if (senaryo.contains("yuzme")) {
+			// Petler: ön iki sıra havuzda (yüzer, kuşlar üstünde uçar), arka sıra karada; sonra sahipler dönünce petler yerinde kalır mı,
+			// sahipler AFK'yken petler 1.5-3 blok etrafta gezinir mi
+			adim(0.5, "yuzme-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-20 200 ~-20 ~20 200 ~20 minecraft:grass_block",
+					"fill ~-20 201 ~-20 ~20 212 ~20 minecraft:air", "tp @a ~ 201 ~-9 0 22"));
+			adim(2.5, "yuzme-havuz", () -> komutlar(mc, "fill ~-14 197 ~5 ~14 197 ~13 minecraft:stone", "fill ~-14 198 ~5 ~14 200 ~13 minecraft:water"));
+			adim(5, "yuzme-kur", () -> { petOyuncular(mc, false); Foto.gizle = true; });
+			adim(7.5, "yuzme-kur-2", () -> petOyuncular(mc, false));
+			adim(11, "yuzme-suda", () -> foto(mc));
+			adim(11.2, "yuzme-git", () -> { petYuru = true; petYan = 0.12; });
+			adim(13.4, "yuzme-giderken", () -> foto(mc));
+			adim(13.6, "yuzme-dur", () -> petYuru = false);
+			adim(17, "yuzme-once", () -> Petler.testYaz("donmeden once"));
+			adim(17.1, "yuzme-don", () -> { for (var o : PET_OYUNCU) { o.setYRot(0); o.setYBodyRot(0); o.yBodyRotO = 0; o.setYHeadRot(0); } });
+			adim(19, "yuzme-sonra", () -> { Petler.testYaz("dondukten sonra"); foto(mc); });
+			adim(30, "yuzme-afk-1", () -> { Petler.testYaz("afk 30sn"); foto(mc); });
+			adim(40, "yuzme-afk-2", () -> { Petler.testYaz("afk 40sn"); foto(mc); });
+			son = 42;
+		} else if (senaryo.contains("giysi")) {
 			// Kıyafetler: 22 oyuncu; önden, arkadan, yürürken, eğilirken, gerçek zırhla; kendi karakterimiz F5'te ve envanterde
 			adim(0.5, "giysi-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 6000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
 					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "tp @a ~ 201 ~ 0 8"));
