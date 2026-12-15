@@ -1141,6 +1141,16 @@ async function siteKoduAl(ac) {
   $('siteKodu').hidden = false;
 }
 $('siteGirBtn').addEventListener('click', () => siteKoduAl(true));
+// Sitedeki "Launcher ile giriş": önce sor (başka bir site de bu düğmeyi açtırabilir; giriş her zaman kendi tarayıcında olur)
+function siteGirisSor() {
+  if (!hesapAdi) { bildirim('Siteye girmek için önce launcher\'da Microsoft hesabınla giriş yap.', true); return; }
+  $('siteGirisYazi').textContent = dilT('kcz.com.tr tarayıcında {ad} hesabınla açılacak.').replace('{ad}', hesapAdi);
+  $('siteGirisPerde').hidden = false;
+}
+$('siteGirisEvet').addEventListener('click', () => { $('siteGirisPerde').hidden = true; siteKoduAl(true); });
+$('siteGirisHayir').addEventListener('click', () => { $('siteGirisPerde').hidden = true; });
+api.siteGirisDinle(() => siteGirisSor());
+setTimeout(async () => { if (await api.siteGirisBekleyen()) siteGirisSor(); }, 2500);
 $('siteKodBtn').addEventListener('click', () => siteKoduAl(false));
 $('profilMesaj').addEventListener('click', () => {
   const a = arkSon.find((x) => x.mc_uuid === profilKim);

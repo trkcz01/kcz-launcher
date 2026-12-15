@@ -197,6 +197,8 @@
     kisayolBekleyen: () => cagir('kisayol_bekleyen'),
     kisayolOlustur: (adres, ad) => cagir('kisayol_olustur', { adres: String(adres || ''), ad: String(ad || '') }),
     kisayolDinle: (f) => dinle('kisayol-oyna', f),
+    siteGirisBekleyen: () => cagir('site_giris_bekleyen'),
+    siteGirisDinle: (f) => dinle('site-giris', f),
     pencereyiKapat: () => pencere().close(),
     surukleBasla: () => pencere().startDragging().catch(() => {}),
     pencereTasindi: (f) => { try { pencere().onMoved(() => f()).catch(() => {}); } catch { /* yok */ } },

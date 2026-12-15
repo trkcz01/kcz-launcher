@@ -10,6 +10,7 @@ mod cevrimdisi;
 mod hesap;
 mod istemci;
 mod java;
+mod site_giris;
 mod kisayol;
 mod klip;
 mod klip_duzen;
@@ -1261,6 +1262,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _| {
             // Masaüstü kısayolu: launcher açıkken tıklandıysa sunucuya bağlan, pencereyi gösterme
+            // Sitedeki "Launcher ile giriş": öne gel ve sor
+            if site_giris::argumandan(&argv) {
+                pencereyi_goster(app);
+                site_giris::ilet(app);
+                return;
+            }
             match kisayol::argumandan(&argv) {
                 Some(adres) => kisayol::ilet(adres),
                 None => pencereyi_goster(app),
@@ -1286,6 +1293,10 @@ pub fn run() {
             sunucular::izle();
             // Masaüstü kısayoluyla açıldıysa pencere gösterilmez; arayüz oyunu doğrudan başlatır
             let kisayoldan = kisayol::argumandan(&std::env::args().collect::<Vec<_>>());
+            if site_giris::argumandan(&std::env::args().collect::<Vec<_>>()) {
+                site_giris::beklet();
+            }
+            std::thread::spawn(site_giris::kaydet);
             let ilk = match ana_pencere_kur(app.handle()) {
                 Ok(w) => Some(w),
                 Err(e) => {
@@ -1361,6 +1372,7 @@ pub fn run() {
             sunucu::oneri_gonder,
             sunucu::arkadas_durumlari,
             kisayol::kisayol_bekleyen,
+            site_giris::site_giris_bekleyen,
             kisayol::kisayol_olustur,
             sunucu::arkadas_ekle,
             sunucu::arkadas_sil,
