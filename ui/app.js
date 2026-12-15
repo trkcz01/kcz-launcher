@@ -4431,6 +4431,18 @@ $('ypBetaEkle').addEventListener('click', async () => {
   betaKisileriCiz(r.veri.kisiler || []);
   bildirim(`${kod} artık beta sürümleri alabilir.`);
 });
+$('ypIdVer').addEventListener('click', async () => {
+  const eski = $('ypIdEski').value.replace(/\D/g, ''), yeni = $('ypIdYeni').value.replace(/\D/g, '');
+  if (eski.length !== 6 || yeni.length !== 6) { bildirim('İki ID de 6 haneli olmalı.', true); return; }
+  $('ypIdVer').disabled = true;
+  const r = await api.yoneticiIdVer(eski, yeni);
+  $('ypIdVer').disabled = false;
+  if (!r.ok) { bildirim(r.hata || 'ID değiştirilemedi.', true); return; }
+  $('ypIdEski').value = ''; $('ypIdYeni').value = '';
+  bildirim(`${r.veri || 'Oyuncu'} artık ${yeni} ID'sini kullanıyor.`);
+  // Kendi ID'mse hemen görünsün
+  if (benimKod === eski) { kimlikYukle(); arkadaslariYukle(); }
+});
 $('ypYenile').addEventListener('click', panelYukle);
 $('ypCikis').addEventListener('click', async () => { await api.yoneticiCikis(); yoneticiGoster(null); sayfaAc('bildir'); });
 

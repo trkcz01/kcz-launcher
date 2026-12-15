@@ -1900,6 +1900,17 @@ pub async fn yonetici_beta_ekle(kod: String, isim: String) -> Value {
     sonuc_json(yonetici_islev(json!({ "is": "kisi_ekle", "kod": kod, "isim": isim })).await)
 }
 
+/// Bir oyuncunun ID'sini değiştirir (yönetici). Başkasında olan ID verilmez. Oyuncunun adını döner.
+#[tauri::command]
+pub async fn yonetici_id_ver(eski: String, yeni: String) -> Value {
+    let s = yonetici_rpc("kimlik_kod_ver", json!({ "p_eski": eski, "p_yeni": yeni })).await;
+    if s.is_ok() {
+        // Kendi ID'si değiştiyse bir sonraki istekte yenisi alınır
+        *KOD.lock().unwrap() = None;
+    }
+    sonuc_json(s)
+}
+
 #[tauri::command]
 pub async fn yonetici_beta_sil(kod: String) -> Value {
     sonuc_json(yonetici_islev(json!({ "is": "kisi_sil", "kod": kod })).await)

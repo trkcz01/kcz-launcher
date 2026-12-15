@@ -30,3 +30,10 @@
 !macro NSIS_HOOK_PREUNINSTALL
   Delete "$INSTDIR\${MAINBINARYNAME}.eski*.exe"
 !macroend
+
+; Windows simgeleri önbellekte tutar: güncellemeden sonra görev çubuğunda ve masaüstünde eski logo kalmasın
+!macro NSIS_HOOK_POSTINSTALL
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
+  nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
+  Pop $0
+!macroend

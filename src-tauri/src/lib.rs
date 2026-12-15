@@ -1439,6 +1439,7 @@ pub fn run() {
             sunucu::yonetici_surum_yayinla,
             sunucu::yonetici_beta_ekle,
             sunucu::yonetici_beta_sil,
+            sunucu::yonetici_id_ver,
             guncelleme_indir,
             guncelleme_kur,
             mod_ara,

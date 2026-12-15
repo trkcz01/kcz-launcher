@@ -135,6 +135,7 @@
     yoneticiKaldir: (eposta) => cagir('yonetici_kaldir', { eposta: String(eposta || '') }),
     yoneticiSurumler: () => cagir('yonetici_surumler'),
     yoneticiSurumYayinla: (surum) => cagir('yonetici_surum_yayinla', { surum: String(surum || '') }),
+    yoneticiIdVer: (eski, yeni) => cagir('yonetici_id_ver', { eski: String(eski || ''), yeni: String(yeni || '') }),
     yoneticiBetaEkle: (kod, isim) => cagir('yonetici_beta_ekle', { kod: String(kod || ''), isim: String(isim || '') }),
     yoneticiBetaSil: (kod) => cagir('yonetici_beta_sil', { kod: String(kod || '') }),
 
