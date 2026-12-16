@@ -1,6 +1,12 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Pet konuşması": "Pet-Gespräche",
+  "Petin ara sıra konuşur: AFK kalınca, yanına biri gelince… Launcher dilinde.": "Dein Pet redet ab und zu: wenn du AFK bist, wenn jemand kommt… In der Launcher-Sprache.",
+  "Sesli": "Mit Stimme",
+  "Sadece yazı": "Nur Text",
+  "Hayvan sesleri": "Tiergeräusche",
+  "Kedi miyavlar, köpek havlar, kuşlar öter": "Katzen miauen, Hunde bellen, Vögel zwitschern",
   "Sıradan kasa": "Gewöhnliche Kiste",
   "Nadir kasa": "Seltene Kiste",
   "Destansı kasa": "Epische Kiste",

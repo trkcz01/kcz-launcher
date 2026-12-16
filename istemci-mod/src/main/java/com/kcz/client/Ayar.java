@@ -100,6 +100,10 @@ public class Ayar {
 	public String oyunAcilinca = "acik";
 	/** Menü dili: "tr", "en", "az", "de" (launcher'dan gelir) */
 	public String dil = "tr";
+	/** Petler ara sıra konuşur: "sesli", "yazi" ya da "kapali" (launcher yazar) */
+	public String petKonus = "sesli";
+	/** Petler ara sıra hayvan sesi çıkarır */
+	public boolean petSes = true;
 
 	/** Zayıf bilgisayarlar: FPS için kısılanlar */
 	public static class Dusuk {

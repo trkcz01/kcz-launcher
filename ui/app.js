@@ -4105,6 +4105,7 @@ function istemciDoldur() {
   $('istZoomKat').value = String(Math.round(i.zoomKat || 4));
   $('istZoomBas').value = String(i.zoomBaslangic || 3);
   $('istKonum').value = i.konum === 'sag-ust' ? 'sag-ust' : 'sol-ust';
+  $('istPetKonus').value = ['sesli', 'yazi', 'kapali'].includes(i.petKonus) ? i.petKonus : 'sesli';
   $('istAkilliFps').value = ['hz', 'pil'].includes(i.akilliFps) ? i.akilliFps : 'kapali';
   $('istAyarlar').classList.toggle('kapali', !i.acik);
   const destek = istemciSurumleri.length
@@ -4142,6 +4143,7 @@ document.querySelectorAll('[data-ist]').forEach((x) => {
 });
 $('istZoomKat').addEventListener('change', (e) => istemciKaydet({ zoomKat: Number(e.target.value) }));
 $('istZoomBas').addEventListener('change', (e) => istemciKaydet({ zoomBaslangic: Number(e.target.value) }));
+$('istPetKonus').addEventListener('change', (e) => istemciKaydet({ petKonus: e.target.value }));
 $('istKonum').addEventListener('change', (e) => istemciKaydet({ konum: e.target.value }));
 $('istAkilliFps').addEventListener('change', (e) => istemciKaydet({ akilliFps: e.target.value }));
 

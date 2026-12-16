@@ -108,6 +108,8 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("yakinSes", json!(i.yakin_ses)),
         ("sesSadeceArkadas", json!(i.ses_sadece_arkadas)),
         ("arkadasBildirim", json!(i.arkadas_bildirim)),
+        ("petKonus", json!(if ["sesli", "yazi", "kapali"].contains(&i.pet_konus.as_str()) { i.pet_konus.as_str() } else { "sesli" })),
+        ("petSes", json!(i.pet_ses)),
         ("sifreHatirla", json!(i.sifre_hatirla)),
         ("sifreSessiz", json!(i.sifre_sessiz)),
         ("kayit", json!(i.kayit)),

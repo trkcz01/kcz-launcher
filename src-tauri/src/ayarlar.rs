@@ -103,6 +103,10 @@ pub struct Istemci {
     pub ses_sadece_arkadas: bool,
     /// Arkadaş oyuna girince bildir (launcher ve oyun)
     pub arkadas_bildirim: bool,
+    /// Petler ara sıra konuşur: "sesli", "yazi" (sadece balon) ya da "kapali"
+    pub pet_konus: String,
+    /// Petler ara sıra hayvan sesi çıkarır
+    pub pet_ses: bool,
     /// Sunucu şifresi (/login) hatırlansın, aynı sunucuda otomatik girilsin (sifre.rs)
     pub sifre_hatirla: bool,
     /// Sessiz giriş: şifre kayıtlıysa sunucunun giriş mesajları giriş bitene kadar gizlenir
@@ -159,6 +163,8 @@ impl Default for Istemci {
             yakin_ses: false,
             ses_sadece_arkadas: true,
             arkadas_bildirim: true,
+            pet_konus: "sesli".into(),
+            pet_ses: true,
             sifre_hatirla: true,
             sifre_sessiz: true,
             kayit: false,
