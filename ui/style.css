@@ -2821,3 +2821,27 @@ body.hafif.end-duzen .dunya-arka::before, body[data-tema="performans"] .dunya-ar
 body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .pencere { background: #030304 !important; }
 body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .sahne { background: none; border-color: transparent; box-shadow: none; }
 body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .yan { background: rgba(10, 10, 13, .55); border-color: rgba(216, 222, 233, .14); box-shadow: 0 24px 60px -22px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08); }
+
+/* Ruh hali (12-16): adının altında kısa yazı, sadece arkadaşlar görür */
+.ruh-kutu { position: relative; margin: -2px 0 8px; }
+.ruh-btn { width: 100%; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, .14); background: transparent; color: var(--soluk); font-size: 12px; cursor: pointer; text-align: left; }
+.ruh-btn span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ruh-btn:hover { color: var(--yazi); border-color: rgba(255, 255, 255, .24); }
+.ruh-btn.dolu { border-style: solid; border-color: color-mix(in srgb, var(--v) 35%, transparent); background: color-mix(in srgb, var(--v) 9%, transparent); color: var(--yazi); }
+.ruh-nokta { width: 8px; height: 8px; flex: none; border-radius: 50%; background: rgba(255, 255, 255, .25); }
+.ruh-btn.dolu .ruh-nokta { background: var(--v); box-shadow: 0 0 8px color-mix(in srgb, var(--v) 60%, transparent); }
+.ruh-panel { grid-template-columns: minmax(0, 1fr); margin-top: 6px; padding: 10px; border-radius: 12px; background: rgba(var(--taban, 14, 14, 17), .96); border: 1px solid rgba(255, 255, 255, .1); display: grid; gap: 8px; animation: gel .25s var(--egri) both; }
+.ruh-hazir { display: flex; flex-wrap: wrap; gap: 6px; }
+.ruh-hazir button { padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); color: var(--yazi); font-size: 11.5px; cursor: pointer; }
+.ruh-hazir button:hover, .ruh-hazir button.secili { border-color: color-mix(in srgb, var(--v) 55%, transparent); background: color-mix(in srgb, var(--v) 16%, transparent); }
+.ruh-panel input { flex: 1; min-width: 0; }
+.ruh-alt { justify-content: space-between; }
+.ruh-alt small { font-size: 10.5px; color: var(--cok-soluk); }
+.ruh-panel .satir { min-width: 0; }
+.ruh-panel .satir button { flex: none; }
+.ruh-alt small { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ark-ruh { align-self: flex-start; max-width: 100%; margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--yazi); background: color-mix(in srgb, var(--v) 16%, transparent); border: 1px solid color-mix(in srgb, var(--v) 32%, transparent); }
+.ruh-hap { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--yazi); background: color-mix(in srgb, var(--v) 16%, transparent); border: 1px solid color-mix(in srgb, var(--v) 32%, transparent); }
+.profil-kim .ruh-hap { align-self: flex-start; margin-top: 4px; font-size: 11.5px; padding: 2px 9px; }

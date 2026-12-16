@@ -925,8 +925,46 @@ let benimKod = '';
 function kimlikGoster(kod) {
   benimKod = kod || '';
   $('benimIdKutu').hidden = !benimKod;
+  $('ruhKutu').hidden = !benimKod;
+  if (!benimKod) { $('ruhPanel').hidden = true; ruhGoster(''); }
   yaz('benimId', benimKod);
+  if (benimKod) api.profilAl(null).then((r) => { if (r && r.ok && r.veri) ruhGoster(r.veri.ruh || ''); }).catch(() => {});
 }
+
+/* ---------- Ruh hali: arkadaşların adının altında görür, 24 saat sonra kalkar ---------- */
+const RUH_HAZIR = ['PvP arıyorum', 'AFK', 'Sohbete açığım', 'Takım arıyorum', 'Yapı yapıyorum', 'Maden kazıyorum', 'Rahatsız etme', 'Yeni sunucu arıyorum'];
+let benimRuh = '';
+function ruhGoster(m) {
+  benimRuh = m || '';
+  yaz('ruhYazi', benimRuh || 'Ruh hali ekle');
+  $('ruhBtn').classList.toggle('dolu', !!benimRuh);
+  $('ruhTemizle').hidden = !benimRuh;
+  document.querySelectorAll('#ruhHazir button').forEach((b) => b.classList.toggle('secili', b.textContent === benimRuh));
+}
+RUH_HAZIR.forEach((m) => {
+  const b = el('button', '', m);
+  b.addEventListener('click', () => ruhKaydet(m));
+  $('ruhHazir').append(b);
+});
+async function ruhKaydet(m) {
+  m = String(m || '').replace(/\s+/g, ' ').trim();
+  if ([...m].length > 40) { bildirim('En fazla 40 karakter yazabilirsin.', true); return; }
+  ['ruhKaydet', 'ruhTemizle'].forEach((x) => { $(x).disabled = true; });
+  const r = await api.sosyal('ruh_hali_kaydet', { p_metin: m });
+  ['ruhKaydet', 'ruhTemizle'].forEach((x) => { $(x).disabled = false; });
+  if (!r.ok) { bildirim(r.hata, true); return; }
+  ruhGoster(m);
+  $('ruhPanel').hidden = true;
+  $('ruhGirdi').value = '';
+  bildirim(m ? `Ruh halin: ${m}` : 'Ruh halin kaldırıldı.');
+}
+$('ruhBtn').addEventListener('click', () => {
+  $('ruhPanel').hidden = !$('ruhPanel').hidden;
+  if (!$('ruhPanel').hidden) { $('ruhGirdi').value = RUH_HAZIR.includes(benimRuh) ? '' : benimRuh; $('ruhGirdi').focus(); }
+});
+$('ruhKaydet').addEventListener('click', () => ruhKaydet($('ruhGirdi').value));
+$('ruhGirdi').addEventListener('keydown', (e) => { if (e.key === 'Enter') ruhKaydet($('ruhGirdi').value); if (e.key === 'Escape') $('ruhPanel').hidden = true; });
+$('ruhTemizle').addEventListener('click', () => ruhKaydet(''));
 async function kimlikYukle() {
   if (!girisli) { kimlikGoster(''); return; }
   try { const r = await api.kimlikKodu(); kimlikGoster(r.ok ? r.veri : ''); } catch { /* sunucu yok */ }
@@ -945,6 +983,7 @@ function arkSatir(a, sinif, durum, sag) {
   kap.append(img, el('i', 'ark-nokta'));
   const bilgi = el('span', 'ark-bilgi');
   bilgi.append(el('b', '', a.ad || 'Oyuncu'), el('small', '', durum));
+  if (a.ruh) { const h = el('span', 'ark-ruh', a.ruh); h.title = a.ruh; bilgi.append(h); }
   s.append(kap, bilgi);
   if (sag) s.append(sag);
   return s;
@@ -1140,6 +1179,7 @@ async function profilAc(uuid) {
   p.classList.remove('oyunda', 'cevrimici');
   yaz('profilAd', ben ? hesapAdi : (arkSon.find((x) => x.mc_uuid === uuid) || {}).ad || 'Oyuncu');
   yaz('profilId', '——————'); yaz('profilDurum', 'Yükleniyor…'); yaz('profilHakkinda', '');
+  $('profilRuh').hidden = true;
   ['profilToplam', 'profilHafta', 'profilArkadas', 'profilKatilma'].forEach((x) => yaz(x, '…'));
   $('profilDuzenle').hidden = !ben;
   $('profilHakkinda').hidden = ben;
@@ -1158,6 +1198,8 @@ async function profilAc(uuid) {
   kafaKoy($('profilKafa'), oyunHesabi(d.mc_uuid));
   yaz('profilAd', d.ad || 'Oyuncu');
   yaz('profilId', d.kod || '');
+  yaz('profilRuh', d.ruh || ''); $('profilRuh').hidden = !d.ruh;
+  if (ben) ruhGoster(d.ruh || '');
   if (window.KczSosyal) KczSosyal.profil(d, ben);
   p.classList.toggle('oyunda', !!d.oyunda);
   p.classList.toggle('cevrimici', !d.oyunda && !!d.cevrimici);

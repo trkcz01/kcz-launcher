@@ -63,6 +63,14 @@
     <div class="sunucular" id="profiller" hidden></div>
     <div class="sunucular" id="arkadaslar" hidden>
       <div class="benim-id" id="benimIdKutu" hidden><span>Senin ID'n</span><b id="benimId">——————</b><button class="mini-ikon" id="benimIdKopyala" title="ID'ni kopyala" aria-label="ID'ni kopyala"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg></button></div>
+      <div class="ruh-kutu" id="ruhKutu" hidden>
+        <button class="ruh-btn" id="ruhBtn" title="Arkadaşların adının altında görür · 24 saat sonra kalkar"><i class="ruh-nokta"></i><span id="ruhYazi">Ruh hali ekle</span></button>
+        <div class="ruh-panel" id="ruhPanel" hidden>
+          <div class="ruh-hazir" id="ruhHazir"></div>
+          <div class="satir"><input id="ruhGirdi" maxlength="40" placeholder="Kendin yaz…" spellcheck="false" autocomplete="off"><button class="birincil kucuk" id="ruhKaydet">Kaydet</button></div>
+          <div class="satir ruh-alt"><small>Sadece arkadaşların görür · 24 saat sonra kalkar</small><button class="bag" id="ruhTemizle">Kaldır</button></div>
+        </div>
+      </div>
       <div class="satir arkadas-ekle"><input id="arkadasAd" maxlength="6" inputmode="numeric" placeholder="Arkadaş ID'si" spellcheck="false" autocomplete="off"><button class="birincil kucuk" id="arkadasEkle">İstek gönder</button></div>
       <div id="grupListe"></div>
       <div id="arkadasListe"></div>
@@ -1155,6 +1163,7 @@
         <b id="profilAd">Oyuncu</b>
         <span class="profil-id">ID <span id="profilId">——————</span></span>
         <small id="profilDurum">Çevrimdışı</small>
+        <span class="ruh-hap" id="profilRuh" hidden></span>
       </div>
     </div>
     <div class="profil-hakkinda">
