@@ -239,6 +239,7 @@
             <button data-dsekme="pelerin" role="tab">Pelerinler</button>
             <button data-dsekme="kiyafet" role="tab">Kıyafet</button>
             <button data-dsekme="pet" role="tab">Petler</button>
+            <button data-dsekme="kasa" role="tab" id="kasaSekme">Kasalar <i class="kasa-rozet" id="kasaRozet" hidden></i></button>
             <button data-dsekme="ekle" role="tab">Skin ekle</button>
             <span class="dolap-isaret" aria-hidden="true"></span>
           </div>
@@ -266,6 +267,21 @@
               <div class="pet-seviye" id="petSeviye" hidden></div>
               <div class="koz-suzgec koz-yer" id="petYer"></div>
               <small class="dolap-not">Petin oyunda da yanında. KCZ kullanan oyuncular görür.</small>
+            </div>
+            <div class="dolap-bolum kasa-bolum" data-dbolum="kasa">
+              <div class="kasa-ust">
+                <div class="kasa-sayi"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5v8l-9 5-9-5z"/><path d="M3 9l9 5 9-5M12 14v8"/></svg><b id="kasaAdet">0</b><span>kasa</span></div>
+                <div class="kasa-sayi kasa-parca"><svg viewBox="0 0 24 24"><path d="M12 3l3 6 6 .9-4.5 4.3 1 6.3L12 17.6 6.5 20.5l1-6.3L3 9.9 9 9z"/></svg><b id="kasaParca">0</b><span>parça</span></div>
+              </div>
+              <div class="kasa-serit" id="kasaSerit"><div class="kasa-iz" id="kasaIz"></div><i class="kasa-ok" aria-hidden="true"></i></div>
+              <div class="kasa-sonuc" id="kasaSonuc" hidden></div>
+              <button class="birincil kasa-ac" id="kasaAc">Kasa aç</button>
+              <div class="kasa-bilgi">
+                <div><span>Sonraki oyun kasası</span><b id="kasaDk">0/120 dk</b><div class="pet-cubuk"><i id="kasaDkCubuk"></i></div><small id="kasaGunde">Bugün 0/3</small></div>
+                <div><span>Giriş serisi</span><b id="kasaSeri">0/7 gün</b><div class="pet-cubuk"><i id="kasaSeriCubuk"></i></div><small>7 gün üst üste gir: 1 kasa</small></div>
+              </div>
+              <div class="kasa-sans" id="kasaSans"></div>
+              <small class="dolap-not">Kasalar satılmaz: oynayarak (2 saatte 1, günde en çok 3) ve her gün girerek kazanılır. Sende olan bir şey çıkarsa parça verilir; parçayla istediğini alırsın. Kilitli bir eşyaya tıklayınca parçayla alabilirsin.</small>
             </div>
             <div class="dolap-bolum dolap-ekle" id="skinEkle" data-dbolum="ekle">
               <button class="dolap-secenek" id="skinYenileBtn">

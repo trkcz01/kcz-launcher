@@ -1221,7 +1221,7 @@ pub fn ses_kopru_baslat() {
 const SOSYAL: &[&str] = &[
     "engelle", "engel_kaldir", "engel_listesi", "sikayet_et", "petlerim", "arkadas_dolap", "dolap_kaydet",
     "dogum_gunu", "dogum_gunu_kaydet", "grup_kur", "grup_ekle", "grup_cik", "grup_listesi",
-    "grup_mesaj_gonder", "grup_mesajlari_al", "bilgilerimi_sil", "ruh_hali_kaydet",
+    "grup_mesaj_gonder", "grup_mesajlari_al", "bilgilerimi_sil", "ruh_hali_kaydet", "kasa_durum", "kasa_ac", "parca_ile_al",
 ];
 
 #[tauri::command]
