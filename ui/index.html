@@ -33,6 +33,10 @@
         <button class="sekme" data-sayfa="surumler" title="Sürümler" aria-label="Sürümler">
           <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
         </button>
+        <button class="sekme" data-sayfa="kasa" title="Kasalar" aria-label="Kasalar">
+          <svg viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9M7.5 6.2l9 4.5"/></svg>
+          <i class="sekme-sayi" id="kasaRozet" hidden></i>
+        </button>
         <button class="sekme" data-sayfa="galeri" title="Ekran görüntüleri" aria-label="Ekran görüntüleri">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>
         </button>
@@ -239,7 +243,6 @@
             <button data-dsekme="pelerin" role="tab">Pelerinler</button>
             <button data-dsekme="kiyafet" role="tab">Kıyafet</button>
             <button data-dsekme="pet" role="tab">Petler</button>
-            <button data-dsekme="kasa" role="tab" id="kasaSekme">Kasalar <i class="kasa-rozet" id="kasaRozet" hidden></i></button>
             <button data-dsekme="ekle" role="tab">Skin ekle</button>
             <span class="dolap-isaret" aria-hidden="true"></span>
           </div>
@@ -267,21 +270,6 @@
               <div class="pet-seviye" id="petSeviye" hidden></div>
               <div class="koz-suzgec koz-yer" id="petYer"></div>
               <small class="dolap-not">Petin oyunda da yanında. KCZ kullanan oyuncular görür.</small>
-            </div>
-            <div class="dolap-bolum kasa-bolum" data-dbolum="kasa">
-              <div class="kasa-ust">
-                <div class="kasa-sayi"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5v8l-9 5-9-5z"/><path d="M3 9l9 5 9-5M12 14v8"/></svg><b id="kasaAdet">0</b><span>kasa</span></div>
-                <div class="kasa-sayi kasa-parca"><svg viewBox="0 0 24 24"><path d="M12 3l3 6 6 .9-4.5 4.3 1 6.3L12 17.6 6.5 20.5l1-6.3L3 9.9 9 9z"/></svg><b id="kasaParca">0</b><span>parça</span></div>
-              </div>
-              <div class="kasa-serit" id="kasaSerit"><div class="kasa-iz" id="kasaIz"></div><i class="kasa-ok" aria-hidden="true"></i></div>
-              <div class="kasa-sonuc" id="kasaSonuc" hidden></div>
-              <button class="birincil kasa-ac" id="kasaAc">Kasa aç</button>
-              <div class="kasa-bilgi">
-                <div><span>Sonraki oyun kasası</span><b id="kasaDk">0/120 dk</b><div class="pet-cubuk"><i id="kasaDkCubuk"></i></div><small id="kasaGunde">Bugün 0/3</small></div>
-                <div><span>Giriş serisi</span><b id="kasaSeri">0/7 gün</b><div class="pet-cubuk"><i id="kasaSeriCubuk"></i></div><small>7 gün üst üste gir: 1 kasa</small></div>
-              </div>
-              <div class="kasa-sans" id="kasaSans"></div>
-              <small class="dolap-not">Kasalar satılmaz: oynayarak (2 saatte 1, günde en çok 3) ve her gün girerek kazanılır. Sende olan bir şey çıkarsa parça verilir; parçayla istediğini alırsın. Kilitli bir eşyaya tıklayınca parçayla alabilirsin.</small>
             </div>
             <div class="dolap-bolum dolap-ekle" id="skinEkle" data-dbolum="ekle">
               <button class="dolap-secenek" id="skinYenileBtn">
@@ -867,6 +855,39 @@
     </section>
 
     <!-- EKRAN GÖRÜNTÜLERİ -->
+    <section class="sayfa" id="sayfa-kasa">
+      <div class="sayfa-baslik surukle">
+        <div><h2>Kasalar</h2><p class="soluk">Oynadıkça kasa kazan, aç; pet ve kıyafet topla.</p></div>
+        <div class="kasa-sayaclar">
+          <span class="kasa-cip"><svg viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9"/></svg><b id="kasaAdet">0</b> <span>kasa</span></span>
+          <span class="kasa-cip parcali"><svg viewBox="0 0 24 24"><path d="M12 3l3 6 6 .9-4.5 4.3 1 6.3L12 17.6 6.5 20.5l1-6.3L3 9.9 9 9z"/></svg><b id="kasaParca">0</b> <span>parça</span></span>
+        </div>
+      </div>
+      <div class="kasa-govde">
+        <div class="kasa-sahne" id="kasaSahne">
+          <div class="kasa-isin" aria-hidden="true"></div>
+          <div class="kasa-3b" id="kasaKutu" aria-hidden="true">
+            <div class="kk-govde"><i class="kk-on"><img src="logo.svg" alt=""></i><i class="kk-arka"></i><i class="kk-sol"></i><i class="kk-sag"></i><i class="kk-alt"></i></div>
+            <div class="kk-kapak"><i class="kk-ust"></i><i class="kk-on"></i><i class="kk-arka"></i><i class="kk-sol"></i><i class="kk-sag"></i></div>
+          </div>
+          <div class="kasa-golge" aria-hidden="true"></div>
+          <div class="kasa-odul" id="kasaOdul" hidden></div>
+          <div class="kasa-sonuc" id="kasaSonuc" hidden></div>
+          <button class="birincil kasa-ac" id="kasaAc">Kasa aç</button>
+        </div>
+        <aside class="kasa-yan">
+          <div class="kasa-kart"><span>Sonraki oyun kasası</span><b id="kasaDk">0/120 dk</b><div class="pet-cubuk"><i id="kasaDkCubuk"></i></div><small id="kasaGunde">Bugün 0/3</small></div>
+          <div class="kasa-kart"><span>Giriş serisi</span><b id="kasaSeri">0/7 gün</b><div class="pet-cubuk"><i id="kasaSeriCubuk"></i></div><small>7 gün üst üste gir: 1 kasa</small></div>
+          <div class="kasa-kart"><span>Koleksiyon</span><b id="kasaKoleksiyonSayi">0/0</b><div class="pet-cubuk"><i id="kasaKoleksiyonCubuk"></i></div><small>Kasalar satılmaz, sadece kazanılır.</small></div>
+          <div class="kasa-sans" id="kasaSans"></div>
+        </aside>
+      </div>
+      <div class="kasa-koleksiyon">
+        <div class="kasa-kol-bas"><b>Kasadan çıkabilecekler</b><div class="koz-suzgec" id="kasaSuzgec"></div></div>
+        <div class="koz-raf" id="kasaRaf"></div>
+        <small class="dolap-not">Sende olan bir şey tekrar çıkarsa parça verilir. Kilitli bir eşyaya tıkla: parçan yetiyorsa onu alırsın.</small>
+      </div>
+    </section>
     <section class="sayfa" id="sayfa-galeri">
       <div class="sayfa-baslik surukle">
         <div><h2 id="galeriBaslik">Ekran görüntüleri</h2><p class="soluk" id="galeriAciklama" data-en="Screenshots you take in-game with F2. They're also copied to your clipboard, so you can paste them straight into Discord." data-az="Oyunda F2 ilə çəkdiyin ekran görüntüləri. Oyunda çəkdiyin görüntü panoya da kopyalanır, Discord-a birbaşa yapışdıra bilərsən." data-de="Screenshots, die du im Spiel mit F2 machst. Sie landen auch in der Zwischenablage, sodass du sie direkt in Discord einfügen kannst.">Oyunda <kbd>F2</kbd> ile aldıkların. Oyundayken aldığın görüntü panoya da kopyalanır; Discord'a direkt yapıştırabilirsin.</p></div>

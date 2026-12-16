@@ -496,6 +496,7 @@ function sayfaAc(ad) {
   document.querySelectorAll('.sayfa').forEach((s) => s.classList.toggle('aktif', s.id === 'sayfa-' + ad));
   if (ad === 'surumler') surumListesiCiz();
   if (ad === 'modlar') modSayfasiAc();
+  if (ad === 'kasa' && window.KczKasa) KczKasa.ac();
   if (ad === 'yonetim') panelYukle();
   if (ad === 'galeri') galeriYukle(); else if (typeof galeriTemizle === 'function') galeriTemizle();
   if (ad === 'bildir') setTimeout(() => $('bildirMetin').focus(), 50);
@@ -2309,7 +2310,7 @@ function dolapSekme(ad) {
   }
   if (ad === 'ekle') setTimeout(() => $('skinIsim').focus(), 60);
   if (ad === 'skin') dolapSecimGuncelle();
-  if ((ad === 'kiyafet' || ad === 'pet' || ad === 'kasa') && window.dolapKozmetikAc) window.dolapKozmetikAc(ad);
+  if ((ad === 'kiyafet' || ad === 'pet') && window.dolapKozmetikAc) window.dolapKozmetikAc(ad);
 }
 function dolapCiz() {
   const raf = $('dolapRaf');
@@ -5469,9 +5470,8 @@ api.klipYeniDinle((v) => {
     if (e.button !== 0) return;
     const t = e.target;
     if (t.closest('button, input, select, textarea, a, label, .sk, .skin-yer, .kafa, .skin-ekle, .surum-acilir')) return;
-    // Tutulabilen yerler: üst şerit, başlıklar, logo alanı, pencere kenarları ve vitrinin boş yerleri
-    const bos = t === $('pencere') || t.matches('.yan, .vitrin, .sahne, .ozet, .sayfa-baslik');
-    if (!t.closest('.surukle') && !bos) return;
+    // Sadece en üstten tutulur (üst şerit, logo, başlık satırı); ortadan sürüklenmez
+    if (e.clientY > 56) return;
     // Sürüklemeyi Windows/Linux kendisi yapar; bırakınca "pointerup" arayüze hiç gelmeyebilir.
     // Bu yüzden fareyi yakalamıyoruz ve sürükleme durumunu ilk fırsatta kendimiz bitiriyoruz.
     aktif = true;

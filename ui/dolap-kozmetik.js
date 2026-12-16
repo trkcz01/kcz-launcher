@@ -99,102 +99,118 @@
     yenile: () => { gonder(); seviyeAl(); kasaAl(); }, gunDenetle, pikselAl: (a) => pikselAl(a, 64, 64), poz: (ad) => POZLAR[ad],
   };
 
-  /* ---------- Kasa (beta, 12-16): eşyalar kasadan çıkar, tekrar çıkınca parça; neyin çıkacağına KCZ Core karar verir ----------
+  /* ---------- Kasa (beta, 12-16): kendi sayfası. Eşyalar kasadan çıkar, tekrar çıkınca parça; neyin çıkacağına KCZ Core karar verir ----------
      kasa yüklenemediyse (giriş yok, sunucu yok) hiçbir şey kilitlenmez. */
-  const NADIR = [['Herkese açık', '#a1a1aa'], ['Sıradan', '#a3a3a3'], ['Nadir', '#3b82f6'], ['Destansı', '#a855f7'], ['Efsanevi', '#f59e0b']];
+  const NADIR = [['Herkese açık', '#a1a1aa'], ['Sıradan', '#b4b4bc'], ['Nadir', '#3b82f6'], ['Destansı', '#a855f7'], ['Efsanevi', '#f59e0b']];
   const BEDEL = [0, 30, 60, 150, 400];
-  let kasa = null, aciliyor = false, emin = '';
+  let kasa = null, aciliyor = false, emin = '', kasaSuz = 'hepsi';
   const nadirlik = (k) => (kasa && kasa.esyalar && kasa.esyalar[k]) || 0;
   const sahip = (k) => !kasa || !nadirlik(k) || kasa.envanter.includes(k);
+  const kasaSayfada = () => document.body.dataset.sayfa === 'kasa';
   async function kasaAl() {
     if (!girisli) return;
     const r = await api.sosyal('kasa_durum').catch(() => null);
     if (!r || !r.ok || !r.veri || !r.veri.esyalar) return;
     const ilk = !kasa;
     kasa = r.veri;
-    if (r.veri.seri_odulu) bildirim('7 gün üst üste geldin: 1 kasa kazandın! Dolap > Kasalar');
-    else if (ilk && kasa.adet > 0) bildirim(`Açılmamış ${kasa.adet} kasan var: Dolap > Kasalar`);
-    kasaRozet(); ciz('kiyafet'); ciz('pet'); ciz('kasa');
+    if (r.veri.seri_odulu) bildirim(dilT('7 gün üst üste geldin: 1 kasa kazandın!'));
+    else if (ilk && kasa.adet > 0 && !kasaSayfada()) bildirim(dilT('Açılmamış kasan var: Kasalar sayfasına bak.'));
+    kasaRozet(); ciz('kiyafet'); ciz('pet'); if (kasaSayfada()) kasaCiz(true);
   }
   function kasaRozet() { const r = $('kasaRozet'); r.hidden = !kasa || !kasa.adet; r.textContent = kasa && kasa.adet > 9 ? '9+' : String((kasa && kasa.adet) || ''); }
-  const esyaAdi = (k) => { const [t, id] = k.split(':'); return t === 'pet' ? (PET[id] || {}).ad || id : (TAKI[id] || {}).ad || id; };
+  const esyaAdi = (k) => { const [t, id] = k.split(':'); return dilT(t === 'pet' ? (PET[id] || {}).ad || id : (TAKI[id] || {}).ad || id); };
   const esyaModeli = (k) => { const [t, id] = k.split(':'); return { id: t === 'pet' ? petKimligi(id, secim.renkler[id], skinKimligi()) : id }; };
+  const esyaTakili = (k) => { const [t, id] = k.split(':'); return t === 'pet' ? secim.pet === id : TAKI[id] && secim[TAKI[id].tur] === id; };
+  const tak = (k) => { const [t, id] = k.split(':'); degis(t === 'pet' ? { pet: id } : { [TAKI[id].tur]: id }); };
+  async function parcaylaAl(k) {
+    const r = await api.sosyal('parca_ile_al', { p_esya: k });
+    if (!r.ok) { bildirim(r.hata, true); return; }
+    kasa = { ...kasa, ...r.veri }; bildirim(`${esyaAdi(k)} ${dilT('artık senin!')}`); kasaRozet(); ciz('kiyafet'); ciz('pet'); if (kasaSayfada()) kasaCiz(true);
+  }
   // Kilitli kart: nadirliği renkli; ilk tık bedeli söyler, parça yetiyorsa ikinci tık alır
   function kilitle(b, k) {
     const n = nadirlik(k);
     b.classList.add('kasa-kilit'); b.style.setProperty('--nr', NADIR[n][1]);
     const alt = b.querySelector('small') || b.appendChild(el('small', ''));
     alt.textContent = `${dilT(NADIR[n][0])} · ${BEDEL[n]} ${dilT('parça')}`;
-    b.addEventListener('click', async () => {
+    b.addEventListener('click', () => {
       if (emin !== k) {
         emin = k;
         if (kasa.parca >= BEDEL[n]) { alt.textContent = dilT('Almak için tekrar tıkla'); b.classList.add('emin'); }
-        else bildirim(`${esyaAdi(k)}: kasadan çıkar ya da ${BEDEL[n]} parçayla alınır (sende ${kasa.parca}).`);
+        else bildirim(`${esyaAdi(k)}: ${dilT('kasadan çıkar ya da parçayla alınır')} (${BEDEL[n]}; ${dilT('sende')} ${kasa.parca}).`);
         return;
       }
-      emin = '';
-      const r = await api.sosyal('parca_ile_al', { p_esya: k });
-      if (!r.ok) { bildirim(r.hata, true); return; }
-      kasa = { ...kasa, ...r.veri }; bildirim(`${esyaAdi(k)} artık senin!`); kasaRozet(); ciz('kiyafet'); ciz('pet');
+      emin = ''; parcaylaAl(k);
     });
     return b;
   }
-  function sansCiz() {
-    const k = $('kasaSans'); k.textContent = '';
-    for (const [n, y] of [[4, 2], [3, 10], [2, 28], [1, 60]]) { const s = el('span', '', `${dilT(NADIR[n][0])} %${y}`); s.style.setProperty('--nr', NADIR[n][1]); k.append(s); }
-  }
-  function kasaCiz() {
-    const v = kasa || { adet: 0, parca: 0, dk: 0, gunde: 0, seri: 0 };
+  function kasaCiz(raf) {
+    const v = kasa || { adet: 0, parca: 0, dk: 0, gunde: 0, seri: 0, envanter: [] };
     yaz('kasaAdet', String(v.adet)); yaz('kasaParca', String(v.parca));
     yaz('kasaDk', `${v.gunde >= 3 ? 120 : v.dk}/120 dk`); $('kasaDkCubuk').style.width = (v.gunde >= 3 ? 100 : Math.min(100, v.dk / 1.2)) + '%';
     yaz('kasaGunde', v.gunde >= 3 ? dilT('Bugünkü 3 kasayı aldın, yarın devam') : `${dilT('Bugün')} ${v.gunde}/3`);
     const sr = v.seri % 7 || (v.seri ? 7 : 0); yaz('kasaSeri', `${sr}/7 ${dilT('gün')}`); $('kasaSeriCubuk').style.width = (sr / 7 * 100) + '%';
-    $('kasaAc').disabled = aciliyor || !kasa || v.adet < 1;
-    $('kasaAc').textContent = !kasa ? dilT(girisli ? 'Yükleniyor…' : 'Kasalar için giriş yap') : v.adet < 1 ? dilT('Kasan yok') : dilT('Kasa aç');
-    sansCiz();
-    if (!$('kasaIz').childElementCount) seritDoldur(null);
+    const hepsi = kasa ? Object.keys(kasa.esyalar).filter((k) => kasa.esyalar[k] > 0) : [], var_ = hepsi.filter((k) => v.envanter.includes(k)).length;
+    yaz('kasaKoleksiyonSayi', `${var_}/${hepsi.length}`); $('kasaKoleksiyonCubuk').style.width = (hepsi.length ? var_ / hepsi.length * 100 : 0) + '%';
+    const ac = $('kasaAc');
+    ac.disabled = aciliyor || !kasa || v.adet < 1;
+    ac.textContent = !kasa ? dilT(girisli ? 'Yükleniyor…' : 'Kasalar için giriş yap') : v.adet < 1 ? dilT('Kasan yok: oynayarak kazan') : v.adet > 1 ? `${dilT('Kasa aç')} (${v.adet})` : dilT('Kasa aç');
+    $('kasaSahne').classList.toggle('bos', !!kasa && v.adet < 1 && !$('kasaSahne').classList.contains('acik'));
+    const sans = $('kasaSans');
+    if (!sans.childElementCount) for (const [n, y] of [[4, 2], [3, 10], [2, 28], [1, 60]]) { const c = el('span', '', `${dilT(NADIR[n][0])} %${y}`); c.style.setProperty('--nr', NADIR[n][1]); sans.append(c); }
+    if (raf) kasaRafCiz();
   }
-  // Şerit: rastgele eşyalar; açılınca kazananın önünde durur
-  function rastgele() {
-    const r = Math.random() * 100, n = r < 2 ? 4 : r < 12 ? 3 : r < 40 ? 2 : 1;
-    const l = Object.keys(kasa.esyalar).filter((k) => kasa.esyalar[k] === n);
-    return l[Math.floor(Math.random() * l.length)];
+  function kasaRafCiz() {
+    suzgec($('kasaSuzgec'), [['hepsi', dilT('Hepsi')], ['pet', dilT('Petler')], ['taki', dilT('Kıyafetler')], ['yok', dilT('Bende olmayanlar')]], kasaSuz, (x) => { kasaSuz = x; kasaRafCiz(); });
+    const raf = $('kasaRaf'); raf.textContent = '';
+    if (!kasa) { raf.append(el('small', 'bos-yazi', dilT(girisli ? 'Yükleniyor…' : 'Kasalar için giriş yap'))); return; }
+    const l = Object.keys(kasa.esyalar).filter((k) => kasa.esyalar[k] > 0 && (k.startsWith('pet:') ? PET[k.slice(4)] : TAKI[k.slice(5)]))
+      .filter((k) => kasaSuz === 'hepsi' || (kasaSuz === 'yok' ? !kasa.envanter.includes(k) : k.startsWith(kasaSuz + ':')))
+      .sort((a, b) => kasa.esyalar[b] - kasa.esyalar[a] || esyaAdi(a).localeCompare(esyaAdi(b), 'tr'));
+    for (const k of l) {
+      const n = nadirlik(k), var_ = kasa.envanter.includes(k);
+      const b = kart(esyaAdi(k), '', var_ && esyaTakili(k), esyaModeli(k), () => { if (esyaTakili(k)) { bildirim(`${esyaAdi(k)} ${dilT('zaten takılı')}`); return; } tak(k); bildirim(`${esyaAdi(k)} ${dilT('takıldı.')}`); kasaRafCiz(); });
+      b.style.setProperty('--nr', NADIR[n][1]); b.classList.add('kasa-esya');
+      if (var_) { b.classList.add('sende'); b.append(el('small', '', `${dilT(NADIR[n][0])} · ${dilT(esyaTakili(k) ? 'Takılı' : 'Sende')}`)); raf.append(b); }
+      else raf.append(kilitle(b, k));
+    }
+    if (!l.length) raf.append(el('small', 'bos-yazi', dilT('Hepsini topladın!')));
   }
-  function seritKart(k) {
-    const n = nadirlik(k), c = el('div', 'kasa-kart'); c.style.setProperty('--nr', NADIR[n][1]);
-    c.append(resim(esyaModeli(k), 96, 96), el('b', '', esyaAdi(k)));
-    return c;
-  }
-  const KAZANAN = 32;
-  function seritDoldur(kazanan) {
-    const iz = $('kasaIz'); iz.textContent = ''; iz.style.transition = 'none'; iz.style.transform = 'translateX(0)';
-    if (!kasa) return;
-    for (let i = 0; i < (kazanan ? KAZANAN + 5 : 7); i++) iz.append(seritKart(kazanan && i === KAZANAN ? kazanan : rastgele()));
-  }
+  const kasaBekle = (ms) => new Promise((t) => setTimeout(t, ms));
   async function kasaAc() {
     if (aciliyor || !kasa || kasa.adet < 1) return;
-    aciliyor = true; $('kasaSonuc').hidden = true; kasaCiz();
-    const r = await api.sosyal('kasa_ac');
-    if (!r.ok) { aciliyor = false; bildirim(r.hata, true); kasaCiz(); return; }
-    const v = r.veri; seritDoldur(v.cikan);
-    const iz = $('kasaIz'), kart = iz.children[KAZANAN], serit = $('kasaSerit');
-    await new Promise((t) => requestAnimationFrame(() => requestAnimationFrame(t)));
-    const hedef = kart.offsetLeft + kart.offsetWidth / 2 - serit.clientWidth / 2 + (Math.random() - 0.5) * kart.offsetWidth * 0.6;
-    const hizli = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    iz.style.transition = hizli ? 'none' : 'transform 5.2s cubic-bezier(.12,.72,.16,1)'; iz.style.transform = `translateX(${-hedef}px)`;
-    await new Promise((t) => setTimeout(t, hizli ? 50 : 5400));
-    kart.classList.add('kazandi');
+    aciliyor = true;
+    const sahne = $('kasaSahne'), hizli = document.body.classList.contains('hafif') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    sahne.classList.remove('acik', 'bitti'); $('kasaOdul').hidden = true; $('kasaSonuc').hidden = true; sahne.style.removeProperty('--nr');
+    kasaCiz();
+    sahne.classList.add('sallan');
+    const [r] = await Promise.all([api.sosyal('kasa_ac'), kasaBekle(hizli ? 0 : 1500)]);
+    if (!r.ok) { sahne.classList.remove('sallan'); aciliyor = false; bildirim(r.hata, true); kasaCiz(); return; }
+    const v = r.veri, renk = NADIR[v.nadirlik][1];
+    // Kapak açılmadan önce aralıklardan nadirlik rengi sızar
+    sahne.style.setProperty('--nr', renk); sahne.classList.add('sizdir');
+    await kasaBekle(hizli ? 0 : v.nadirlik >= 3 ? 1300 : 800);
+    const odul = $('kasaOdul'); odul.textContent = ''; odul.append(resim(esyaModeli(v.cikan), 220, 220)); odul.hidden = false;
+    sahne.classList.remove('sallan', 'sizdir'); sahne.classList.add('acik', 'n' + v.nadirlik);
+    await kasaBekle(hizli ? 0 : 900);
     kasa = { ...kasa, ...v }; aciliyor = false; kasaRozet();
-    const s = $('kasaSonuc'); s.textContent = ''; s.style.setProperty('--nr', NADIR[v.nadirlik][1]); s.hidden = false;
-    s.append(el('small', '', dilT(NADIR[v.nadirlik][0])), el('b', '', esyaAdi(v.cikan)), el('span', '', v.yeni ? dilT('Yeni! Dolabına eklendi.') : `${dilT('Sende vardı')}: +${v.parca_kazanc} ${dilT('parça')}`));
+    const s = $('kasaSonuc'); s.textContent = '';
+    s.append(el('small', '', dilT(NADIR[v.nadirlik][0])), el('b', '', esyaAdi(v.cikan)), el('span', '', v.yeni ? dilT('Yeni! Artık senin.') : `${dilT('Sende vardı')}: +${v.parca_kazanc} ${dilT('parça')}`));
     if (v.yeni) {
-      const [t, id] = v.cikan.split(':'), tak = el('button', 'ikincil kucuk', dilT('Hemen tak'));
-      tak.addEventListener('click', () => { degis(t === 'pet' ? { pet: id } : { [TAKI[id].tur]: id }); bildirim(`${esyaAdi(v.cikan)} takıldı.`); });
-      s.append(tak);
+      const t = el('button', 'ikincil kucuk', dilT('Hemen tak'));
+      t.addEventListener('click', () => { tak(v.cikan); t.disabled = true; t.textContent = dilT('Takıldı ✓'); kasaRafCiz(); });
+      s.append(t);
     }
-    kasaCiz(); ciz('kiyafet'); ciz('pet');
+    s.hidden = false; sahne.classList.add('bitti');
+    kasaCiz(true); ciz('kiyafet'); ciz('pet');
   }
-  $('kasaAc').addEventListener('click', kasaAc);
+  $('kasaAc').addEventListener('click', () => {
+    const sahne = $('kasaSahne');
+    // Bir önceki ödül ekrandaysa önce kasayı yerine getir
+    if (sahne.classList.contains('acik')) { sahne.className = 'kasa-sahne'; $('kasaOdul').hidden = true; $('kasaSonuc').hidden = true; requestAnimationFrame(() => requestAnimationFrame(kasaAc)); }
+    else kasaAc();
+  });
+  window.KczKasa = { ac: () => { kasaCiz(true); kasaAl(); } };
 
   /* ---------- Kartlar ---------- */
   function resim(model, w, h) {
@@ -229,7 +245,6 @@
   function ciz(ad) {
     const bolum = document.querySelector(`#dolap [data-dbolum="${ad}"]`);
     if (!bolum || !bolum.classList.contains('aktif')) return;
-    if (ad === 'kasa') { if (!aciliyor) kasaCiz(); if (!kasa) kasaAl(); return; }
     sira.length = 0;
     skinKimligi(); // skin değiştiyse kart resimleri yenilensin
     if (ad === 'kiyafet') {
