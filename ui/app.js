@@ -254,7 +254,9 @@ function logoUygula(t, v) {
   document.querySelectorAll('.logo, .acilis-logo, .giris-logo').forEach((i) => { if (i.getAttribute('src') !== src) i.src = src; });
   const y = $('logoYazi');
   if (y) y.style.color = yazi;
-  if (src !== logoSon) { logoSon = src; pencereSimgesiYap(src); }
+  // Görev çubuğu/pencere simgesi temaya göre değişmez: hep sade (siyah-beyaz) KCZ logosu
+  if (!logoSon) pencereSimgesiYap(duzLogo('#2a2a2e', '#ffffff', '#050505', '#1c1c1f'));
+  logoSon = src;
 }
 let simgeZaman = 0;
 function pencereSimgesiYap(src) {
