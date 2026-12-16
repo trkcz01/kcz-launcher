@@ -1574,8 +1574,8 @@ struct Oturum {
 
 static OTURUM: LazyLock<Mutex<Option<Oturum>>> = LazyLock::new(|| Mutex::new(None));
 
-fn kasa() -> Option<keyring::Entry> {
-    keyring::Entry::new(KASA_SERVIS, KASA_HESAP).ok()
+fn kasa() -> Option<crate::kasa::Entry> {
+    crate::kasa::Entry::new(KASA_SERVIS, KASA_HESAP).ok()
 }
 
 fn oturumu_al(v: &Value) -> Sonuc<Oturum> {

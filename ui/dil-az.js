@@ -641,6 +641,7 @@
   "Menü": "Menyu",
   "Kaydettiğin sürümler (Vanilla, Fabric, Forge…)": "Yadda saxladığın versiyalar (Vanilla, Fabric, Forge…)",
   "Arkadaşının ID'si": "Dostunun ID-si",
+  "Arkadaş ID'si": "Dost ID-si",
   "ör. KCZ Survival": "məs. KCZ Survival",
   "Giriş yap": "Daxil ol",
   "El salla": "Əl yellə",

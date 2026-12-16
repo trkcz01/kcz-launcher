@@ -12,6 +12,7 @@
   window.kcz = {
     ayarlariGetir: () => cagir('ayarlar_getir'),
     ayarlariKaydet: (a) => cagir('ayarlar_kaydet', { yeni: a || {} }),
+    pencereSimgesi: (png) => cagir('pencere_simgesi', { png: String(png || '') }).catch(() => false),
 
     hesapDurumu: () => cagir('hesap_durum'),
     girisYap: () => cagir('hesap_pencere_giris'),

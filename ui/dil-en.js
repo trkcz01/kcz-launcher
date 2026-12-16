@@ -664,6 +664,7 @@
   "Menü": "Menu",
   "Kaydettiğin sürümler (Vanilla, Fabric, Forge…)": "Your saved versions (Vanilla, Fabric, Forge…)",
   "Arkadaşının ID'si": "Friend's ID",
+  "Arkadaş ID'si": "Friend's ID",
   "ör. KCZ Survival": "e.g. KCZ Survival",
   "Giriş yap": "Sign in",
   "Skin vitrini": "Skin library",

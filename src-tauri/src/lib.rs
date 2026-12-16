@@ -10,6 +10,7 @@ mod cevrimdisi;
 mod hesap;
 mod istemci;
 mod java;
+mod kasa;
 mod site_giris;
 mod kisayol;
 mod klip;
@@ -17,6 +18,7 @@ mod klip_duzen;
 #[cfg(windows)]
 mod klip_ses;
 mod sifre;
+mod simge;
 mod modlar;
 mod modpaket;
 mod onar;
@@ -1433,6 +1435,7 @@ pub fn run() {
             sifre::sifre_goster,
             sifre::sifre_sil,
             sifre::sifre_hepsini_sil,
+            simge::pencere_simgesi,
             cokme::cokme_raporu_ac,
             cokme::cokme_modu_kapat,
             cokme::kapali_modlar_liste,

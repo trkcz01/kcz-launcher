@@ -25,8 +25,8 @@ fn anahtar(sunucu: &str, oyuncu: &str) -> String {
     format!("{}|{}", adres_sade(sunucu), oyuncu.trim().to_lowercase())
 }
 
-fn kasa(sunucu: &str, oyuncu: &str) -> Sonuc<keyring::Entry> {
-    keyring::Entry::new(KASA_SERVIS, &format!("sunucu-sifre:{}", anahtar(sunucu, oyuncu)))
+fn kasa(sunucu: &str, oyuncu: &str) -> Sonuc<crate::kasa::Entry> {
+    crate::kasa::Entry::new(KASA_SERVIS, &format!("sunucu-sifre:{}", anahtar(sunucu, oyuncu)))
         .map_err(|e| format!("Şifre kasası açılamadı: {e}"))
 }
 

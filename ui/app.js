@@ -215,7 +215,64 @@ function temaUygula() {
   kok.setProperty('--v', v);
   kok.setProperty('--v2', v.toLowerCase() === t.v ? t.v2 : v.toLowerCase() === '#a1a1aa' ? '#e4e4e7' : kaydir(v, 50));
   kok.setProperty('--vy', acikMi(v) ? '#0b0d10' : '#ffffff');
+  logoUygula(t, v);
   temaPaneliCiz();
+}
+
+/* ---------- Logo: temaya ve vurgu rengine göre (12-16) ----------
+   Sade: siyah zemin, beyaz KCZ. Vurgu rengi seçildiyse: düz logo o renkte, yanındaki KCZ yazısı da.
+   Seçilmediyse temanın kendi logosu (End mor, Dünya yeşil, Siyah gümüş, Nether turuncu).
+   Pencere / görev çubuğu / tepsi simgesi de aynı logoya döner. */
+const LOGO_HARFLER = ['M274 276H312.5V490L477 276H524.5L387 457 488.5 584.6A117 117 0 0 0 674.3 581L705.2 603.6A155.3 155.3 0 0 1 458.6 608.5L362.5 489 312.5 553.5V747.5H274Z',
+  'M428.3 480A155.3 155.3 0 0 1 646 371L625.5 404A117 117 0 0 0 463.5 522Z',
+  'M549 276H750V315.5L567 608A97.5 97.5 0 0 1 529 595L704.5 314.5H520.5Z',
+  'M488.5 660A174.5 174.5 0 0 0 522.5 676.5L503 708.7H750V747.5H458V708.5Z'];
+function duzLogo(dis, harf, zemin, cizgi) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 112 800 800">`
+    + `<rect x="117" y="117" width="790" height="790" rx="168" fill="${dis}"/>`
+    + `<rect x="135" y="135" width="754" height="754" rx="150" fill="${zemin}"/>`
+    + `<rect x="156.5" y="156.5" width="711" height="711" rx="136" fill="none" stroke="${cizgi}" stroke-width="5"/>`
+    + `<g fill="${harf}">${LOGO_HARFLER.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const TEMA_LOGOSU = { gece: 'logo-end.svg', cam: 'logo-dunya.svg', siyah: 'logo-siyah.svg', gri: 'logo-siyah.svg' };
+let logoSon = '';
+function logoUygula(t, v) {
+  const gorunen = gorunenTema();
+  const ozel = !!ayarlar.vurgu && ayarlar.vurgu.toLowerCase() !== String(t.v).toLowerCase();
+  let src, yazi = '';
+  if (gorunen === 'sade') {
+    src = duzLogo('#2a2a2e', '#ffffff', '#050505', '#1c1c1f');
+    yazi = '#ffffff';
+  } else if (ozel) {
+    src = duzLogo(v, v, '#0e0f11', kaydir(v, 0));
+    yazi = v;
+  } else {
+    src = TEMA_LOGOSU[gorunen] || 'logo.svg';
+  }
+  document.documentElement.style.setProperty('--logo', `url("${src}")`);
+  document.querySelectorAll('.logo, .acilis-logo, .giris-logo').forEach((i) => { if (i.getAttribute('src') !== src) i.src = src; });
+  const y = $('logoYazi');
+  if (y) y.style.color = yazi;
+  if (src !== logoSon) { logoSon = src; pencereSimgesiYap(src); }
+}
+let simgeZaman = 0;
+function pencereSimgesiYap(src) {
+  clearTimeout(simgeZaman);
+  // Renk seçerken her tıkta değil, durunca bir kez
+  simgeZaman = setTimeout(() => {
+    if (!api.pencereSimgesi) return;
+    const r = new Image();
+    r.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        c.getContext('2d').drawImage(r, 0, 0, 256, 256);
+        api.pencereSimgesi(c.toDataURL('image/png').split(',')[1]);
+      } catch { /* çizilemedi: simge eski haliyle kalır */ }
+    };
+    r.src = src;
+  }, 600);
 }
 
 /* Manzara temaları (Cam, Sinema, Gece): OYNA ve sürüm menüsü sol panelden ana sahneye taşınır,
@@ -993,8 +1050,11 @@ async function arkadaslariYukle() {
       k.append(el('div', 'ark-baslik', `Gelen istekler · ${gelen.length}`));
       gelen.forEach((a) => {
         const btn = el('span', 'ark-btnler');
-        const kabul = el('button', 'ark-onay', '✓');
-        const red = el('button', 'ark-red', '✕');
+        // ✓ ✕ karakterleri bazı Linux yazı tiplerinde yok: çizim
+        const kabul = el('button', 'ark-onay');
+        const red = el('button', 'ark-red');
+        kabul.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        red.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
         kabul.title = 'Kabul et'; red.title = 'Reddet';
         const yanitla = async (e, evet) => {
           e.stopPropagation();

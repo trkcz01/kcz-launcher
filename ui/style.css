@@ -1,3 +1,8 @@
+/* 12-16: Linux'ta Segoe UI yok; geniş yedek yazı tipleri (DejaVu) sol paneli taşırıyordu. Launcher'la gelen Onest (OFL) kullanılır. */
+@font-face { font-family: 'Onest'; font-style: normal; font-weight: 400 700; src: url(fonts/Onest-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Onest'; font-style: normal; font-weight: 400 700; src: url(fonts/Onest-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* =========================================================
    KCZ Launcher — Şık tasarım
    Temalar: gri (ana), siyah, end, nether, dunya
@@ -68,7 +73,7 @@ html, body {
   overflow: hidden;
   background: transparent;
   color: var(--yazi);
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Onest', system-ui, sans-serif;
   font-size: 14px;
   user-select: none;
 }
@@ -1540,6 +1545,12 @@ body.oyun-acik .ust-duyuru { display: none; }
 .sol-sekmeler button .sayac { display: none; }
 .sol-sekmeler button .sayac.canli { display: inline-block; min-width: 14px; padding: 0 4px; background: var(--yesil); color: #052e16; }
 #yenileBtn { flex: none; width: 26px; height: 26px; }
+/* Sekmeler hiçbir yazı tipinde yenile düğmesinin üstüne taşmasın */
+.sol-sekmeler { overflow: hidden; }
+.sol-sekmeler button { min-width: 0; flex: 1 1 auto; }
+.arkadas-ekle input { flex: 1; min-width: 0; }
+.arkadas-ekle button { flex: none; padding-left: 12px; padding-right: 12px; }
+#benimIdKopyala svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 6 haneli ID ve arkadaşlık istekleri */
 .benim-id { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 12px; background: color-mix(in srgb, var(--v) 12%, transparent); border: 1px solid color-mix(in srgb, var(--v) 30%, transparent); }
@@ -1611,7 +1622,9 @@ body.hafif .sohbet { animation: none; }
 .ark.cevrimici { flex-direction: row; gap: 10px; overflow: visible; }
 .sohbet.cevrimici { gap: 0; }
 /* Gelen istek: küçük onay / ret düğmeleri, ad sıkışmasın */
-.ark-onay, .ark-red { width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 0; display: grid; place-items: center; cursor: pointer; font-size: 15px; font-weight: 700; }
+.ark-btnler .ark-onay, .ark-btnler .ark-red { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 0; display: grid; place-items: center; cursor: pointer; }
+.ark-onay svg, .ark-red svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ark-onay:disabled, .ark-red:disabled { opacity: .5; cursor: default; }
 .ark-onay { background: var(--yesil); color: #052e16; }
 .ark-red { background: rgba(255, 255, 255, .09); color: var(--yazi); }
 .ark-onay:hover { filter: brightness(1.1); }
@@ -2065,7 +2078,7 @@ body[data-tema="sade"][data-sayfa="ana"] .oyna-blok {
 @keyframes sade-gel { from { opacity: 0; transform: translate(-50%, -50%); } to { opacity: 1; transform: translate(-50%, -56%); } }
 body[data-tema="sade"][data-sayfa="ana"] .oyna-blok::before {
   content: ''; width: 56px; height: 56px; margin-bottom: 22px;
-  background: url(logo.svg) center / contain no-repeat;
+  background: var(--logo, url(logo.svg)) center / contain no-repeat;
   filter: drop-shadow(0 12px 30px color-mix(in srgb, var(--v) 22%, transparent));
 }
 body[data-tema="sade"][data-sayfa="ana"] .oyna-blok .oyna {
@@ -2664,8 +2677,7 @@ body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { anim
 .skin-suzul.kozmetikli .skin-donus { opacity: 0; }
 
 /* Temanın kendi logosu: End mor, Dünya yeşil, Nether (asıl logo) turuncu */
-body[data-tema="gece"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-end.svg); }
-body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-dunya.svg); }
+/* 12-16: logo app.js'te (logoUygula) img src ile seçilir: tema, vurgu rengi ve Sade görünüm */
 
 /* Hesap kartı (12-15): kartın tamamı büyük bir düğme. Büyük kafa + ad; ID yok (Profilim'de). Basınca hesaplar açılır. */
 .hesap {
@@ -2723,7 +2735,7 @@ body[data-tema="cam"] :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-
 .hesap-menu .hesap-satir:hover > b { padding-right: 34px; }
 
 /* Siyah tema (12-15): gümüş logo; yerleşim End'deki gibi (body.end-duzen), görünüm Siyah'ın kendisi; OYNA cam gibi */
-body:is([data-tema="siyah"], [data-tema="gri"]) :is(.logo, .acilis-logo, .giris-logo) { content: url(logo-siyah.svg); }
+
 body.end-duzen .ozet, body.end-duzen .dev-yazi { display: none; }
 body.end-duzen .sahne-bilgi { left: 30px; top: 70px; right: auto; width: 54%; gap: 6px; }
 body.end-duzen .ust-etiket { font-size: 11.5px; font-weight: 800; letter-spacing: .3em; color: rgba(255, 255, 255, .7); }

@@ -56,6 +56,8 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", 
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# Secret Service yoksa gizli bilgiler şifreli dosyada (kasa.rs)
+aes-gcm = "0.10"
 # KCZ sesli sohbet (Linux'ta WebKitGTK'da WebRTC yok): yerel ses, Opus, WebRTC
 webrtc = "=0.11.0"
 cpal = "=0.15.3"

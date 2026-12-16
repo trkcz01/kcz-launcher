@@ -663,6 +663,7 @@
   "na tıklayıp şifre ya da Authenticator ile gir. Opera kullanıyorsan VPN'i kapat.": ", dann melde dich mit Passwort oder Authenticator an. Wenn du Opera nutzt, schalte das VPN aus.",
   "Kaydettiğin sürümler (Vanilla, Fabric, Forge…)": "Deine gespeicherten Versionen (Vanilla, Fabric, Forge…)",
   "Arkadaşının ID'si": "ID deines Freundes",
+  "Arkadaş ID'si": "Freundes-ID",
   "ör. KCZ Survival": "z. B. KCZ Survival",
   "Giriş yap": "Anmelden",
   "Skin vitrini": "Skin-Bibliothek",

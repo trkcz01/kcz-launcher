@@ -61,8 +61,8 @@ static BEKLEYEN: AtomicU64 = AtomicU64::new(0);
 pub static OYUN_GIRIS: LazyLock<Mutex<Option<Value>>> = LazyLock::new(|| Mutex::new(None));
 
 /* ---------- Anahtarı saklama ---------- */
-fn kasa() -> Option<keyring::Entry> {
-    keyring::Entry::new(KASA_SERVIS, KASA_HESAP).ok()
+fn kasa() -> Option<crate::kasa::Entry> {
+    crate::kasa::Entry::new(KASA_SERVIS, KASA_HESAP).ok()
 }
 
 fn kaydet(k: &Kayit) {
@@ -123,8 +123,8 @@ fn liste_yaz(l: &HesapListesi) {
     }
 }
 
-fn hesap_kasasi(uuid: &str) -> Option<keyring::Entry> {
-    keyring::Entry::new(KASA_SERVIS, &format!("hesap-{uuid}")).ok()
+fn hesap_kasasi(uuid: &str) -> Option<crate::kasa::Entry> {
+    crate::kasa::Entry::new(KASA_SERVIS, &format!("hesap-{uuid}")).ok()
 }
 
 /// Aktif hesabı (adı ve güncel anahtarıyla) hesap listesine kaydeder
