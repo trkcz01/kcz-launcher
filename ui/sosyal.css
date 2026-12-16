@@ -122,80 +122,110 @@
 .kasa-sans { display: flex; flex-wrap: wrap; gap: 6px; }
 .kasa-sans span { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--nr); border: 1px solid color-mix(in srgb, var(--nr) 45%, transparent); background: color-mix(in srgb, var(--nr) 10%, transparent); }
 
-/* Sahne */
-.kasa-sahne { --nr: #f59e0b; position: relative; min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 18px; overflow: hidden; border-radius: 20px;
-  background: radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--nr) 16%, transparent), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(0, 0, 0, .25));
-  border: 1px solid rgba(255, 255, 255, .08); perspective: 900px; transition: background .6s; }
-.kasa-isin { position: absolute; left: 50%; top: 44%; width: 720px; height: 720px; margin: -360px 0 0 -360px; opacity: 0; pointer-events: none;
-  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--nr) 38%, transparent) 0deg 7deg, transparent 7deg 22deg);
-  -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%); transition: opacity .6s; }
-.kasa-sahne.acik .kasa-isin { opacity: 1; animation: kasa-don 14s linear infinite; }
-@keyframes kasa-don { to { transform: rotate(360deg); } }
-.kasa-golge { position: absolute; left: 50%; top: calc(44% + 104px); width: 190px; height: 26px; margin-left: -95px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); animation: kasa-golge 3.2s ease-in-out infinite; }
-@keyframes kasa-golge { 50% { transform: scale(.86); opacity: .7; } }
+/* Kasa rafı: dört tür */
+.kasa-raflar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kasa-raf { --kr: #b4b4bc; position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; text-align: left; cursor: pointer; color: var(--yazi); font: inherit;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--kr) 14%, transparent), rgba(255, 255, 255, .03)); border: 1px solid color-mix(in srgb, var(--kr) 30%, transparent); transition: border-color .2s, transform .2s, box-shadow .2s; }
+.kasa-raf:hover { transform: translateY(-2px); }
+.kasa-raf.secili { border-color: var(--kr); box-shadow: 0 0 0 2px color-mix(in srgb, var(--kr) 35%, transparent), 0 8px 24px -10px var(--kr); }
+.kasa-raf.yok { opacity: .55; }
+.kasa-raf.yok.secili { opacity: .85; }
+.kasa-raf .kasa-3b.mini { --b: 40px; position: relative; left: auto; top: auto; flex: none; margin: 4px 6px 2px 4px; transform: rotateX(-20deg) rotateY(-32deg); animation: none; }
+.kasa-raf-yazi { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.kasa-raf-yazi b { font-size: 12.5px; color: var(--kr); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kasa-raf-yazi small { font-size: 10.5px; color: var(--cok-soluk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kasa-raf-sayi { font-size: 16px; font-weight: 800; }
 
-/* 3B kasa: 150px küp, kapak ayrı */
-.kasa-3b { --b: 150px; position: absolute; left: 50%; top: 44%; width: var(--b); height: var(--b); margin: calc(var(--b) / -2) 0 0 calc(var(--b) / -2); transform-style: preserve-3d;
+/* Sahne */
+.kasa-sahne { --kr: #b4b4bc; --nr: var(--kr); position: relative; height: 460px; overflow: hidden; border-radius: 20px;
+  background: radial-gradient(55% 50% at 50% 55%, color-mix(in srgb, var(--nr) 18%, transparent), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(0, 0, 0, .28));
+  border: 1px solid rgba(255, 255, 255, .08); perspective: 1000px; }
+.kasa-isin { position: absolute; left: 50%; top: 33%; width: 760px; height: 760px; margin: -380px 0 0 -380px; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--nr) 34%, transparent) 0deg 6deg, transparent 6deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 6%, transparent 60%); mask: radial-gradient(circle, #000 6%, transparent 60%); transition: opacity .8s .3s; }
+.kasa-sahne.acik .kasa-isin { opacity: 1; animation: kasa-don 16s linear infinite; }
+@keyframes kasa-don { to { transform: rotate(360deg); } }
+.kasa-yer { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform .8s var(--egri); }
+.kasa-yer::after { content: ''; position: absolute; left: -100px; top: 88px; width: 200px; height: 28px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); animation: kasa-golge 3.2s ease-in-out infinite; }
+@keyframes kasa-golge { 50% { transform: scale(.85); opacity: .7; } }
+.kasa-sahne.acik .kasa-yer { transform: translateY(68px) scale(.76); }
+
+/* 3B kasa */
+.kasa-3b { --b: 150px; position: absolute; left: calc(var(--b) / -2); top: calc(var(--b) / -2); width: var(--b); height: var(--b); transform-style: preserve-3d;
   transform: rotateX(-20deg) rotateY(-32deg); animation: kasa-suz 3.2s ease-in-out infinite; }
 @keyframes kasa-suz { 50% { transform: translateY(-10px) rotateX(-20deg) rotateY(-26deg); } }
 .kk-govde, .kk-kapak { position: absolute; inset: 0; transform-style: preserve-3d; }
 .kasa-3b i { position: absolute; display: block; box-sizing: border-box; backface-visibility: hidden; }
-/* Gövde yüzleri: koyu metal, turuncu kenar, perçinler */
-.kk-govde i { width: var(--b); height: calc(var(--b) * .72); top: calc(var(--b) * .28); border: 7px solid #e0821a; border-radius: 6px;
-  background: radial-gradient(circle at 12px 12px, #f6b24a 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 12px) 12px, #f6b24a 2.5px, transparent 3px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 18px, rgba(0, 0, 0, .12) 18px 20px), linear-gradient(180deg, #34343c, #1b1b20);
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 -18px 30px rgba(0, 0, 0, .35); }
+.kk-govde i { width: var(--b); height: calc(var(--b) * .72); top: calc(var(--b) * .28); border: calc(var(--b) * .047) solid var(--kr); border-radius: calc(var(--b) * .04);
+  background: radial-gradient(circle at 12% 15%, color-mix(in srgb, var(--kr) 70%, #fff) 2.5%, transparent 3.5%), radial-gradient(circle at 88% 15%, color-mix(in srgb, var(--kr) 70%, #fff) 2.5%, transparent 3.5%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 12%, rgba(0, 0, 0, .14) 12% 13.4%), linear-gradient(180deg, color-mix(in srgb, var(--kr) 10%, #33333b), #18181d);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .35), inset 0 calc(var(--b) * -.12) calc(var(--b) * .2) rgba(0, 0, 0, .4); transition: border-color .4s; }
 .kk-govde .kk-on { transform: translateZ(calc(var(--b) / 2)); display: grid; place-items: center; }
 .kk-govde .kk-on img { width: 46%; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
 .kk-govde .kk-arka { transform: rotateY(180deg) translateZ(calc(var(--b) / 2)); }
 .kk-govde .kk-sol { transform: rotateY(-90deg) translateZ(calc(var(--b) / 2)); }
 .kk-govde .kk-sag { transform: rotateY(90deg) translateZ(calc(var(--b) / 2)); }
-.kk-govde .kk-alt { height: var(--b); top: 0; transform: rotateX(-90deg) translateZ(calc(var(--b) * .5 - var(--b) * .22)); transform-origin: 50% 50%; display: none; }
-/* Kapak: üstte, 28% yükseklik */
-.kk-kapak { transform-origin: 50% 0 calc(var(--b) / -2); transition: transform .8s cubic-bezier(.2, .9, .25, 1.15), opacity .6s .25s; }
-.kk-kapak i { width: var(--b); height: calc(var(--b) * .28); border: 6px solid #f59e0b; border-radius: 6px; background: linear-gradient(180deg, #3d3d46, #24242a); }
-.kk-kapak .kk-on { transform: translateZ(calc(var(--b) / 2 + 3px)); }
-.kk-kapak .kk-arka { transform: rotateY(180deg) translateZ(calc(var(--b) / 2 + 3px)); }
-.kk-kapak .kk-sol { transform: rotateY(-90deg) translateZ(calc(var(--b) / 2 + 3px)); }
-.kk-kapak .kk-sag { transform: rotateY(90deg) translateZ(calc(var(--b) / 2 + 3px)); }
-.kk-kapak .kk-ust { width: calc(var(--b) + 6px); height: calc(var(--b) + 6px); left: -3px; top: calc(var(--b) * -.5 - 3px); transform: rotateX(90deg); border-width: 8px;
-  background: radial-gradient(circle, #f59e0b 0 9%, #8a4d0c 9.5% 12%, transparent 12.5%), repeating-linear-gradient(45deg, #2c2c33 0 10px, #25252b 10px 20px); }
+/* İç: kapak açılınca görünen parlak ağız */
+.kk-govde .kk-ic { width: var(--b); height: var(--b); top: calc(var(--b) * -.22); border: none; transform: rotateX(90deg); opacity: 0; backface-visibility: visible;
+  background: radial-gradient(circle, #fff 0 8%, var(--nr) 30%, color-mix(in srgb, var(--nr) 40%, #000) 70%); transition: opacity .3s; }
+/* Kapak: arka üst kenardan menteşeli */
+.kk-kapak { transform-origin: 50% 0 calc(var(--b) / -2); transition: transform .9s cubic-bezier(.3, 1.6, .5, 1); }
+.kk-kapak i { width: var(--b); height: calc(var(--b) * .28); border: calc(var(--b) * .04) solid color-mix(in srgb, var(--kr) 85%, #fff); border-radius: calc(var(--b) * .04);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--kr) 12%, #3d3d46), #24242a); transition: border-color .4s; }
+.kk-kapak .kk-on { transform: translateZ(calc(var(--b) / 2 + 2px)); }
+.kk-kapak .kk-arka { transform: rotateY(180deg) translateZ(calc(var(--b) / 2 + 2px)); }
+.kk-kapak .kk-sol { transform: rotateY(-90deg) translateZ(calc(var(--b) / 2 + 2px)); }
+.kk-kapak .kk-sag { transform: rotateY(90deg) translateZ(calc(var(--b) / 2 + 2px)); }
+.kk-kapak .kk-ust { width: calc(var(--b) + 4px); height: calc(var(--b) + 4px); left: -2px; top: calc(var(--b) * -.5 - 2px); transform: rotateX(90deg); border-width: calc(var(--b) * .053);
+  background: radial-gradient(circle, var(--kr) 0 9%, color-mix(in srgb, var(--kr) 50%, #000) 9.5% 12%, transparent 12.5%), repeating-linear-gradient(45deg, #2c2c33 0 7%, #25252b 7% 14%); }
 
-/* Sallanma, ışık sızması, açılma */
-.kasa-sahne.sallan .kasa-3b { animation: kasa-salla .5s ease-in-out infinite; }
-@keyframes kasa-salla { 0%, 100% { transform: rotateX(-20deg) rotateY(-32deg) rotateZ(0); } 25% { transform: translateY(-3px) rotateX(-20deg) rotateY(-28deg) rotateZ(-4deg); } 75% { transform: translateY(-3px) rotateX(-20deg) rotateY(-36deg) rotateZ(4deg); } }
-.kasa-sahne.sizdir .kasa-3b { animation-duration: .22s; filter: drop-shadow(0 0 18px var(--nr)) drop-shadow(0 0 40px color-mix(in srgb, var(--nr) 60%, transparent)); }
-.kasa-sahne.sizdir .kk-govde i, .kasa-sahne.sizdir .kk-kapak i { border-color: var(--nr); transition: border-color .4s; }
-.kasa-sahne.acik .kasa-3b { animation: none; transform: translateY(70px) rotateX(-20deg) rotateY(-32deg) scale(.7); opacity: 0; transition: transform .7s var(--egri), opacity .5s .35s; }
-.kasa-sahne.acik .kk-kapak { transform: translate3d(40px, -150px, -40px) rotateX(-60deg) rotateZ(25deg); opacity: 0; }
-.kasa-sahne.acik .kk-govde i { border-color: var(--nr); }
-.kasa-sahne.acik .kasa-golge { opacity: 0; transition: opacity .5s; }
-.kasa-sahne::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 44%, #fff, color-mix(in srgb, var(--nr) 70%, transparent) 25%, transparent 60%); opacity: 0; }
-.kasa-sahne.acik::after { animation: kasa-flas .9s ease-out; }
-@keyframes kasa-flas { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
-.kasa-sahne.bos .kasa-3b { filter: grayscale(.8) brightness(.6); animation-play-state: paused; }
+/* 1) Titreme, giderek sertleşir */
+.kasa-sahne.sallan .kasa-yer > .kasa-3b { animation: kasa-salla .42s ease-in-out infinite; }
+@keyframes kasa-salla { 0%, 100% { transform: rotateX(-20deg) rotateY(-32deg); } 25% { transform: translateY(-4px) rotateX(-20deg) rotateY(-28deg) rotateZ(-5deg); } 75% { transform: translateY(-4px) rotateX(-20deg) rotateY(-36deg) rotateZ(5deg); } }
+/* 2) Renk sızar: kenarlar nadirlik renginde parlar, kapak hafif kalkıp iner */
+.kasa-sahne.sizdir .kasa-yer > .kasa-3b { animation-duration: .2s; }
+.kasa-sahne.sizdir .kk-govde i, .kasa-sahne.sizdir .kk-kapak i { box-shadow: 0 0 18px var(--nr), inset 0 0 14px color-mix(in srgb, var(--nr) 50%, transparent); }
+.kasa-sahne.sizdir .kk-govde i, .kasa-sahne.sizdir .kk-kapak i { border-color: var(--nr); }
+.kasa-sahne.sizdir .kk-kapak { transform: rotateX(8deg); transition-duration: .25s; }
+/* 3) Açılış: kapak arkaya devrilir, ağız parlar, ışık sütunu yükselir */
+.kasa-sahne.acik .kasa-yer > .kasa-3b { animation: none; }
+.kasa-sahne.acik .kk-govde i:not(.kk-ic) { box-shadow: 0 0 16px color-mix(in srgb, var(--nr) 60%, transparent), inset 0 0 0 2px rgba(0, 0, 0, .35); }
+.kasa-sahne.acik .kk-kapak { transform: rotateX(112deg); }
+.kasa-sahne.acik .kk-ic { opacity: 1; }
+.kasa-sahne.acik .kk-govde i:not(.kk-ic) { border-color: var(--nr); }
+.kasa-yer::before { content: ''; position: absolute; left: -70px; bottom: 40px; width: 140px; height: 0; opacity: 0; pointer-events: none; filter: blur(6px);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--nr) 90%, #fff), color-mix(in srgb, var(--nr) 40%, transparent) 55%, transparent);
+  clip-path: polygon(22% 100%, 78% 100%, 100% 0, 0 0); transition: height .9s .15s var(--egri), opacity .4s .15s; }
+.kasa-sahne.acik .kasa-yer::before { height: 330px; opacity: .85; }
+.kasa-sahne::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, #fff, color-mix(in srgb, var(--nr) 70%, transparent) 22%, transparent 58%); opacity: 0; }
+.kasa-sahne.acik::after { animation: kasa-flas 1s .1s ease-out; }
+@keyframes kasa-flas { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
+.kasa-sahne.bos .kasa-yer > .kasa-3b { animation-play-state: paused; }
+.kasa-sahne.bos .kasa-3b i { filter: grayscale(.6) brightness(.5); }
 
-/* Ödül: kasadan yükselir */
-.kasa-odul { position: absolute; left: 50%; top: 44%; width: 220px; height: 220px; margin: -150px 0 0 -110px; pointer-events: none; filter: drop-shadow(0 0 24px color-mix(in srgb, var(--nr) 70%, transparent)); }
+/* Ödül: kasanın ağzından yükselir */
+.kasa-odul { position: absolute; left: 50%; top: 33%; width: 190px; height: 190px; margin: -95px 0 0 -95px; pointer-events: none; z-index: 2; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--nr) 75%, transparent)); }
 .kasa-odul[hidden] { display: none; }
 .kasa-odul canvas { width: 100%; height: 100%; }
-.kasa-sahne.acik .kasa-odul { animation: kasa-yuksel 1s cubic-bezier(.2, 1.3, .4, 1) both, kasa-odul-suz 3s ease-in-out 1s infinite; }
-@keyframes kasa-yuksel { from { transform: translateY(110px) scale(.25); opacity: 0; } 40% { opacity: 1; } to { transform: none; } }
+.kasa-sahne.acik .kasa-odul { animation: kasa-yuksel 1.2s .25s cubic-bezier(.2, 1.25, .4, 1) both, kasa-odul-suz 3s ease-in-out 1.5s infinite; }
+@keyframes kasa-yuksel { from { transform: translateY(150px) scale(.15) rotateY(-180deg); opacity: 0; } 30% { opacity: 1; } to { transform: none; } }
 @keyframes kasa-odul-suz { 50% { transform: translateY(-8px); } }
-.kasa-sahne.n4.acik .kasa-odul { filter: drop-shadow(0 0 30px #f59e0b) drop-shadow(0 0 60px rgba(245, 158, 11, .5)); }
+.kasa-sahne.n4.acik .kasa-odul { filter: drop-shadow(0 0 26px #f59e0b) drop-shadow(0 0 60px rgba(245, 158, 11, .55)); }
 
-.kasa-sonuc { position: relative; z-index: 1; display: grid; justify-items: center; gap: 3px; margin-bottom: 10px; text-align: center; animation: gel .45s var(--egri) both; }
+.kasa-sonuc { position: absolute; left: 0; right: 0; top: 14px; z-index: 3; display: grid; justify-items: center; gap: 2px; text-align: center; animation: gel .45s var(--egri) both; pointer-events: none; }
 .kasa-sonuc[hidden] { display: none; }
 .kasa-sonuc small { color: var(--nr); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 11px; text-shadow: 0 0 12px color-mix(in srgb, var(--nr) 60%, transparent); }
-.kasa-sonuc b { font-size: 22px; }
-.kasa-sonuc span { color: var(--soluk); font-size: 12.5px; }
-.kasa-sonuc button { margin-top: 6px; }
-.kasa-ac { position: relative; z-index: 1; min-width: 220px; height: 46px; font-size: 15px; letter-spacing: .04em; }
+.kasa-sonuc b { font-size: 21px; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+.kasa-sonuc span { color: var(--soluk); font-size: 12px; }
+.kasa-dugmeler { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 3; display: flex; justify-content: center; gap: 8px; }
+.kasa-ac { min-width: 200px; height: 46px; font-size: 15px; letter-spacing: .04em; }
+.kasa-tak { height: 46px; }
+.kasa-tak[hidden] { display: none; }
 
 .kasa-koleksiyon { display: flex; flex-direction: column; gap: 10px; }
 .kasa-kol-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .kasa-kol-bas b { font-size: 14px; }
 .kasa-kol-bas .koz-suzgec { margin: 0; }
-@media (max-width: 900px) { .kasa-govde { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .kasa-3b, .kasa-golge, .kasa-sahne.acik .kasa-isin, .kasa-sahne.acik .kasa-odul { animation: none !important; } }
-body.hafif .kasa-3b, body.hafif .kasa-golge, body.hafif .kasa-sahne.acik .kasa-isin { animation: none; }
+@media (max-width: 900px) { .kasa-govde { grid-template-columns: 1fr; } .kasa-raflar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .kasa-3b, .kasa-yer::after, .kasa-sahne.acik .kasa-isin, .kasa-sahne.acik .kasa-odul { animation: none !important; } }
+body.hafif .kasa-3b, body.hafif .kasa-yer::after, body.hafif .kasa-sahne.acik .kasa-isin, body.hafif .kasa-sahne.acik .kasa-odul { animation: none; }

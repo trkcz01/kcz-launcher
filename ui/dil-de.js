@@ -1,6 +1,19 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Sıradan kasa": "Gewöhnliche Kiste",
+  "Nadir kasa": "Seltene Kiste",
+  "Destansı kasa": "Epische Kiste",
+  "Efsanevi kasa": "Legendäre Kiste",
+  "Oynayarak: 2 saatte 1": "Spielen: 1 alle 2 Stunden",
+  "7 gün üst üste gir · bazen oyundan": "7-Tage-Serie · manchmal beim Spielen",
+  "28 gün üst üste gir": "28-Tage-Serie",
+  "Özel günlerde": "An besonderen Tagen",
+  "Bu kasadan yok": "Keine davon",
+  "Bir tane daha aç": "Noch eine öffnen",
+  "7. gün nadir kasa, 28. gün destansı kasa": "Tag 7: seltene Kiste, Tag 28: epische Kiste",
+  "Giriş serin": "Login-Serie",
+  "kazandın!": "verdient!",
   "Oynadıkça kasa kazan, aç; pet ve kıyafet topla.": "Verdiene Kisten durch Spielen, öffne sie, sammle Pets und Outfits.",
   "Kasadan çıkabilecekler": "Was in Kisten sein kann",
   "Koleksiyon": "Sammlung",

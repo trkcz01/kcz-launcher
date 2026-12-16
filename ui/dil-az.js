@@ -1,6 +1,19 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Sıradan kasa": "Adi qutu",
+  "Nadir kasa": "Nadir qutu",
+  "Destansı kasa": "Epik qutu",
+  "Efsanevi kasa": "Əfsanəvi qutu",
+  "Oynayarak: 2 saatte 1": "Oynayaraq: 2 saatda 1",
+  "7 gün üst üste gir · bazen oyundan": "7 gün ardıcıl · bəzən oyundan",
+  "28 gün üst üste gir": "28 gün ardıcıl",
+  "Özel günlerde": "Xüsusi günlərdə",
+  "Bu kasadan yok": "Bu qutudan yoxdur",
+  "Bir tane daha aç": "Birini də aç",
+  "7. gün nadir kasa, 28. gün destansı kasa": "7-ci gün nadir qutu, 28-ci gün epik qutu",
+  "Giriş serin": "Giriş seriyan",
+  "kazandın!": "qazandın!",
   "Oynadıkça kasa kazan, aç; pet ve kıyafet topla.": "Oynadıqca qutu qazan, aç; pet və geyim topla.",
   "Kasadan çıkabilecekler": "Qutudan çıxa bilənlər",
   "Koleksiyon": "Kolleksiya",
