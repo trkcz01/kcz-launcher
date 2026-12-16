@@ -429,13 +429,15 @@ public final class Petler {
 		t.yon += t.donus;
 		t.otur = Mth.clamp(t.otur + (konar ? 0.1f : -0.25f), 0, 1);
 		// Durunca bacaklar adım ortasında donmaz, yavaşça düz duruşa gelir
-		t.yuru += ((hiz > 0.02 || oynuyor || yuzuyor ? 1 : 0) - t.yuru) * (hiz > 0.02 ? 0.3f : 0.18f);
+		// Suda koşmaz: ayaklar küçük ve yumuşak kürek çeker (dururken daha da hafif, su tepiyor gibi)
+		float yuruHedef = yuzuyor ? (hiz > 0.02 ? 0.7f : 0.4f) : hiz > 0.02 || oynuyor ? 1 : 0;
+		t.yuru += (yuruHedef - t.yuru) * (hiz > 0.02 ? 0.3f : 0.18f);
 		if (m.ucar) t.adim += (1 + hiz * 1.5) / 20;
 		else if (yuzuyor) {
 			// Yüzerken ayaklar durmaz: penguen kanat çırpar, kaplumbağa ağır kürek, diğerleri köpek kürekleri
 			boolean tosba = "kaplumbaga".equals(m.id);
-			t.hizli += ((tosba ? 0 : 1) - t.hizli) * 0.2f;
-			t.adim += (tosba ? 0.025 : "penguen".equals(m.id) ? 0.05 : 0.07) + hiz * 0.6;
+			t.hizli += (0 - t.hizli) * 0.2f;
+			t.adim += (tosba ? 0.02 : "penguen".equals(m.id) ? 0.035 : 0.03) + hiz * 0.35;
 		} else {
 			// Saniyede 2 bloğa kadar yürür, 4'ten sonra koşar
 			t.hizli += (Mth.clamp((float) (hiz * 20 - 2) / 2f, 0, 1) - t.hizli) * 0.3f;

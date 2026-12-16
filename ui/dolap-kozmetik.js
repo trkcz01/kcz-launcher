@@ -109,13 +109,18 @@
   const KASA_AD = ['', 'Sıradan kasa', 'Nadir kasa', 'Destansı kasa', 'Efsanevi kasa'];
   const KASA_NASIL = ['', 'Oynayarak: 2 saatte 1', '7 gün üst üste gir · bazen oyundan', '28 gün üst üste gir', 'Özel günlerde'];
   const kasaSayi = (t) => (kasa && kasa.kasalar ? kasa.kasalar[t - 1] : t === 1 && kasa ? kasa.adet : 0) || 0;
-  // 3B kasa: gövde 5 yüz, içte ışık, ayrı kapak
-  const kutu = (sinif) => {
-    const k = el('div', 'kasa-3b ' + (sinif || ''));
-    k.innerHTML = '<div class="kk-govde"><i class="kk-on"><img src="logo.svg" alt=""></i><i class="kk-arka"></i><i class="kk-sol"></i><i class="kk-sag"></i><i class="kk-ic"></i></div>'
-      + '<div class="kk-kapak"><i class="kk-ust"></i><i class="kk-on"></i><i class="kk-arka"></i><i class="kk-sol"></i><i class="kk-sag"></i></div>';
-    return k;
-  };
+  // Kasa çizimi (SVG): 3B CSS her Linux'ta çalışmıyor (WebKitGTK hızlandırmasızken yassılaşır), çizim her yerde aynı görünür
+  const KASA_SVG = '<svg viewBox="0 0 200 200" aria-hidden="true">'
+    + '<g class="kk-govde"><polygon class="y-ic" points="30,95 120,115 170,90 80,72"/><polygon class="y-isik" points="30,95 120,115 170,90 80,72"/>'
+    + '<polygon class="y-sag" points="120,115 170,90 170,160 120,185"/><polygon class="y-on" points="30,95 120,115 120,185 30,165"/>'
+    + '<g transform="matrix(.9 .2 0 .7 30 95)"><path class="cizgi" d="M14 6V94M86 6V94M26 6V22M26 78V94M74 6V22M74 78V94"/><circle class="percin" cx="7" cy="9" r="3"/><circle class="percin" cx="93" cy="9" r="3"/><circle class="percin" cx="7" cy="91" r="3"/><circle class="percin" cx="93" cy="91" r="3"/>'
+    + '<rect class="rozet" x="29" y="22" width="42" height="56" rx="7"/><image href="logo.svg" x="31" y="29" width="38" height="42"/></g>'
+    + '<g transform="matrix(.5 -.25 0 .7 120 115)"><path class="cizgi" d="M20 6V94M40 6V94M60 6V94M80 6V94"/><circle class="percin" cx="90" cy="9" r="3"/><circle class="percin" cx="90" cy="91" r="3"/></g>'
+    + '<path class="kenar" d="M30 95L120 115L170 90M120 115V185M30 95V165L120 185L170 160V90"/></g>'
+    + '<g class="kk-kapak"><polygon class="k-on" points="30,95 120,115 120,93 30,73"/><polygon class="k-sag" points="120,115 170,90 170,68 120,93"/>'
+    + '<polygon class="k-ust" points="30,73 120,93 170,68 80,50"/><ellipse class="k-kilit" cx="100" cy="71" rx="10" ry="5"/>'
+    + '<path class="kenar" d="M30 73L120 93L170 68L80 50ZM120 93V115M30 73V95L120 115L170 90V68"/></g></svg>';
+  const kutu = (sinif) => { const k = el('div', 'kasa-3b ' + (sinif || '')); k.innerHTML = KASA_SVG; return k; };
   const nadirlik = (k) => (kasa && kasa.esyalar && kasa.esyalar[k]) || 0;
   const sahip = (k) => !kasa || !nadirlik(k) || kasa.envanter.includes(k);
   const kasaSayfada = () => document.body.dataset.sayfa === 'kasa';
