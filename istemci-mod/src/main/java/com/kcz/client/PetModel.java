@@ -181,11 +181,15 @@ public final class PetModel {
 	 * @param adim yürüyende adım döngüsü (1 = bir tam adım çifti), uçanda saniye
 	 * @param hizli 0 yürüyüş, 1 koşu
 	 */
-	public Matrix4f[] kemikler(Matrix4f kok, double adim, float hizli, double durusZamani, float otur) {
+	public Matrix4f[] kemikler(Matrix4f kok, double adim, float hizli, double durusZamani, float otur, float salinim) {
 		float[] a = new float[ust.length * 6];
 		if (otur < 1f) {
 			if (ucar) oku(yan, adim / sure, a);
-			else karistir(a, yuru, kos, adim, adim, hizli);
+			else {
+				karistir(a, yuru, kos, adim, adim, hizli);
+				// Dururken düz duruş: adım pozu yumuşakça sıfırlanır
+				if (salinim < 0.999f) { float s = salinim * salinim * (3 - 2 * salinim); for (int i = 0; i < a.length; i++) a[i] *= s; }
+			}
 		}
 		if (otur > 0f) {
 			float[] b = new float[a.length];

@@ -47,6 +47,8 @@ public final class Petler {
 		String pet = "";
 		double x, y, z, ox, oy, oz;
 		float yon, oyon, otur = 1f, ootur = 1f;
+		/** Dönüş hızı (derece/tick): ani dönmez, yumuşak döner. yuru: bacak salınımı 0 düz durur, 1 tam adım */
+		float donus, yuru, oyuru;
 		/** Adım döngüsü (uçanda kanat zamanı): gidilen yola göre ilerler, ayak yerde kaymaz */
 		double adim, oadim, hiz;
 		/** 0 yürüyüş, 1 koşu */
@@ -296,6 +298,7 @@ public final class Petler {
 		t.oyon = t.yon;
 		t.ootur = t.otur;
 		t.oadim = t.adim;
+		t.oyuru = t.yuru;
 		t.ohizli = t.hizli;
 		t.oyuz = t.yuz;
 		double sx = o.getX(), sz = o.getZ(), px = t.x - sx, pz = t.z - sz, uzak = Math.sqrt(px * px + pz * pz);
@@ -389,6 +392,9 @@ public final class Petler {
 		// Birden fırlamaz, birden durmaz
 		t.hiz = hiz = Math.min(kalan, t.hiz + (hiz - t.hiz) * (hiz > t.hiz ? 0.35 : 0.5));
 		if (hiz < 0.004) t.hiz = hiz = 0;
+		// Önce döner, sonra yürür: arkasındaki yere yan yan kaymaz
+		float istenen = (float) Math.toDegrees(Math.atan2(-ux, uz)), fark = Mth.wrapDegrees(istenen - t.yon);
+		if (hiz > 0 && kalan > 0.1) hiz *= Mth.clamp(Mth.cos(fark * Mth.DEG_TO_RAD) * 0.8f + 0.2f, 0.2f, 1f);
 		if (hiz > 0) {
 			t.x += ux / kalan * hiz;
 			t.z += uz / kalan * hiz;
@@ -414,14 +420,16 @@ public final class Petler {
 		t.y += m.ucar || yuzer || t.yuz > 0.05f ? dy * 0.2 : dy > 0 ? Math.min(dy, Math.max(0.12, dy * 0.5)) : Math.max(dy, Math.min(-0.12, dy * 0.4));
 		t.yuz = Mth.clamp(t.yuz + (yuzer ? 0.12f : -0.12f), 0, 1);
 		// Giderken gittiği yöne, dururken arada bir yavaşça sahibine bakar (sahibi dönünce peşinden dönmez)
-		if (hiz > 0.02) {
-			float yon = (float) Math.toDegrees(Math.atan2(-ux, uz));
-			t.yon += Mth.clamp(Mth.wrapDegrees(yon - t.yon), -24, 24) * 0.6f;
-		} else if (uzak > 0.5 && t.durma % 160 < 50) {
-			float yon = (float) Math.toDegrees(Math.atan2(px, -pz));
-			t.yon += Mth.clamp(Mth.wrapDegrees(yon - t.yon), -6, 6) * 0.25f;
-		}
+		// Dönüş hızlanıp yavaşlar (yay gibi); hedefe çok yakınken yön değiştirip titremez
+		float don = 0;
+		if (hiz > 0.015 && kalan > 0.1) don = Mth.clamp(fark * 0.22f, -11, 11);
+		else if (uzak > 0.5 && t.durma > 20 && t.durma % 160 < 60) don = Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(px, -pz)) - t.yon) * 0.06f, -2.5f, 2.5f);
+		t.donus += (don - t.donus) * 0.3f;
+		if (Math.abs(t.donus) < 0.03f) t.donus = 0;
+		t.yon += t.donus;
 		t.otur = Mth.clamp(t.otur + (konar ? 0.1f : -0.25f), 0, 1);
+		// Durunca bacaklar adım ortasında donmaz, yavaşça düz duruşa gelir
+		t.yuru += ((hiz > 0.02 || oynuyor || yuzuyor ? 1 : 0) - t.yuru) * (hiz > 0.02 ? 0.3f : 0.18f);
 		if (m.ucar) t.adim += (1 + hiz * 1.5) / 20;
 		else if (yuzuyor) {
 			// Yüzerken ayaklar durmaz: penguen kanat çırpar, kaplumbağa ağır kürek, diğerleri köpek kürekleri
@@ -464,6 +472,7 @@ public final class Petler {
 			float otur, hizli = 0;
 			float[] oyun = oyunDurusu(o.getId(), kt);
 			double adim = 0;
+			float yuru = 1f;
 			if (d.omuzda()) {
 				if (o == mc.player && !disarida) continue;
 				boolean egik = o.getPose() == Pose.CROUCHING;
@@ -483,6 +492,7 @@ public final class Petler {
 				y = Mth.lerp(kt, t.oy, t.y);
 				z = Mth.lerp(kt, t.oz, t.z);
 				adim = Mth.lerp(kt, t.oadim, t.adim);
+				yuru = Mth.lerp(kt, t.oyuru, t.yuru);
 				hizli = Mth.lerp(kt, t.ohizli, t.hizli);
 				otur = Mth.lerp(kt, t.ootur, t.otur);
 				otur = otur * otur * (3 - 2 * otur);
@@ -493,7 +503,7 @@ public final class Petler {
 						.rotateX((float) Math.toRadians(egim)).scale((m.ucar ? 0.72f : 0.78f) * boy);
 				y += 0.4;
 			}
-			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));
+			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur, yuru), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));
 		}
 		return l;
 	}
