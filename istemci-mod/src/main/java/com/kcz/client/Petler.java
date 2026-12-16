@@ -60,6 +60,12 @@ public final class Petler {
 		int sahipDurgun, bekle, oturEsik = 40;
 		/** 0 karada, 1 yüzüyor (yumuşak geçiş) */
 		float yuz, oyuz;
+		/** Sahibi dururken yer değiştirmeye kalan (sağına, soluna, arkasına geçer); gezinti hızı */
+		int yerDegis = 160;
+		double gezHiz = 0.05;
+		/** Peşinden gelirken önüne düşmesin diye seçilen yan/arka nokta (sahibine göre) */
+		boolean kaymali;
+		double kayX, kayZ;
 	}
 
 	private static final Map<Integer, Takip> takipler = new HashMap<>();
@@ -229,6 +235,28 @@ public final class Petler {
 		KczClient.LOG.info(b.toString());
 	}
 
+	/** Nokta sahibinin görüş açısının önünde mi (bakış yönüne ±70 derece) */
+	private static boolean onunde(AbstractClientPlayer o, double x, double z) {
+		double dx = x - o.getX(), dz = z - o.getZ(), u = Math.sqrt(dx * dx + dz * dz);
+		if (u < 0.01) return false;
+		double a = Math.toRadians(o.getYRot());
+		return (dx * -Math.sin(a) + dz * Math.cos(a)) / u > 0.34;
+	}
+
+	/** Sahibinin yanında ya da arkasında rastgele bir nokta (önünde değil), rr blok uzakta */
+	private static double[] yanArka(AbstractClientPlayer o, net.minecraft.util.RandomSource r, double rr) {
+		double a = Math.toRadians(o.getYRot()), b = Math.toRadians(75 + r.nextDouble() * 210);
+		double fx = -Math.sin(a), fz = Math.cos(a), yx = Math.cos(a), yz = Math.sin(a);
+		return new double[] { o.getX() + (fx * Math.cos(b) + yx * Math.sin(b)) * rr, o.getZ() + (fz * Math.cos(b) + yz * Math.sin(b)) * rr };
+	}
+
+	/** Pet oraya gidebilir mi: zemin sahibininkine yakın ya da su (kuşlar her yere) */
+	private static boolean gidilir(Minecraft mc, AbstractClientPlayer o, PetModel m, double gx, double gz) {
+		if (m.ucar) return true;
+		double gy = zemin(mc, o, gx, o.getY() + 1.2, gz);
+		return !Double.isNaN(gy) && (Math.abs(gy - o.getY()) < 1.2 || !Double.isNaN(suYuzeyi(mc, gx, gy + 0.05, gz)));
+	}
+
 	/** Noktanın altındaki zemin; yoksa NaN */
 	private static double zemin(Minecraft mc, AbstractClientPlayer o, double x, double ust, double z) {
 		HitResult r = mc.level.clip(new ClipContext(new Vec3(x, ust, z), new Vec3(x, ust - 6, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, o));
@@ -277,7 +305,8 @@ public final class Petler {
 		// Yeni pet, ışınlanma, dünya değişimi: sahibinin sol arkasında belirir
 		if (yeni || !bekle && (uzak > 14 || Math.abs(o.getY() - t.y) > 8)) {
 			if (o == mc.player) bekliyor = false;
-			double aci = Math.toRadians(o.yBodyRot), hx = sx + Math.cos(aci) * 1.15 + Math.sin(aci) * 0.35, hz = sz + Math.sin(aci) * 1.15 - Math.cos(aci) * 0.35;
+			double[] h = yanArka(o, mc.level.getRandom(), 1.25);
+			double hx = h[0], hz = h[1];
 			double y = zemin(mc, o, hx, o.getY() + 1.2, hz);
 			t.dunya = mc.level;
 			t.pet = d.pet();
@@ -290,6 +319,7 @@ public final class Petler {
 			t.hiz = 0;
 			t.sahipDurgun = 0;
 			t.bekle = 60;
+			t.yerDegis = 160;
 			t.yuz = t.oyuz = 0;
 			return;
 		}
@@ -299,36 +329,62 @@ public final class Petler {
 		boolean afk = t.sahipDurgun > 200; // 10 saniye kıpırdamadı
 		if (bekle) t.hedefVar = false;
 		else {
-			// Sahibi uzaklaşınca peşinden: sahibine 1.8 blok kalana kadar, kendi bulunduğu taraftan yaklaşır
-			boolean takip = t.hedefVar && !t.gezer;
-			if (!takip && uzak > (sahipHiz > 0.02 ? 2.4 : 3.6)) takip = true;
+			// Sahibi yürüyüp uzaklaşınca peşinden gelir; sahibi sadece dönünce hiç kıpırdamaz (mesafe değişmez)
+			boolean takip = t.hedefVar && !t.gezer, basla = false;
+			if (!takip && uzak > (sahipHiz > 0.02 ? 2.4 : 3.6)) takip = basla = true;
 			if (takip) {
-				double k = 1.8 / Math.max(uzak, 0.001);
-				t.hedefX = sx + px * k;
-				t.hedefZ = sz + pz * k;
+				// Kendi bulunduğu taraftan yaklaşır, sahibine 1.8 blok kala durur. AFK değilken önüne geçmez:
+				// o taraf sahibinin önündeyse bir kez yanında/arkasında bir yer seçilir ve sahibiyle birlikte kayar
+				double k = 1.8 / Math.max(uzak, 0.001), hx = sx + px * k, hz = sz + pz * k;
+				if (basla) {
+					t.kaymali = !afk && onunde(o, hx, hz);
+					if (t.kaymali) {
+						double[] h = yanArka(o, r, 1.8);
+						t.kayX = h[0] - sx;
+						t.kayZ = h[1] - sz;
+					}
+				}
+				if (t.kaymali) {
+					hx = sx + t.kayX;
+					hz = sz + t.kayZ;
+				}
+				t.hedefX = hx;
+				t.hedefZ = hz;
 				t.hedefVar = true;
 				t.gezer = false;
 			} else if (afk && !t.hedefVar && --t.bekle <= 0) {
-				// AFK: sahibinin 1.5-3 blok etrafında bir yere gezinmeye gider
-				double a = r.nextDouble() * Math.PI * 2, rr = 1.5 + r.nextDouble() * 1.5, gx = sx + Math.cos(a) * rr, gz = sz + Math.sin(a) * rr;
-				double gy = zemin(mc, o, gx, o.getY() + 1.2, gz);
-				if (m.ucar || !Double.isNaN(gy) && (Math.abs(gy - o.getY()) < 1.2 || !Double.isNaN(suYuzeyi(mc, gx, gy + 0.05, gz)))) {
+				// AFK: sahibinin 1.5-3.2 blok etrafında (önü dahil) gezinir, arada koşar
+				double a = r.nextDouble() * Math.PI * 2, rr = 1.5 + r.nextDouble() * 1.7, gx = sx + Math.cos(a) * rr, gz = sz + Math.sin(a) * rr;
+				if (gidilir(mc, o, m, gx, gz)) {
 					t.hedefX = gx;
 					t.hedefZ = gz;
 					t.hedefVar = t.gezer = true;
+					t.gezHiz = r.nextFloat() < 0.3f ? 0.11 : 0.05;
 				}
-				t.bekle = 60 + r.nextInt(140);
+				t.bekle = 40 + r.nextInt(100);
+			} else if (!afk && !t.hedefVar && t.sahipDurgun > 40 && --t.yerDegis <= 0) {
+				// Sahibi duruyor: arada bir sağına, soluna ya da arkasına geçer (önüne gelmez)
+				double[] h = yanArka(o, r, 1.3 + r.nextDouble() * 1.0);
+				if (gidilir(mc, o, m, h[0], h[1])) {
+					t.hedefX = h[0];
+					t.hedefZ = h[1];
+					t.hedefVar = t.gezer = true;
+					t.gezHiz = 0.05;
+				}
+				t.yerDegis = 200 + r.nextInt(300);
 			}
 		}
 		double ux = t.hedefX - t.x, uz = t.hedefZ - t.z, kalan = Math.sqrt(ux * ux + uz * uz);
 		if (t.hedefVar && kalan < 0.15) {
+			// AFK gezintisinin sonunda arada bir zıplar ya da kendi etrafında döner
+			if (t.gezer && afk && r.nextFloat() < 0.35f) oynat(o.getId(), r.nextInt(2));
 			t.hedefVar = false;
 			t.gezer = false;
-			t.oturEsik = 30 + r.nextInt(110); // durunca hemen değil, biraz sonra oturur
+			t.oturEsik = afk ? 60 + r.nextInt(160) : 30 + r.nextInt(110); // durunca hemen değil, biraz sonra oturur
 		}
 		boolean yuzuyor = t.yuz > 0.5f;
 		double hiz = 0;
-		if (t.hedefVar) hiz = t.gezer ? 0.05 : Math.min(kalan * 0.22 + 0.03, Math.max(0.3, sahipHiz * 1.25));
+		if (t.hedefVar) hiz = t.gezer ? t.gezHiz : Math.min(kalan * 0.22 + 0.03, Math.max(0.3, sahipHiz * 1.25));
 		if (yuzuyor) hiz *= "penguen".equals(m.id) ? 1.4 : "kaplumbaga".equals(m.id) ? 0.9 : 0.6;
 		// Birden fırlamaz, birden durmaz
 		t.hiz = hiz = Math.min(kalan, t.hiz + (hiz - t.hiz) * (hiz > t.hiz ? 0.35 : 0.5));
