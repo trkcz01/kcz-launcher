@@ -429,8 +429,8 @@ public final class Petler {
 		double su = suYuzeyi(mc, t.x, (Double.isNaN(alt) ? t.y - 1 : alt) + 0.05, t.z);
 		boolean suda = !Double.isNaN(su) && (Double.isNaN(alt) || su - alt > 0.45);
 		boolean yuzer = suda && !m.ucar;
-		// Hemen oturmaz: sadece "otur" denince ya da sahibi AFK'yken bir süre durunca (kuşlar biraz uçunca konar)
-		boolean konar = (bekle || (m.ucar ? t.durma > 100 : afk && t.durma > t.oturEsik)) && !hep && !oynuyor && !suda;
+		// Kendiliğinden oturmaz (AFK'de de ayakta gezinir); sadece pet tuşuyla "otur, bekle" denince oturur
+		boolean konar = bekle && !hep && !oynuyor && !suda;
 		if (Double.isNaN(alt)) alt = bekle ? t.y : o.getY();
 		double sn = mc.level.getGameTime() + o.getId() % 40;
 		double hedefY;
