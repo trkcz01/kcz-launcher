@@ -703,14 +703,40 @@ pub async fn modlari_hazirla(mc: &str, yukleyici: &str, sessiz: bool) -> PathBuf
 /// Sodium kendi klasöründe durur ve "eklenti" sayılır: More Culling gibi bir optimizasyonla çakışırsa o çıkar,
 /// Sodium kalır. Shader açıkken çağrılmaz (Iris kendi uyumlu Sodium'unu getirir).
 pub async fn sodium_hazirla(mc: &str, yukleyici: &str, sessiz: bool) -> PathBuf {
+    // Nvidium Sodium'a bağlı: aynı klasöre, sadece NVIDIA kartta (başka kartta kendini kapatır ama boşuna yüklenmesin)
+    let mut g = vec![vec!["sodium"]];
+    if ayarlar::getir().istemci.nvidium && nvidia_kart().await {
+        g.push(vec!["nvidium"]);
+    }
     klasor_hazirla(
         "kcz-eklenti-sodium",
-        vec![vec!["sodium"]],
+        g,
         mc,
         yukleyici,
         if sessiz { None } else { Some("Sodium hazırlanıyor…") },
     )
     .await
+}
+
+/// Bilgisayarda NVIDIA ekran kartı var mı (Linux'ta NVIDIA'nın kendi sürücüsü gerekir: Nvidium nouveau'da çalışmaz)
+async fn nvidia_kart() -> bool {
+    if cfg!(target_os = "linux") {
+        return Path::new("/proc/driver/nvidia/version").exists();
+    }
+    let t = TARAMA.lock().unwrap().clone();
+    let t = match t {
+        Some(t) => t,
+        None => sistem_tara().await,
+    };
+    t["parcalar"].as_array().is_some_and(|l| {
+        l.iter().any(|p| {
+            p["ad"].as_str() == Some("Ekran kartı")
+                && p["deger"].as_str().is_some_and(|d| {
+                    let d = d.to_lowercase();
+                    ["nvidia", "geforce", "rtx", "gtx", "quadro"].iter().any(|x| d.contains(x))
+                })
+        })
+    })
 }
 
 /// Sodium'un Video Ayarları ekranını değiştiren parçası (config/sodium-mixins.properties)

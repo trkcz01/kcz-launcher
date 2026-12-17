@@ -692,5 +692,15 @@
  "Güçlü sistem sana uygun, açık kalabilir": "High-end mode suits you, keep it on",
  "Öneri: görüş mesafesini düşür": "Tip: lower your render distance",
  "Zaten en hafif ayardasın": "You're already on the lightest settings",
- "Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin": "Your PC is strong: try High-end mode"
+ "Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin": "Your PC is strong: try High-end mode",
+ "FPS ayarları": "FPS settings",
+ "Akıllı görüş, hızlandırma modları": "Smart view distance, speed-up mods",
+ "Akıllı görüş mesafesi": "Smart view distance",
+ "Sandık ve tabela hızlandırma": "Faster chests and signs",
+ "Arayüz hızlandırma": "Faster HUD",
+ "Işık hızlandırma (deneysel)": "Faster lighting (experimental)",
+ "NVIDIA hızlandırma": "NVIDIA boost",
+ "Hızlandırma modları: oyunu yeniden açınca": "Speed-up mods: after restarting the game",
+ "[ Öneriyi uygula ]": "[ Apply tip ]",
+ "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "One click to apply: KCZ Menu > Performance > FPS test"
 }

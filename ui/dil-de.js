@@ -1,6 +1,16 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Akıllı görüş mesafesi": "Intelligente Sichtweite",
+  "FPS uzun süre düşerse görüş mesafesi biraz kısılır, düzelince geri gelir. Oyun içinden de açılıp kapanır.": "Bleiben die FPS niedrig, sinkt die Sichtweite etwas und kehrt zurück, wenn es besser wird. Auch im Spiel umschaltbar.",
+  "Sandık ve tabela hızlandırma": "Schnellere Truhen und Schilder",
+  "Sandık, tabela ve yatak çok olan yerlerde FPS artar (Enhanced Block Entities). 1.21.1 ve 1.20.1, Fabric/Quilt.": "Mehr FPS bei vielen Truhen, Schildern und Betten (Enhanced Block Entities). 1.21.1 und 1.20.1, Fabric/Quilt.",
+  "Arayüz hızlandırma": "Schnelleres HUD",
+  "Ekrandaki yazılar ve göstergeler daha seyrek çizilir (Exordium). 1.21.1 ve 1.20.1, Fabric/Quilt.": "Texte und HUD werden seltener gezeichnet (Exordium). 1.21.1 und 1.20.1, Fabric/Quilt.",
+  "Işık hızlandırma": "Schnelleres Licht",
+  "Deneysel. Işık hesabı çok çekirdekle yapılır, chunk'lar daha az takılır (ScalableLux).": "Experimentell. Licht wird mit mehreren Kernen berechnet, Chunks ruckeln weniger (ScalableLux).",
+  "NVIDIA hızlandırma": "NVIDIA-Boost",
+  "Sadece NVIDIA ekran kartında kurulur, FPS'i çok artırabilir (Nvidium). Sodium açıkken, shader kapalıyken çalışır.": "Nur auf NVIDIA-Grafikkarten, kann die FPS stark erhöhen (Nvidium). Mit Sodium an und Shadern aus.",
   "Atlamak için tıkla": "Klicken zum Überspringen",
   "Göster ▾": "Anzeigen ▾",
   "Gizle ▴": "Ausblenden ▴",

@@ -19,6 +19,8 @@ import net.minecraft.network.chat.Component;
 public class SistemEkrani extends KczEkranTabani {
 	private final Screen onceki;
 	private final boolean dusuk;
+	/** FPS ayarları ekranı (KCZ Menü > Performans > FPS ayarları) */
+	private final boolean fps;
 
 	private record Satir(String ad, BooleanSupplier acik, Supplier<String> deger, Runnable tik) {
 	}
@@ -33,11 +35,29 @@ public class SistemEkrani extends KczEkranTabani {
 	private int pw, ph, px, py, sw, solX, sagX, y0;
 
 	public SistemEkrani(Screen onceki, boolean dusuk) {
-		super(Component.literal(dusuk ? Dil.t("Düşük sistem") : Dil.t("Güçlü sistem")));
+		this(onceki, dusuk, false);
+	}
+
+	/** FPS ayarları: akıllı görüş hemen uygulanır; modlar launcher'dan kurulur, oyunu yeniden açınca gelir */
+	public static SistemEkrani fpsAyarlari(Screen onceki) {
+		return new SistemEkrani(onceki, false, true);
+	}
+
+	private SistemEkrani(Screen onceki, boolean dusuk, boolean fps) {
+		super(Component.literal(fps ? Dil.t("FPS ayarları") : dusuk ? Dil.t("Düşük sistem") : Dil.t("Güçlü sistem")));
 		this.onceki = onceki;
 		this.dusuk = dusuk;
+		this.fps = fps;
 		Ayar a = Ayar.get();
-		if (dusuk) {
+		if (fps) {
+			satirlar.add(new Satir(Dil.t("Akıllı görüş mesafesi"), () -> a.akilliGorus, null, () -> a.akilliGorus = !a.akilliGorus));
+			satirlar.add(new Satir(Dil.t("Görüş en az"), null, () -> String.valueOf(a.dusuk.gorusAlt), () -> a.dusuk.gorusAlt = sonraki(GORUS_ALT, a.dusuk.gorusAlt)));
+			satirlar.add(new Satir(Dil.t("Hedef FPS"), null, () -> String.valueOf(a.hedefFps), () -> a.hedefFps = sonraki(HEDEF_FPS, a.hedefFps)));
+			satirlar.add(new Satir(Dil.t("Sandık ve tabela hızlandırma"), () -> a.blokHizli, null, () -> a.blokHizli = !a.blokHizli));
+			satirlar.add(new Satir(Dil.t("Arayüz hızlandırma"), () -> a.arayuzHizli, null, () -> a.arayuzHizli = !a.arayuzHizli));
+			satirlar.add(new Satir(Dil.t("Işık hızlandırma (deneysel)"), () -> a.isikHizli, null, () -> a.isikHizli = !a.isikHizli));
+			satirlar.add(new Satir(Dil.t("NVIDIA hızlandırma"), () -> a.nvidium, null, () -> a.nvidium = !a.nvidium));
+		} else if (dusuk) {
 			satirlar.add(new Satir(Dil.t("Düşük sistem"), () -> a.dusukSistem, null, () -> {
 				a.dusukSistem = !a.dusukSistem;
 				if (a.dusukSistem) a.gucluSistem = false;
@@ -146,11 +166,12 @@ public class SistemEkrani extends KczEkranTabani {
 		int lx = px + 10, ly = py + 10;
 		g.fill(lx, ly, lx + 16, ly + 16, vurgu);
 		g.text(this.font, "K", lx + 5, ly + 4, Ayar.ustYazi(vurgu), false);
-		g.text(this.font, (dusuk ? Dil.t("Düşük sistem") : Dil.t("Güçlü sistem")) + Dil.t(" · ayrıntılar"), lx + 22, ly + 4, yazi, true);
-		String ipucu = Dil.t("Esc ile geri dön");
+		g.text(this.font, fps ? Dil.t("FPS ayarları") : (dusuk ? Dil.t("Düşük sistem") : Dil.t("Güçlü sistem")) + Dil.t(" · ayrıntılar"), lx + 22, ly + 4, yazi, true);
+		// Modlar oyun açılırken yüklenir: değişiklik bir sonraki açılışta gelir
+		String ipucu = fps ? Dil.t("Hızlandırma modları: oyunu yeniden açınca") : Dil.t("Esc ile geri dön");
 		g.text(this.font, ipucu, px + pw - 10 - this.font.width(ipucu), ly + 4, soluk, false);
 
-		boolean anaAcik = satirlar.get(0).acik().getAsBoolean();
+		boolean anaAcik = fps || satirlar.get(0).acik().getAsBoolean();
 		for (int i = 0; i < satirlar.size(); i++) {
 			Satir s = satirlar.get(i);
 			int x = satirX(i), y = satirY(i), w = satirW(i);

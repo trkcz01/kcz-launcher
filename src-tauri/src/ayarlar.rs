@@ -109,6 +109,16 @@ pub struct Istemci {
     pub otomatik_ram: bool,
     /// Tek oyunculuda hızlı chunk yükleme (C2ME, deneysel)
     pub hizli_dunya: bool,
+    /// FPS düşünce görüş mesafesi kendiliğinden kısılır, düzelince geri gelir (KCZ Client)
+    pub akilli_gorus: bool,
+    /// Sandık ve tabelaları hızlı çizer (Enhanced Block Entities, Fabric/Quilt)
+    pub blok_hizli: bool,
+    /// Ekrandaki yazı ve göstergeleri daha seyrek çizer (Exordium, Fabric/Quilt)
+    pub arayuz_hizli: bool,
+    /// Işık hesabını hızlandırır (ScalableLux, deneysel)
+    pub isik_hizli: bool,
+    /// NVIDIA kartlarda Sodium'un çizimini hızlandırır (Nvidium; sadece NVIDIA kartta kurulur)
+    pub nvidium: bool,
     /// Sunucu şifresi (/login) hatırlansın, aynı sunucuda otomatik girilsin (sifre.rs)
     pub sifre_hatirla: bool,
     /// Sessiz giriş: şifre kayıtlıysa sunucunun giriş mesajları giriş bitene kadar gizlenir
@@ -168,6 +178,11 @@ impl Default for Istemci {
             pet_siniri: 8,
             otomatik_ram: true,
             hizli_dunya: false,
+            akilli_gorus: true,
+            blok_hizli: true,
+            arayuz_hizli: true,
+            isik_hizli: false,
+            nvidium: true,
             sifre_hatirla: true,
             sifre_sessiz: true,
             kayit: false,

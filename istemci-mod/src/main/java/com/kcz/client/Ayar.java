@@ -108,6 +108,14 @@ public class Ayar {
 	public int ramGb = 0;
 	/** Tek oyunculu dünyada daha hızlı chunk yükleme (C2ME, deneysel; oyunu açınca uygulanır) */
 	public boolean hizliDunya = false;
+	/** Akıllı görüş mesafesi: FPS hedefin altına uzun süre düşerse görüş bir kademe kısılır, düzelince geri gelir (herkes için) */
+	public boolean akilliGorus = true;
+	/** FPS modları (launcher kurar, oyunu yeniden açınca uygulanır): sandık/tabela (Enhanced Block Entities), arayüz (Exordium),
+	 *  ışık (ScalableLux, deneysel), NVIDIA kartlar (Nvidium) */
+	public boolean blokHizli = true;
+	public boolean arayuzHizli = true;
+	public boolean isikHizli = false;
+	public boolean nvidium = true;
 
 	/** Zayıf bilgisayarlar: FPS için kısılanlar */
 	public static class Dusuk {

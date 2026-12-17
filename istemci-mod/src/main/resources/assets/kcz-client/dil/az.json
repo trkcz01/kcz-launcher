@@ -669,5 +669,15 @@
  "Güçlü sistem sana uygun, açık kalabilir": "Güclü sistem sənə uyğundur, açıq qala bilər",
  "Öneri: görüş mesafesini düşür": "Məsləhət: görüş məsafəsini azalt",
  "Zaten en hafif ayardasın": "Artıq ən yüngül ayardasan",
- "Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin": "Kompüterin güclüdür: Güclü sistemi yoxlaya bilərsən"
+ "Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin": "Kompüterin güclüdür: Güclü sistemi yoxlaya bilərsən",
+ "FPS ayarları": "FPS ayarları",
+ "Akıllı görüş, hızlandırma modları": "Ağıllı görmə, sürətləndirmə modları",
+ "Akıllı görüş mesafesi": "Ağıllı görmə məsafəsi",
+ "Sandık ve tabela hızlandırma": "Sandıq və lövhə sürətləndirmə",
+ "Arayüz hızlandırma": "İnterfeys sürətləndirmə",
+ "Işık hızlandırma (deneysel)": "İşıq sürətləndirmə (sınaq)",
+ "NVIDIA hızlandırma": "NVIDIA sürətləndirmə",
+ "Hızlandırma modları: oyunu yeniden açınca": "Sürətləndirmə modları: oyunu yenidən açanda",
+ "[ Öneriyi uygula ]": "[ Tövsiyəni tətbiq et ]",
+ "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "Bir kliklə tətbiq et: KCZ Menyu > Performans > FPS testi"
 }

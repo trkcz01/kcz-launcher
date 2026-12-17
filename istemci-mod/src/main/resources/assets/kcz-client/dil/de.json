@@ -693,5 +693,15 @@
  "Güçlü sistem sana uygun, açık kalabilir": "Stark-Modus passt, kann an bleiben",
  "Öneri: görüş mesafesini düşür": "Tipp: Sichtweite verringern",
  "Zaten en hafif ayardasın": "Du nutzt schon die leichtesten Einstellungen",
- "Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin": "Dein PC ist stark: probier den Stark-Modus"
+ "Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin": "Dein PC ist stark: probier den Stark-Modus",
+ "FPS ayarları": "FPS-Einstellungen",
+ "Akıllı görüş, hızlandırma modları": "Intelligente Sichtweite, Beschleuniger-Mods",
+ "Akıllı görüş mesafesi": "Intelligente Sichtweite",
+ "Sandık ve tabela hızlandırma": "Schnellere Truhen und Schilder",
+ "Arayüz hızlandırma": "Schnelleres HUD",
+ "Işık hızlandırma (deneysel)": "Schnelleres Licht (experimentell)",
+ "NVIDIA hızlandırma": "NVIDIA-Boost",
+ "Hızlandırma modları: oyunu yeniden açınca": "Beschleuniger-Mods: nach Neustart des Spiels",
+ "[ Öneriyi uygula ]": "[ Tipp anwenden ]",
+ "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "Mit einem Klick: KCZ-Menü > Leistung > FPS-Test"
 }

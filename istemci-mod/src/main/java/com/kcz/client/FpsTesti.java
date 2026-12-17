@@ -34,6 +34,9 @@ public final class FpsTesti {
 	private static long sonKare;
 	private static double[] sonuc1, sonuc2;
 	private static long sonucBitis;
+	/** Testin önerisi: KCZ Menü'deki satır 2 dakika "Öneriyi uygula" olur, tıklayınca uygulanır */
+	private static Runnable oneri;
+	private static long oneriBitis;
 
 	public static boolean calisiyor() {
 		return asama != Asama.YOK && asama != Asama.SONUC;
@@ -41,12 +44,23 @@ public final class FpsTesti {
 
 	/** Menüdeki satırın sağındaki yazı */
 	public static String durum() {
-		return calisiyor() ? Dil.t("[ Ölçülüyor… ]") : Dil.t("[ Başlat ]");
+		return calisiyor() ? Dil.t("[ Ölçülüyor… ]") : oneriVar() ? Dil.t("[ Öneriyi uygula ]") : Dil.t("[ Başlat ]");
+	}
+
+	private static boolean oneriVar() {
+		return oneri != null && System.currentTimeMillis() < oneriBitis;
 	}
 
 	public static void baslat() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || calisiyor()) return;
+		if (oneriVar()) {
+			oneri.run();
+			oneri = null;
+			Ayar.kaydet();
+			return;
+		}
+		oneri = null;
 		Ayar a = Ayar.get();
 		eskiDusuk = a.dusukSistem;
 		eskiGuclu = a.gucluSistem;
@@ -149,6 +163,27 @@ public final class FpsTesti {
 		asama = Asama.SONUC;
 		sonucBitis = System.currentTimeMillis() + 14000;
 		kareler.clear();
+		oneriBelirle(mc);
+	}
+
+	/** Sonuç yazılarıyla aynı karar: uygulanabilir bir öneri varsa sakla */
+	private static void oneriBelirle(Minecraft mc) {
+		oneri = null;
+		if (sonuc1 == null || sonuc1[0] <= 0) return;
+		Ayar a = Ayar.get();
+		if (sonuc2 != null && sonuc2[0] > 0) {
+			int fark = (int) Math.round((sonuc2[0] / sonuc1[0] - 1) * 100);
+			if ("dusuk".equals(deneme) && (fark >= 15 || sonuc1[0] < 50 && fark >= 8)) oneri = () -> { a.dusukSistem = true; a.gucluSistem = false; };
+			else if ("guclu".equals(deneme) && sonuc1[0] < 45 && fark >= 15) oneri = () -> a.gucluSistem = false;
+		} else if (a.dusukSistem && sonuc1[0] < 40 && mc.options.renderDistance().get() > 4) {
+			oneri = () -> {
+				var op = Minecraft.getInstance().options;
+				op.renderDistance().set(Math.max(4, op.renderDistance().get() - 2));
+				op.save();
+			};
+		}
+		if (oneri == null && sonuc1[0] >= 120 && !a.gucluSistem && !a.dusukSistem) oneri = () -> a.gucluSistem = true;
+		oneriBitis = System.currentTimeMillis() + 120_000;
 	}
 
 	private static void iptal() {
@@ -208,5 +243,6 @@ public final class FpsTesti {
 			l.add(sonuc1[0] < 40 ? Dil.t("Öneri: görüş mesafesini düşür") : Dil.t("Zaten en hafif ayardasın"));
 		}
 		if (sonuc1[0] >= 120 && !Ayar.get().gucluSistem && !Ayar.get().dusukSistem) l.add(Dil.t("Bilgisayarın güçlü: Güçlü sistemi deneyebilirsin"));
+		if (oneriVar()) l.add(Dil.t("Tek tıkla uygula: KCZ Menü > Performans > FPS testi"));
 	}
 }

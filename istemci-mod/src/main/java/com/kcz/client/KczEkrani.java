@@ -150,6 +150,9 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(new Satir(Dil.t("Akıllı FPS"), null, null, () -> ad(AKILLI_FPS, AKILLI_FPS_AD, a.akilliFps),
 						() -> a.akilliFps = secimAdim(AKILLI_FPS, a.akilliFps), null));
 				satirlar.add(new Satir(Dil.t("FPS testi"), Dil.t("30 sn kendini ölçer, öneri verir"), null, FpsTesti::durum, FpsTesti::baslat, null));
+				// Akıllı görüş + hızlandırma modları (⋮ ya da tıklayınca açılır)
+				satirlar.add(new Satir(Dil.t("FPS ayarları"), Dil.t("Akıllı görüş, hızlandırma modları"), () -> a.akilliGorus, null,
+						() -> a.akilliGorus = !a.akilliGorus, () -> Uyum.ekranAc(SistemEkrani.fpsAyarlari(this))));
 				// İki küçük anahtar yan yana
 				satirlar.add(anahtar(Dil.t("Arka planda FPS düşür"), Dil.t("Alt-Tab'da bilgisayarı yormaz"), () -> a.arkaplanFps, () -> a.arkaplanFps = !a.arkaplanFps));
 				if (Kenarliksiz.destekleniyor())

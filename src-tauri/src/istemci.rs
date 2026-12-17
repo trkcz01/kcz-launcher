@@ -112,6 +112,11 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("otomatikRam", json!(i.otomatik_ram)),
         ("ramGb", json!(ayarlar::etkin_ram(&a))),
         ("hizliDunya", json!(i.hizli_dunya)),
+        ("akilliGorus", json!(i.akilli_gorus)),
+        ("blokHizli", json!(i.blok_hizli)),
+        ("arayuzHizli", json!(i.arayuz_hizli)),
+        ("isikHizli", json!(i.isik_hizli)),
+        ("nvidium", json!(i.nvidium)),
         ("sifreHatirla", json!(i.sifre_hatirla)),
         ("sifreSessiz", json!(i.sifre_sessiz)),
         ("kayit", json!(i.kayit)),
@@ -266,6 +271,11 @@ pub fn ayar_geri_oku() {
         "petSiniri",
         "otomatikRam",
         "hizliDunya",
+        "akilliGorus",
+        "blokHizli",
+        "arayuzHizli",
+        "isikHizli",
+        "nvidium",
     ] {
         if let Some(v) = j.get(k) {
             if i.get(k) != Some(v) && (v.is_boolean() || v.is_number() || v.is_string()) {
@@ -373,6 +383,24 @@ pub async fn klasorler_hazirla(mc: &str, tur: &str, a: &Ayarlar) -> Vec<PathBuf>
     // Sodium: shader açıkken Iris'in istediği Sodium zaten geldi (en yenisi Iris ile uyumsuz olabilir)
     if a.sodium && mod_yukleyici_fabric(tur) && !IRIS_OTURUMU.load(std::sync::atomic::Ordering::Relaxed) {
         k.push(performans::sodium_hazirla(mc, tur, false).await);
+    }
+    // FPS modları (KCZ Menü > Performans > FPS ayarları). Bulunmayan sürümde kurulmaz (Modrinth'te yoksa atlanır).
+    if mod_yukleyici_fabric(tur) {
+        let mut g: Vec<Vec<&str>> = vec![];
+        if i.blok_hizli {
+            g.push(vec!["ebe"]);
+        }
+        if i.arayuz_hizli {
+            g.push(vec!["exordium"]);
+        }
+        if i.isik_hizli {
+            g.push(vec!["scalablelux"]);
+        }
+        if !g.is_empty() {
+            k.push(performans::klasor_hazirla("kcz-eklenti-fps", g, mc, tur, Some("FPS modları hazırlanıyor…")).await);
+        }
+    } else if i.isik_hizli && tur == "neoforge" {
+        k.push(performans::klasor_hazirla("kcz-eklenti-fps", vec![vec!["scalablelux"]], mc, tur, Some("FPS modları hazırlanıyor…")).await);
     }
     // Uzak görüş (Bobby): düşük sistemde yüklenmez
     if i.uzak_gorus && !i.dusuk_sistem {

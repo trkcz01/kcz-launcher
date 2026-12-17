@@ -64,7 +64,7 @@ public final class Performans {
 		efektBulanik = g && a.guclu.bulaniklik;
 
 		fpsSiniri(mc, a);
-		dinamikGorus(mc, d && a.dusuk.dinamikGorus, a);
+		dinamikGorus(mc, a.akilliGorus && (!d || a.dusuk.dinamikGorus), a);
 	}
 
 	/** Oyun kapanırken: geçici değerleri geri al */
