@@ -4338,7 +4338,7 @@ async function panelYukle() {
   if (on.ok) { ypOneriler = Array.isArray(on.veri) ? on.veri : []; onerileriCiz(); }
   if (yon.ok) yoneticileriCiz(Array.isArray(yon.veri) ? yon.veri : []);
   panelDuyurulariYukle();
-  surumleriYukle();
+  ypSurumleriYukle();
   // Panel açıkken aktif sayısı 30 sn'de bir tazelenir; sayfadan çıkınca durur
   clearInterval(ypZamanlayici);
   ypZamanlayici = setInterval(async () => {
@@ -4524,7 +4524,7 @@ function betaKisileriCiz(liste) {
     k.append(s);
   });
 }
-async function surumleriYukle() {
+async function ypSurumleriYukle() {
   const r = await api.yoneticiSurumler();
   if (!r.ok) {
     ypSurumler = [];
@@ -4549,7 +4549,7 @@ $('ypSurumYayinla').addEventListener('click', async () => {
   b.disabled = true; $('ypSurumSec').disabled = true; b.textContent = 'Yayınlanıyor…';
   const r = await api.yoneticiSurumYayinla(surum);
   if (r.ok) bildirim(`${surum} herkese yayınlandı.`); else panelHata(r);
-  surumleriYukle();
+  ypSurumleriYukle();
 });
 $('ypBetaEkle').addEventListener('click', async () => {
   const kod = $('ypBetaKod').value.replace(/\D/g, '');
