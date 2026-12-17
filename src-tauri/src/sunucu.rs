@@ -1237,7 +1237,9 @@ pub async fn sosyal(islem: String, veri: Option<Value>) -> Value {
         };
         govde.insert("p_uuid".into(), json!(&u));
         govde.insert("p_sir".into(), json!(s));
-        let v = rpc(&islem, Value::Object(govde), None).await.map_err(kimlik_hatasi)?;
+        // Kasa: bu bilgisayarda yönetici girişi varsa belirteç de gider (yönetici sınırsız açar); yoksa normal
+        let yb = if matches!(islem.as_str(), "kasa_durum" | "kasa_ac") { belirtec().await.ok() } else { None };
+        let v = rpc(&islem, Value::Object(govde), yb.as_deref()).await.map_err(kimlik_hatasi)?;
         if islem == "bilgilerimi_sil" {
             // Eski ID unutulsun: sonraki işlemde yeni ID alınır
             *KOD.lock().unwrap() = None;

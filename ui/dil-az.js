@@ -1,6 +1,11 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Atlamak için tıkla": "Keçmək üçün klikləyin",
+  "Göster ▾": "Göstər ▾",
+  "Gizle ▴": "Gizlət ▴",
+  "7. gün nadir, 28. gün destansı kasa": "7-ci gün nadir, 28-ci gün dastan sandıq",
+  "Sende olan bir şey tekrar çıkarsa parça verilir. Kilitli bir eşyaya tıkla: parçan yetiyorsa onu alırsın. Kasalar satılmaz, sadece kazanılır.": "Səndə olan bir şey yenə çıxsa, parça verilir. Kilidli əşyaya klikləyin: parçan çatırsa, onu alırsan. Sandıqlar satılmır, yalnız qazanılır.",
   "Oyuna ayrılan bellek. Otomatik: bilgisayarına göre seçilir (8 GB'ta 3, 16 GB'ta 6).": "Oyuna verilən yaddaş. Avtomatik: kompüterinə görə seçilir (8 GB-da 3, 16 GB-da 6).",
   "Pet sınırı": "Pet limiti",
   "Kalabalıkta en yakındaki petler çizilir, FPS düşmez. Düşük sistemde en çok 4.": "İzdihamda yalnız ən yaxın petlər çəkilir, FPS düşmür. Zəif sistemdə ən çox 4.",

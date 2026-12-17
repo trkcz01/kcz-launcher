@@ -1,6 +1,11 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Atlamak için tıkla": "Klicken zum Überspringen",
+  "Göster ▾": "Anzeigen ▾",
+  "Gizle ▴": "Ausblenden ▴",
+  "7. gün nadir, 28. gün destansı kasa": "Tag 7: seltene Kiste, Tag 28: epische Kiste",
+  "Sende olan bir şey tekrar çıkarsa parça verilir. Kilitli bir eşyaya tıkla: parçan yetiyorsa onu alırsın. Kasalar satılmaz, sadece kazanılır.": "Doppelte Gegenstände geben Splitter. Klick auf ein gesperrtes Item: mit genug Splittern gehört es dir. Kisten werden nicht verkauft, nur verdient.",
   "Oyuna ayrılan bellek. Otomatik: bilgisayarına göre seçilir (8 GB'ta 3, 16 GB'ta 6).": "Arbeitsspeicher fürs Spiel. Automatisch: passend zu deinem PC (3 GB bei 8 GB, 6 GB bei 16 GB).",
   "Pet sınırı": "Pet-Limit",
   "Kalabalıkta en yakındaki petler çizilir, FPS düşmez. Düşük sistemde en çok 4.": "In der Menge werden nur die nächsten Pets gezeichnet, FPS bleiben stabil. Im Schwach-Modus höchstens 4.",

@@ -870,26 +870,28 @@
           <span class="kasa-cip parcali"><svg viewBox="0 0 24 24"><path d="M12 3l3 6 6 .9-4.5 4.3 1 6.3L12 17.6 6.5 20.5l1-6.3L3 9.9 9 9z"/></svg><b id="kasaParca">0</b> <span>parça</span></span>
         </div>
       </div>
-      <div class="kasa-raflar" id="kasaRaflar"></div>
-      <div class="kasa-govde">
-        <div class="kasa-sahne" id="kasaSahne">
-          <div class="kasa-isin" aria-hidden="true"></div>
-          <div class="kasa-sonuc" id="kasaSonuc" hidden></div>
-          <div class="kasa-yer" id="kasaYer" aria-hidden="true"></div>
-          <div class="kasa-odul" id="kasaOdul" hidden></div>
+      <div class="kasa-sahne" id="kasaSahne">
+        <div class="kasa-isin" aria-hidden="true"></div>
+        <div class="kasa-sonuc" id="kasaSonuc" hidden></div>
+        <div class="kasa-yer" id="kasaYer" aria-hidden="true"></div>
+        <div class="kasa-kivilcim" id="kasaKivilcim" aria-hidden="true"></div>
+        <div class="kasa-odul" id="kasaOdul" hidden></div>
+        <small class="kasa-atla" id="kasaAtla">Atlamak için tıkla</small>
+        <div class="kasa-alt">
+          <div class="kasa-turler" id="kasaRaflar"></div>
           <div class="kasa-dugmeler"><button class="birincil kasa-ac" id="kasaAc">Kasa aç</button><button class="ikincil kasa-tak" id="kasaTak" hidden>Hemen tak</button></div>
-        </div>
-        <aside class="kasa-yan">
-          <div class="kasa-kart"><span>Sonraki oyun kasası</span><b id="kasaDk">0/120 dk</b><div class="pet-cubuk"><i id="kasaDkCubuk"></i></div><small id="kasaGunde">Bugün 0/3</small></div>
-          <div class="kasa-kart"><span>Giriş serisi</span><b id="kasaSeri">0/7 gün</b><div class="pet-cubuk"><i id="kasaSeriCubuk"></i></div><small>7. gün nadir kasa, 28. gün destansı kasa</small></div>
-          <div class="kasa-kart"><span>Koleksiyon</span><b id="kasaKoleksiyonSayi">0/0</b><div class="pet-cubuk"><i id="kasaKoleksiyonCubuk"></i></div><small>Kasalar satılmaz, sadece kazanılır.</small></div>
           <div class="kasa-sans" id="kasaSans"></div>
-        </aside>
+        </div>
       </div>
-      <div class="kasa-koleksiyon">
+      <div class="kasa-bilgi">
+        <div class="kasa-kart"><span>Sonraki oyun kasası</span><b id="kasaDk">0/120 dk</b><div class="pet-cubuk"><i id="kasaDkCubuk"></i></div><small id="kasaGunde">Bugün 0/3</small></div>
+        <div class="kasa-kart"><span>Giriş serisi</span><b id="kasaSeri">0/7 gün</b><div class="pet-cubuk"><i id="kasaSeriCubuk"></i></div><small>7. gün nadir, 28. gün destansı kasa</small></div>
+        <button type="button" class="kasa-kart kasa-kol-dugme" id="kasaKolAc"><span>Koleksiyon</span><b id="kasaKoleksiyonSayi">0/0</b><div class="pet-cubuk"><i id="kasaKoleksiyonCubuk"></i></div><small id="kasaKolYazi">Göster ▾</small></button>
+      </div>
+      <div class="kasa-koleksiyon" id="kasaKoleksiyon" hidden>
         <div class="kasa-kol-bas"><b>Kasadan çıkabilecekler</b><div class="koz-suzgec" id="kasaSuzgec"></div></div>
-        <div class="koz-raf" id="kasaRaf"></div>
-        <small class="dolap-not">Sende olan bir şey tekrar çıkarsa parça verilir. Kilitli bir eşyaya tıkla: parçan yetiyorsa onu alırsın.</small>
+        <div id="kasaRaf"></div>
+        <small class="dolap-not">Sende olan bir şey tekrar çıkarsa parça verilir. Kilitli bir eşyaya tıkla: parçan yetiyorsa onu alırsın. Kasalar satılmaz, sadece kazanılır.</small>
       </div>
     </section>
     <section class="sayfa" id="sayfa-galeri">

@@ -1,6 +1,11 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Atlamak için tıkla": "Click to skip",
+  "Göster ▾": "Show ▾",
+  "Gizle ▴": "Hide ▴",
+  "7. gün nadir, 28. gün destansı kasa": "Day 7: rare crate, day 28: epic crate",
+  "Sende olan bir şey tekrar çıkarsa parça verilir. Kilitli bir eşyaya tıkla: parçan yetiyorsa onu alırsın. Kasalar satılmaz, sadece kazanılır.": "If you get something you already have, you get shards. Click a locked item: if you have enough shards, you get it. Crates aren't sold, only earned.",
   "Oyuna ayrılan bellek. Otomatik: bilgisayarına göre seçilir (8 GB'ta 3, 16 GB'ta 6).": "Memory given to the game. Automatic: picked for your PC (3 GB on 8 GB, 6 GB on 16 GB).",
   "Pet sınırı": "Pet limit",
   "Kalabalıkta en yakındaki petler çizilir, FPS düşmez. Düşük sistemde en çok 4.": "In crowds only the nearest pets are drawn, so FPS stays up. At most 4 in Low-end mode.",
