@@ -37,12 +37,10 @@ public class KczEkrani extends KczEkranTabani {
 			Dil.t("Hemen uygulanır · ⋮ ile ayrıntılar"),
 			Dil.t("Oyunu kapatıp açınca uygulanır"),
 			Dil.t("Mesaj at · sunucuna çağır · yanına katıl"),
-			Dil.t("Petin, konuşması ve sesleri · hemen uygulanır") };
+			Dil.t("Petin ve sesleri · hemen uygulanır") };
 	private static final int EKLENTI_SEKMESI = 6, ARKADAS_SEKMESI = 7, ESC_SEKMESI = 2, PET_SEKMESI = 8;
 	/** Kenar çubuğundaki sıra (Arkadaşlar en üstte, Petler Hareket'in altında) */
 	private static final int[] SEKME_SIRA = { 1, 2, 3, 4, 6, 7, 8, 0, 5 };
-	private static final String[] PET_KONUS = { "sesli", "yazi", "kapali" };
-	private static final String[] PET_KONUS_AD = { Dil.t("Sesli"), Dil.t("Sadece yazı"), Dil.t("Kapalı") };
 	private static final String[] PET_SINIR = { "4", "8", "12", "24" };
 	private static final String[] PET_SINIR_AD = { "4", "8", "12", Dil.t("Hepsi") };
 	private static int sekme = 0;
@@ -161,8 +159,6 @@ public class KczEkrani extends KczEkranTabani {
 			case PET_SEKMESI -> {
 				satirlar.add(new Satir(Dil.t("Petler"), Dil.t("KCZ kullananların peti"), null, () -> ad(PETLER, PETLER_AD, a.petler),
 						() -> a.petler = secimAdim(PETLER, a.petler), null));
-				satirlar.add(new Satir(Dil.t("Pet konuşması"), Dil.t("AFK kalınca, yanına biri gelince… düşük sistemde de"), null,
-						() -> ad(PET_KONUS, PET_KONUS_AD, a.petKonus), () -> a.petKonus = secimAdim(PET_KONUS, a.petKonus), null));
 				satirlar.add(new Satir(Dil.t("Pet sınırı"), Dil.t("Kalabalıkta en yakındakiler · düşük sistemde en çok 4"), null,
 						() -> ad(PET_SINIR, PET_SINIR_AD, String.valueOf(a.petSiniri)),
 						() -> a.petSiniri = Integer.parseInt(secimAdim(PET_SINIR, String.valueOf(a.petSiniri))), null));

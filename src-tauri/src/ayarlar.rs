@@ -103,8 +103,6 @@ pub struct Istemci {
     pub ses_sadece_arkadas: bool,
     /// Arkadaş oyuna girince bildir (launcher ve oyun)
     pub arkadas_bildirim: bool,
-    /// Petler ara sıra konuşur: "sesli", "yazi" (sadece balon) ya da "kapali"
-    pub pet_konus: String,
     /// Petler ara sıra hayvan sesi çıkarır
     pub pet_ses: bool,
     /// Aynı anda en çok kaç pet çizilir (en yakındakiler)
@@ -169,7 +167,6 @@ impl Default for Istemci {
             yakin_ses: false,
             ses_sadece_arkadas: true,
             arkadas_bildirim: true,
-            pet_konus: "sesli".into(),
             pet_ses: true,
             pet_siniri: 8,
             otomatik_ram: true,

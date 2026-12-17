@@ -34,7 +34,6 @@ public final class PetCizici {
 				var mc = Minecraft.getInstance();
 				var kamera = c.levelState().cameraRenderState.pos;
 				float kt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-				Petler.gorus(c.gameRenderer().mainCamera().getViewRotationProjectionMatrix(new org.joml.Matrix4f()));
 				for (Petler.Cizim p : Petler.hazirla(kamera.x, kamera.y, kamera.z, kt, c.gameRenderer().mainCamera().isDetached())) {
 					Identifier doku = p.model().skinli ? p.sahip().getSkin().body().texturePath() : doku(p.model(), p.renk());
 					c.submitNodeCollector().submitCustomGeometry(c.poseStack(), RenderTypes.entityCutoutCull(doku), (yer, v) -> p.model().yaz(p.kemik(),

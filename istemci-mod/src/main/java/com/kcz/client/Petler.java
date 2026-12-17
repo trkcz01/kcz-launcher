@@ -480,28 +480,8 @@ public final class Petler {
 		mc.level.addParticle(p, x + (r.nextDouble() - 0.5) * 0.8, y + 0.1 + r.nextDouble() * 0.7, z + (r.nextDouble() - 0.5) * 0.8, 0, 0.02, 0);
 	}
 
-	/** Konuşma balonu için: bu karede her petin başının üstü (sahibinin varlık numarasıyla) ve kameranın yeri */
-	static final Map<Integer, double[]> balonYeri = new HashMap<>();
-	static volatile double[] kamera = new double[3];
-	/** Bu karenin görüş (izdüşüm × kamera dönüşü) matrisi: balonlar ekranda tam petin üstüne gelsin */
-	static volatile org.joml.Matrix4f gorus = null;
-
-	public static void gorus(org.joml.Matrix4f m) {
-		gorus = m;
-	}
-	/** Titreyen petler: sahibinin numarası -> bitiş (oyun tick'i) */
-	private static final Map<Integer, Long> titreyen = new HashMap<>();
-
-	static void titret(int kim, int tick) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null) titreyen.put(kim, mc.level.getGameTime() + tick);
-	}
-
-	/** Sahibi kaç tick'tir yerinde (yerde yürüyen petler için; bilinmiyorsa 0) */
-	static int durgun(int kim) {
-		Takip t = takipler.get(kim);
-		return t == null ? 0 : t.sahipDurgun;
-	}
+	/** Hayvan sesi için: bu karede her petin yeri (sahibinin varlık numarasıyla) */
+	static final Map<Integer, double[]> sesYeri = new HashMap<>();
 
 	static List<AbstractClientPlayer> yakindakiler() {
 		return yakin;
@@ -514,8 +494,7 @@ public final class Petler {
 	/** Bu kare çizilecek petler. kx,ky,kz: kamera; disarida: kendi karakterimiz görünüyor mu (F5, Esc kamerası) */
 	public static List<Cizim> hazirla(double kx, double ky, double kz, float kt, boolean disarida) {
 		Minecraft mc = Minecraft.getInstance();
-		balonYeri.clear();
-		kamera = new double[] { kx, ky, kz };
+		sesYeri.clear();
 		if (mc.level == null || yakin.isEmpty()) return List.of();
 		List<Cizim> l = new ArrayList<>();
 		double sn = (mc.level.getGameTime() % 24000 + kt) / 20.0;
@@ -544,7 +523,7 @@ public final class Petler {
 						.rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2])).scale(0.5f * boy / PIKSEL);
 				otur = 1f;
 				y += 1.4;
-				balonYeri.put(o.getId(), new double[] { x, y + 0.4, z });
+				sesYeri.put(o.getId(), new double[] { x, y + 0.4, z });
 			} else {
 				Takip t = takipler.get(o.getId());
 				if (t == null || t.dunya != mc.level || o.isFallFlying()) continue;
@@ -557,19 +536,12 @@ public final class Petler {
 				otur = Mth.lerp(kt, t.ootur, t.otur);
 				otur = otur * otur * (3 - 2 * otur);
 				if (oyun != null) y += oyun[0];
-				// Korkunca titrer (yanına çok güçlü biri gelince)
-				Long tb = titreyen.get(o.getId());
-				if (tb != null) {
-					double tz = mc.level.getGameTime() + kt;
-					if (tz < tb) { x += Math.sin(tz * 2.9) * 0.035; z += Math.cos(tz * 3.3) * 0.03; }
-					else titreyen.remove(o.getId());
-				}
 				// Yüzerken gövde: penguen yatay dalar, kaplumbağa düz süzülür, diğerleri başı yukarıda
 				float yuz = Mth.lerp(kt, t.oyuz, t.yuz), egim = yuz * ("penguen".equals(m.id) ? 72 : "kaplumbaga".equals(m.id) ? 0 : -14);
 				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon) + (oyun == null ? 0 : oyun[1])).rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2]))
 						.rotateX((float) Math.toRadians(egim)).scale((m.ucar ? 0.72f : 0.78f) * boy).translate(0, m.oturKalk() * otur, 0); // oturunca yere gömülmez
 				y += 0.4;
-				balonYeri.put(o.getId(), new double[] { x, y + 0.25, z });
+				sesYeri.put(o.getId(), new double[] { x, y + 0.25, z });
 			}
 			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur, yuru), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));
 		}

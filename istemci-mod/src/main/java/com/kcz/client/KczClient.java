@@ -84,7 +84,6 @@ public class KczClient implements ClientModInitializer {
 		Uyum.hudEkle("hud", Hud::ciz);
 		Uyum.hudEkle("ses", Ses::ciz);
 		Uyum.hudEkle("foto", Foto::ciz);
-		Uyum.hudEkle("petbalon", PetKonusma::ciz);
 		Uyum.hudEkle("fpstesti", FpsTesti::ciz);
 		Uyum.hudEkle("cark", CarkEkrani::ciz);
 		ClientTickEvents.START_CLIENT_TICK.register(CarkEkrani::basTick);
@@ -168,7 +167,7 @@ public class KczClient implements ClientModInitializer {
 			Hesaplar.tick(mc);
 			KczOyunculari.tick(mc);
 			Petler.tick(mc);
-			PetKonusma.tick(mc);
+			PetSesleri.tick(mc);
 			FpsTesti.tick(mc);
 			Ses.tick(mc);
 			Foto.tick(mc);

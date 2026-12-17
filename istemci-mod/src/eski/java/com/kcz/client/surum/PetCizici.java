@@ -32,7 +32,6 @@ public final class PetCizici {
 			if (bozuk || c.consumers() == null || c.matrixStack() == null) return;
 			try {
 				var kamera = c.camera().getPosition();
-				Petler.gorus(new org.joml.Matrix4f(c.projectionMatrix()).rotate(c.camera().rotation().conjugate(new org.joml.Quaternionf())));
 				var yer = c.matrixStack().last();
 				for (Petler.Cizim p : Petler.hazirla(kamera.x, kamera.y, kamera.z, PetSurum.kismi(c), c.camera().isDetached())) {
 					ResourceLocation doku = p.model().skinli ? PetSurum.skin(p.sahip()) : doku(p.model(), p.renk());
