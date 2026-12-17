@@ -167,7 +167,6 @@ public class KczClient implements ClientModInitializer {
 			Hesaplar.tick(mc);
 			KczOyunculari.tick(mc);
 			Petler.tick(mc);
-			PetSesleri.tick(mc);
 			FpsTesti.tick(mc);
 			Ses.tick(mc);
 			Foto.tick(mc);

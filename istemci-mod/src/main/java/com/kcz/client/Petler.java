@@ -480,9 +480,6 @@ public final class Petler {
 		mc.level.addParticle(p, x + (r.nextDouble() - 0.5) * 0.8, y + 0.1 + r.nextDouble() * 0.7, z + (r.nextDouble() - 0.5) * 0.8, 0, 0.02, 0);
 	}
 
-	/** Hayvan sesi için: bu karede her petin yeri (sahibinin varlık numarasıyla) */
-	static final Map<Integer, double[]> sesYeri = new HashMap<>();
-
 	static List<AbstractClientPlayer> yakindakiler() {
 		return yakin;
 	}
@@ -494,7 +491,6 @@ public final class Petler {
 	/** Bu kare çizilecek petler. kx,ky,kz: kamera; disarida: kendi karakterimiz görünüyor mu (F5, Esc kamerası) */
 	public static List<Cizim> hazirla(double kx, double ky, double kz, float kt, boolean disarida) {
 		Minecraft mc = Minecraft.getInstance();
-		sesYeri.clear();
 		if (mc.level == null || yakin.isEmpty()) return List.of();
 		List<Cizim> l = new ArrayList<>();
 		double sn = (mc.level.getGameTime() % 24000 + kt) / 20.0;
@@ -523,7 +519,6 @@ public final class Petler {
 						.rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2])).scale(0.5f * boy / PIKSEL);
 				otur = 1f;
 				y += 1.4;
-				sesYeri.put(o.getId(), new double[] { x, y + 0.4, z });
 			} else {
 				Takip t = takipler.get(o.getId());
 				if (t == null || t.dunya != mc.level || o.isFallFlying()) continue;
@@ -541,7 +536,6 @@ public final class Petler {
 				k = yer(x - kx, y - ky, z - kz, Mth.rotLerp(kt, t.oyon, t.yon) + (oyun == null ? 0 : oyun[1])).rotateZ(oyun == null ? 0 : (float) Math.toRadians(oyun[2]))
 						.rotateX((float) Math.toRadians(egim)).scale((m.ucar ? 0.72f : 0.78f) * boy).translate(0, m.oturKalk() * otur, 0); // oturunca yere gömülmez
 				y += 0.4;
-				sesYeri.put(o.getId(), new double[] { x, y + 0.25, z });
 			}
 			l.add(new Cizim(m, m.skinli ? "" : d.petRenk(), o, m.kemikler(k, adim, hizli, durus, otur, yuru), PetCizici.isik(mc.level, BlockPos.containing(x, y, z))));
 		}

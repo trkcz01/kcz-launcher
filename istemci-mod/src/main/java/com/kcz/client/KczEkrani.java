@@ -37,7 +37,7 @@ public class KczEkrani extends KczEkranTabani {
 			Dil.t("Hemen uygulanır · ⋮ ile ayrıntılar"),
 			Dil.t("Oyunu kapatıp açınca uygulanır"),
 			Dil.t("Mesaj at · sunucuna çağır · yanına katıl"),
-			Dil.t("Petin ve sesleri · hemen uygulanır") };
+			Dil.t("Petin ve ayarları · hemen uygulanır") };
 	private static final int EKLENTI_SEKMESI = 6, ARKADAS_SEKMESI = 7, ESC_SEKMESI = 2, PET_SEKMESI = 8;
 	/** Kenar çubuğundaki sıra (Arkadaşlar en üstte, Petler Hareket'in altında) */
 	private static final int[] SEKME_SIRA = { 1, 2, 3, 4, 6, 7, 8, 0, 5 };
@@ -162,7 +162,6 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(new Satir(Dil.t("Pet sınırı"), Dil.t("Kalabalıkta en yakındakiler · düşük sistemde en çok 4"), null,
 						() -> ad(PET_SINIR, PET_SINIR_AD, String.valueOf(a.petSiniri)),
 						() -> a.petSiniri = Integer.parseInt(secimAdim(PET_SINIR, String.valueOf(a.petSiniri))), null));
-				satirlar.add(anahtar(Dil.t("Hayvan sesleri"), Dil.t("Miyav, hav, cik cik"), () -> a.petSes, () -> a.petSes = !a.petSes));
 			}
 			default -> {
 				// KCZ sesli sohbet hemen açılır/kapanır; ⋮ ses ayarları ekranı (mikrofon, tuş, kişi başı ses)

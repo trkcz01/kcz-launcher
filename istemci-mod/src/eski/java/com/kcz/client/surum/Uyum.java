@@ -157,20 +157,4 @@ public final class Uyum {
 		Item it = i == null ? Items.PAPER : BuiltInRegistries.ITEM.get(i);
 		return it == null || it == Items.AIR ? Items.PAPER : it;
 	}
-
-	/** Ses çalar: "kcz-client:pet.tr.afk1" (KCZ sesleri) ya da oyunun sesi ("minecraft:entity.cat.ambient"). "a|b": ilk bulunan çalar; hiçbiri yoksa sessiz */
-	public static void sesCal(String kimlikler, double x, double y, double z, float ses, float perde) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null) return;
-		for (String k : kimlikler.split("\\|")) {
-			ResourceLocation i = ResourceLocation.tryParse(k);
-			if (i == null) continue;
-			net.minecraft.sounds.SoundEvent s = "kcz-client".equals(i.getNamespace()) ? net.minecraft.sounds.SoundEvent.createVariableRangeEvent(i)
-					: BuiltInRegistries.SOUND_EVENT.get(i);
-			if (s == null) continue;
-			mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(s, net.minecraft.sounds.SoundSource.NEUTRAL, ses, perde,
-					net.minecraft.util.RandomSource.create(), x, y, z));
-			return;
-		}
-	}
 }

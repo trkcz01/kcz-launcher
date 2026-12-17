@@ -100,8 +100,6 @@ public class Ayar {
 	public String oyunAcilinca = "acik";
 	/** Menü dili: "tr", "en", "az", "de" (launcher'dan gelir) */
 	public String dil = "tr";
-	/** Petler ara sıra hayvan sesi çıkarır */
-	public boolean petSes = true;
 	/** Aynı anda en çok kaç pet çizilir (en yakındakiler; kendi petin hep dahil). Düşük sistemde en çok 4 */
 	public int petSiniri = 8;
 	/** RAM'i bilgisayara göre launcher seçsin (oyunu açınca uygulanır) */
