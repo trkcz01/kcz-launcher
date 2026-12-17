@@ -157,4 +157,14 @@ public final class Uyum {
 		Item it = i == null ? Items.PAPER : BuiltInRegistries.ITEM.get(i);
 		return it == null || it == Items.AIR ? Items.PAPER : it;
 	}
+
+	/** Ekranın ilk çiziminden hemen önce bir kez çalışır (başka modların init'ten sonra eklediği düğmeler de yerindedir) */
+	public static void ilkCizimdenOnce(net.minecraft.client.gui.screens.Screen ekran, Runnable is) {
+		boolean[] oldu = { false };
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeRender(ekran).register((e, g, x, y, d) -> {
+			if (oldu[0]) return;
+			oldu[0] = true;
+			is.run();
+		});
+	}
 }

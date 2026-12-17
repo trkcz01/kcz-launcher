@@ -97,43 +97,20 @@ public class KczClient implements ClientModInitializer {
 		// ESC (duraklatma) ekranının sol üstüne KCZ düğmesi
 		ScreenEvents.AFTER_INIT.register((mc, ekran, genislik, yukseklik) -> {
 			// Cam / Sinema / Gece temasında Esc menüsü solda sade panel olur (KCZ Menü, Arkadaşlar, hesap onun içinde)
+			// Panel ilk çizimden hemen önce kurulur: başka modların (Replay Mod: kaydı duraklat/durdur) sonradan
+			// eklediği düğmeler de panele girsin. Kurulamazsa eski düğmeler gelir.
 			if (ekran instanceof PauseScreen ps && Uyum.duraklatmaMenusu(ps) && EscTema.aktif()) {
-				try {
-					if (EscTema.kur(mc, ps, genislik, yukseklik)) return;
-				} catch (Throwable t) {
-					LOG.warn("Temalı Esc menüsü kurulamadı: {}", t.toString());
-				}
+				Uyum.ilkCizimdenOnce(ps, () -> {
+					try {
+						if (EscTema.kur(mc, ps, genislik, yukseklik)) return;
+					} catch (Throwable t) {
+						LOG.warn("Temalı Esc menüsü kurulamadı: {}", t.toString());
+					}
+					escDugmeleri(mc, ps, genislik, yukseklik);
+				});
+				return;
 			}
-			// Ana menü ve Esc menüsünün sağ üstü: hesap değiştir / ekle
-			if (ekran instanceof TitleScreen || ekran instanceof PauseScreen) {
-				String hesap = Dil.t("Hesap: ") + mc.getUser().getName();
-				int w = Math.min(170, mc.font.width(hesap) + 16);
-				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(hesap), b -> Uyum.ekranAc(new HesapEkrani(ekran)))
-						.bounds(genislik - w - 6, 6, w, 20)
-						.build());
-			}
-			if (ekran instanceof PauseScreen) {
-				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(Dil.t("KCZ Menü")), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, false)))
-						.bounds(6, 6, 80, 20)
-						.build());
-				// Arkadaşlar: gelen davet varsa sayısı, yoksa çevrimiçi arkadaş sayısı
-				int davet = Arkadaslar.davetler().size();
-				long acik = Arkadaslar.liste().stream().filter(x -> x.cevrimici() || x.oyunda()).count();
-				int mesaj = Arkadaslar.okunmamisToplam();
-				String yazi = mesaj > 0 ? Dil.t("Arkadaşlar · ") + mesaj + Dil.t(" mesaj") : davet > 0 ? Dil.t("Arkadaşlar · ") + davet + Dil.t(" davet")
-						: acik > 0 ? Dil.t("Arkadaşlar · ") + acik : Dil.t("Arkadaşlar");
-				int arkW = Math.max(80, mc.font.width(yazi) + 16);
-				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(yazi), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, true)))
-						.bounds(90, 6, arkW, 20)
-						.build());
-				// Launcher'ı aç (uyuyorsa uyanır)
-				String lyazi = Dil.t("Launcher'ı aç");
-				Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(lyazi), b -> {
-					com.google.gson.JsonObject o = new com.google.gson.JsonObject();
-					o.addProperty("tur", "launcher_ac");
-					if (Arkadaslar.istekBirak(mc, o)) Arkadaslar.bildir(mc, "KCZ", Dil.t("Launcher açılıyor…"));
-				}).bounds(94 + arkW, 6, mc.font.width(lyazi) + 16, 20).build());
-			}
+			escDugmeleri(mc, ekran, genislik, yukseklik);
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -275,5 +252,39 @@ public class KczClient implements ClientModInitializer {
 	/** Zoom görünüyor mu? (el ve kafa sallanması gizlenir) */
 	public static boolean zoomGorunuyor() {
 		return zoomDegeri > 1.03f;
+	}
+
+	/** Temasız Esc menüsü ve ana menü: hesap, KCZ Menü, Arkadaşlar, Launcher'ı aç düğmeleri */
+	private static void escDugmeleri(Minecraft mc, net.minecraft.client.gui.screens.Screen ekran, int genislik, int yukseklik) {
+		// Ana menü ve Esc menüsünün sağ üstü: hesap değiştir / ekle
+		if (ekran instanceof TitleScreen || ekran instanceof PauseScreen) {
+			String hesap = Dil.t("Hesap: ") + mc.getUser().getName();
+			int w = Math.min(170, mc.font.width(hesap) + 16);
+			Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(hesap), b -> Uyum.ekranAc(new HesapEkrani(ekran)))
+					.bounds(genislik - w - 6, 6, w, 20)
+					.build());
+		}
+		if (ekran instanceof PauseScreen) {
+			Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(Dil.t("KCZ Menü")), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, false)))
+					.bounds(6, 6, 80, 20)
+					.build());
+			// Arkadaşlar: gelen davet varsa sayısı, yoksa çevrimiçi arkadaş sayısı
+			int davet = Arkadaslar.davetler().size();
+			long acik = Arkadaslar.liste().stream().filter(x -> x.cevrimici() || x.oyunda()).count();
+			int mesaj = Arkadaslar.okunmamisToplam();
+			String yazi = mesaj > 0 ? Dil.t("Arkadaşlar · ") + mesaj + Dil.t(" mesaj") : davet > 0 ? Dil.t("Arkadaşlar · ") + davet + Dil.t(" davet")
+					: acik > 0 ? Dil.t("Arkadaşlar · ") + acik : Dil.t("Arkadaşlar");
+			int arkW = Math.max(80, mc.font.width(yazi) + 16);
+			Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(yazi), b -> Uyum.ekranAc(KczEkrani.sekmeyle(ekran, true)))
+					.bounds(90, 6, arkW, 20)
+					.build());
+			// Launcher'ı aç (uyuyorsa uyanır)
+			String lyazi = Dil.t("Launcher'ı aç");
+			Uyum.ekranParcalari(ekran).add(Button.builder(Component.literal(lyazi), b -> {
+				com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+				o.addProperty("tur", "launcher_ac");
+				if (Arkadaslar.istekBirak(mc, o)) Arkadaslar.bildir(mc, "KCZ", Dil.t("Launcher açılıyor…"));
+			}).bounds(94 + arkW, 6, mc.font.width(lyazi) + 16, 20).build());
+		}
 	}
 }

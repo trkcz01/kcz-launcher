@@ -135,8 +135,21 @@ final class EscTema {
 	}
 
 	/** PauseScreen.init'ten sonra: düğmeleri panele diz, kendi düğmelerimizi ekle, en üste çiziciyi koy */
+	/** Replay Mod'un Türkçesi yok: kayıt düğmeleri menünün dilinde görünsün */
+	private static String modYazisi(String y) {
+		return switch (y) {
+			case "Pause Recording" -> Dil.t("Kaydı duraklat");
+			case "Resume Recording" -> Dil.t("Kayda devam et");
+			case "Stop Recording" -> Dil.t("Kaydı durdur");
+			case "Start Recording" -> Dil.t("Kaydı başlat");
+			default -> y;
+		};
+	}
+
 	static boolean kur(Minecraft mc, PauseScreen ekran, int gen, int yuk) {
 		List<AbstractWidget> ws = Uyum.ekranParcalari(ekran);
+		// Replay Mod yüklüyse kayıt düğmeleri de panele girer
+		ReplayKontrol.ekle(ekran, ws);
 		String[] cikis = Uyum.cikisAnahtarlari();
 		String kes1 = cikis[0], kes2 = cikis[1];
 		Satir don = null, kes = null, basarim = null, istat = null, ayar = null;
@@ -174,7 +187,7 @@ final class EscTema {
 				cipler.add(new Satir(w, Tur.CIP, "", "menu.playerReporting".equals(k) ? I_BAYRAK : I_ARKADAS));
 			} else {
 				// Sunucunun özel düğmeleri, başka modların düğmeleri: kendi yazısıyla satır
-				ekstra.add(new Satir(w, Tur.EKSTRA, yazi, I_NOKTA));
+				ekstra.add(new Satir(w, Tur.EKSTRA, modYazisi(yazi), I_NOKTA));
 			}
 		}
 		if (don == null) return false; // beklenmeyen Esc ekranı: dokunma, eski düğmeler gelsin

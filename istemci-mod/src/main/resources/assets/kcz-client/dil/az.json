@@ -679,5 +679,8 @@
  "NVIDIA hızlandırma": "NVIDIA sürətləndirmə",
  "Hızlandırma modları: oyunu yeniden açınca": "Sürətləndirmə modları: oyunu yenidən açanda",
  "[ Öneriyi uygula ]": "[ Tövsiyəni tətbiq et ]",
- "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "Bir kliklə tətbiq et: KCZ Menyu > Performans > FPS testi"
+ "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "Bir kliklə tətbiq et: KCZ Menyu > Performans > FPS testi",
+ "Kaydı duraklat": "Yazını dayandır",
+ "Kayda devam et": "Yazına davam et",
+ "Kaydı durdur": "Yazını bitir"
 }

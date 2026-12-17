@@ -703,5 +703,8 @@
  "NVIDIA hızlandırma": "NVIDIA-Boost",
  "Hızlandırma modları: oyunu yeniden açınca": "Beschleuniger-Mods: nach Neustart des Spiels",
  "[ Öneriyi uygula ]": "[ Tipp anwenden ]",
- "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "Mit einem Klick: KCZ-Menü > Leistung > FPS-Test"
+ "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "Mit einem Klick: KCZ-Menü > Leistung > FPS-Test",
+ "Kaydı duraklat": "Aufnahme pausieren",
+ "Kayda devam et": "Aufnahme fortsetzen",
+ "Kaydı durdur": "Aufnahme beenden"
 }
