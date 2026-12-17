@@ -181,6 +181,22 @@ public final class PetModel {
 	 * @param adim yürüyende adım döngüsü (1 = bir tam adım çifti), uçanda saniye
 	 * @param hizli 0 yürüyüş, 1 koşu
 	 */
+	private float oturKalk = Float.NaN;
+
+	/** Oturma pozunda en alt nokta ayakta durmaktan ne kadar aşağıda (model birimi): o kadar yukarı kaldırılır, yere gömülmez */
+	public float oturKalk() {
+		if (Float.isNaN(oturKalk)) {
+			float[] en = { Float.MAX_VALUE };
+			Yazici y = (x, yy, z, u, v, p, nx, ny, nz) -> en[0] = Math.min(en[0], yy);
+			yaz(kemikler(new Matrix4f(), 0, 0, 0, 0, 0), y);
+			float ayakta = en[0];
+			en[0] = Float.MAX_VALUE;
+			for (int i = 0; i < 8; i++) yaz(kemikler(new Matrix4f(), 0, 0, i * sure / 8, 1, 0), y);
+			oturKalk = ayakta == Float.MAX_VALUE || en[0] == Float.MAX_VALUE ? 0 : Math.max(0, ayakta - en[0]);
+		}
+		return oturKalk;
+	}
+
 	public Matrix4f[] kemikler(Matrix4f kok, double adim, float hizli, double durusZamani, float otur, float salinim) {
 		float[] a = new float[ust.length * 6];
 		if (otur < 1f) {

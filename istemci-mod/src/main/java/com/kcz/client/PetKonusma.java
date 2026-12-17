@@ -133,17 +133,9 @@ public final class PetKonusma {
 		}
 	}
 
-	/** Ses tonu: her tür biraz farklı (aynı ses kayıtlarından) */
+	/** Ses tonu değiştirilmez: gerçek insan sesi bozulup robot gibi olmasın (erkek/kadın sesi zaten türe göre) */
 	private static float perde(String pet) {
-		String tur = kisilik.getOrDefault(pet, "");
-		return switch (tur) {
-			case "kedi", "tavsan", "sincap" -> 1.12f;
-			case "kus", "nazar" -> 1.18f;
-			case "kahraman", "mini" -> 0.9f;
-			case "ejder", "panda", "tosba" -> 0.88f;
-			case "robot" -> 0.97f;
-			default -> 1.04f;
-		};
+		return 1f;
 	}
 
 	/** Hayvan sesleri (oyunun kendi sesleri); kahramanlarda yok */
@@ -304,7 +296,8 @@ public final class PetKonusma {
 	/* ---------- Balon çizimi (HUD): petin başının üstüne izdüşüm ---------- */
 	public static void ciz(Ciz g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (balonlar.isEmpty() || mc.player == null || EscKamera.disarida()) return;
+		// Sesli modda yazı çıkmaz (sadece ses); balon sadece "Sadece yazı" modunda
+		if (balonlar.isEmpty() || mc.player == null || EscKamera.disarida() || !"yazi".equals(Ayar.get().petKonus)) return;
 		long simdi = System.currentTimeMillis();
 		double[] k = Petler.kamera;
 		boolean ayna = mc.options.getCameraType().isMirrored();
