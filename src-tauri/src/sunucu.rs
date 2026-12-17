@@ -140,6 +140,8 @@ pub async fn kalp_atisi() {
     if !bagli() {
         return;
     }
+    // İsimle hesabın skini (10 dakikada bir bakılır, değişmediyse gönderilmez)
+    crate::skin::paylas(false).await;
     let (ad, uuid) = crate::hesap::mevcut().unwrap_or_default();
     let paylas = a.durum_paylas && !ad.is_empty() && !uuid.is_empty();
     let gizle = PAYLASILDI.swap(paylas, SeqCst) && !paylas;
@@ -1222,6 +1224,7 @@ const SOSYAL: &[&str] = &[
     "engelle", "engel_kaldir", "engel_listesi", "sikayet_et", "petlerim", "arkadas_dolap", "dolap_kaydet",
     "dogum_gunu", "dogum_gunu_kaydet", "grup_kur", "grup_ekle", "grup_cik", "grup_listesi",
     "grup_mesaj_gonder", "grup_mesajlari_al", "bilgilerimi_sil", "ruh_hali_kaydet", "kasa_durum", "kasa_ac", "parca_ile_al",
+    "skin_kaydet", "skin_al",
 ];
 
 #[tauri::command]

@@ -439,7 +439,13 @@ fn skin_kaldir(sira: usize) -> Value {
 #[tauri::command]
 async fn skin_giy(kaynak: Value) -> Value {
     match skin::giy(&kaynak).await {
-        Ok(cevrimdisi) => json!({ "ok": true, "cevrimdisi": cevrimdisi }),
+        Ok(cevrimdisi) => {
+            // İsimle hesapta yeni skin arkadaşlara da gitsin
+            if cevrimdisi {
+                tauri::async_runtime::spawn(skin::paylas(true));
+            }
+            json!({ "ok": true, "cevrimdisi": cevrimdisi })
+        }
         Err(e) => json!({ "ok": false, "hata": e }),
     }
 }

@@ -10,6 +10,23 @@ let hesapUuid = '';
 let benimKisi = ''; // sunucudaki kişi anahtarım (ID'nin sahibi); hesap değişse de aynı kalır
 const oyunUuid = new Map(); // kişi anahtarı -> şu an kullandığı Minecraft hesabı (kafası ve skini için)
 const oyunHesabi = (u) => oyunUuid.get(String(u || '').replace(/-/g, '').toLowerCase()) || u;
+// İsimle (premium olmadan) giren arkadaşların Dolap skini: KCZ Core'dan (kişi ve oyun hesabı uuid'i -> data URL)
+globalThis.kczSkin = new Map();
+let kczSkinZaman = 0;
+async function kczSkinleriAl(liste) {
+  if (Date.now() - kczSkinZaman < 300000) return;
+  const ids = [...new Set(liste.filter((x) => x.tur === 'arkadas').map((x) => x.mc_uuid))].slice(0, 60);
+  if (!ids.length) return;
+  kczSkinZaman = Date.now();
+  const r = await api.sosyal('skin_al', { p_uuidler: ids }).catch(() => null);
+  if (!r || !r.ok || !Array.isArray(r.veri)) { kczSkinZaman = 0; return; }
+  kczSkin.clear();
+  for (const s of r.veri) {
+    const d = 'data:image/png;base64,' + s.png, u = String(s.uuid).toLowerCase(), o = oyunUuid.get(u);
+    kczSkin.set(u, d);
+    if (o) kczSkin.set(String(o).replace(/-/g, '').toLowerCase(), d);
+  }
+}
 let oyunDurumu = 'bosta';   // bosta | acik
 // "+ Bir oyun daha aç": kaç oyun açık, hangi hesaplarla; şu an açılmakta olan ikinci oyunun hesabı
 let acikOyunSayisi = 0, acikHesaplar = [], ekOyunAciliyor = '', ekOyunZaman = 0;
@@ -1057,6 +1074,8 @@ async function arkadaslariYukle() {
     if (yeni && yeni.ok) { kimlikGoster(yeni.veri.kod); benimKisi = yeni.veri.kisi || hesapUuid; }
     const liste = yeni && yeni.ok && Array.isArray(yeni.veri.liste) ? yeni.veri.liste : [];
     for (const x of liste) if (x.oyun_uuid) oyunUuid.set(x.mc_uuid, x.oyun_uuid);
+    // Kafalar çizilmeden önce (en çok 3 sn beklenir)
+    await Promise.race([kczSkinleriAl(liste), new Promise((t) => setTimeout(t, 3000))]);
     const gelen = liste.filter((x) => x.tur === 'gelen');
     const giden = liste.filter((x) => x.tur === 'giden');
     const arkadas = liste.filter((x) => x.tur === 'arkadas')

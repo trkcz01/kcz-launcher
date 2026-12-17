@@ -32,7 +32,11 @@
     cevrimdisiGiris: (ad) => cagir('hesap_cevrimdisi_giris', { ad: String(ad || '') }),
 
     skinListesi: () => cagir('skin_liste'),
-    kafaDokusu: (kimlik) => cagir('kafa_dokusu', { kimlik }),
+    // İsimle girenin skini KCZ Core'dan gelir (app.js kczSkin); yoksa Mojang
+    kafaDokusu: (kimlik) => {
+      const k = String(kimlik || '').replace(/-/g, '').toLowerCase(), s = globalThis.kczSkin && globalThis.kczSkin.get(k);
+      return s ? Promise.resolve(s) : cagir('kafa_dokusu', { kimlik });
+    },
     skinIsimEkle: (isim) => cagir('skin_isim_ekle', { isim: String(isim || '') }),
     skinDosyaEkle: (ince) => cagir('skin_dosya_ekle', { ince: !!ince }),
     skinKaldir: (sira) => cagir('skin_kaldir', { sira: Number(sira) || 0 }),

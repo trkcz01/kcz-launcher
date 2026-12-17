@@ -706,6 +706,48 @@ pub async fn oyun_icin_yaz(oyun_dizini: &std::path::Path, ad: &str, cevrimdisi: 
     }
 }
 
+/* ---------- İsimle hesabın skini arkadaşlara ---------- */
+/// (hesap, skin özeti) son gönderilen ve zamanı: aynıysa tekrar gönderilmez, en çok 10 dakikada bir bakılır
+static PAYLASILAN: std::sync::LazyLock<std::sync::Mutex<(String, u64)>> = std::sync::LazyLock::new(|| std::sync::Mutex::new((String::new(), 0)));
+
+/// İsimle (premium olmadan) girende Dolap'ta seçilen skin KCZ Core'a yüklenir: arkadaşları launcher'da görür.
+/// Premium hesapta skin Mojang'dadır: Core'daki boşaltılır. `hemen`: skin az önce değişti, beklemeden bak.
+pub async fn paylas(hemen: bool) {
+    let simdi = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    if !hemen && simdi.saturating_sub(PAYLASILAN.lock().unwrap().1) < 600 {
+        return;
+    }
+    let Some((ad, uuid)) = crate::hesap::mevcut() else { return };
+    if ad.is_empty() || uuid.len() < 13 {
+        return;
+    }
+    // Sürüm 3 UUID = isimle hesap (Microsoft girişi olmayan)
+    let isimle = uuid.replace('-', "").as_bytes().get(12) == Some(&b'3');
+    let (png, ince) = if isimle {
+        match cevrimdisi_skini(&ad).await {
+            Some((v, ince, _)) if png_kontrol(&v).is_ok() && v.len() <= 24576 => (b64(&v), ince),
+            _ => (String::new(), false),
+        }
+    } else {
+        (String::new(), false)
+    };
+    let anahtar = format!("{}|{}|{}", ad.to_lowercase(), ince, sha1_hex(png.as_bytes()));
+    if PAYLASILAN.lock().unwrap().0 == anahtar {
+        PAYLASILAN.lock().unwrap().1 = simdi;
+        return;
+    }
+    let r = crate::sunucu::sosyal("skin_kaydet".into(), Some(json!({ "p_png": png, "p_ince": ince }))).await;
+    if r["ok"].as_bool() == Some(true) {
+        *PAYLASILAN.lock().unwrap() = (anahtar, simdi);
+        if !png.is_empty() {
+            log(format!("İsimle hesap skini arkadaşlarla paylaşıldı ({ad})."));
+        }
+    } else {
+        log(format!("Skin paylaşılamadı: {}", r["hata"].as_str().unwrap_or("?")));
+        PAYLASILAN.lock().unwrap().1 = simdi;
+    }
+}
+
 /* ---------- Skini hesaba giydir ---------- */
 /// Dönen true: isimle hesap (skin Mojang'a değil, bu bilgisayarda oyuna takıldı)
 pub async fn giy(kaynak: &Value) -> Sonuc<bool> {
