@@ -548,6 +548,17 @@ const PERFORMANS_ANAHTARI: &str = "kcz-performans";
 
 /// Her satır bir grup: ilk kurulabilen kullanılır (aynı işi yapan modlar birlikte kurulmasın)
 fn mod_gruplari(yukleyici: &str) -> Vec<Vec<&'static str>> {
+    let mut l = mod_gruplari_temel(yukleyici);
+    // Hızlı dünya yükleme (deneysel, KCZ Menü > Eklentiler): C2ME tek oyunculuda chunk'ları çok çekirdekle
+    // yükler, Krypton bağlantıyı hafifletir. Bazı modlarla uyumsuz olabildikleri için isteyene
+    if matches!(yukleyici, "fabric" | "quilt") && ayarlar::getir().istemci.hizli_dunya {
+        l.push(vec!["c2me-fabric"]);
+        l.push(vec!["krypton"]);
+    }
+    l
+}
+
+fn mod_gruplari_temel(yukleyici: &str) -> Vec<Vec<&'static str>> {
     // Sodium burada yok: kendi ayarı ve klasörü var (sodium_hazirla). Burası görünmez, küçük optimizasyonlar.
     // Arka planda FPS düşürme KCZ Client'ın kendi özelliği (Dynamic FPS yerine).
     match yukleyici {

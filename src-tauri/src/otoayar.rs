@@ -94,10 +94,14 @@ pub fn calistir(p: &Value) -> Option<Value> {
         let sistem_ram = crate::cekirdek::toplam_ram_gb();
         let ram_tavan = ((sistem_ram / 2) as u32).clamp(4, 12);
         let tek = ayar.get("tekOyunculu").and_then(Value::as_bool).unwrap_or(false);
-        if (gc >= 3.0 && gc * 3.0 >= sayi(p, "takilma") || bellek >= 92.0) && a.ram < ram_tavan {
-            let yeni = a.ram + 1;
-            ayarlar::kaydet(&json!({ "ram": yeni }));
-            degisim = Some(json!({ "tur": "ram", "eski": a.ram, "yeni": yeni, "sebep": "bellek" }));
+        let ram = ayarlar::etkin_ram(&a);
+        if (gc >= 3.0 && gc * 3.0 >= sayi(p, "takilma") || bellek >= 92.0) && ram < ram_tavan {
+            let yeni = ram + 1;
+            // Otomatik RAM yetmedi: bundan sonra elle (bir fazlası)
+            let mut i = a.istemci.clone();
+            i.otomatik_ram = false;
+            ayarlar::kaydet(&json!({ "ram": yeni, "istemci": i }));
+            degisim = Some(json!({ "tur": "ram", "eski": ram, "yeni": yeni, "sebep": "bellek" }));
         } else if gorus > GORUS_ALT {
             let yeni = (gorus - ADIM).max(GORUS_ALT);
             if crate::performans::secenek_yaz("renderDistance", &yeni.to_string())["ok"] == true {
@@ -208,7 +212,7 @@ pub fn gecmise_ekle(p: &Value, otomatik: Option<&Value>, sunucu: Option<String>)
             "simulasyon": oyun.get("simulasyon"),
             "vsync": oyun.get("vsync"),
             "fpsSiniri": oyun.get("fpsSiniri"),
-            "ram": a.ram,
+            "ram": ayarlar::etkin_ram(&a),
             "dusukSistem": oyun.get("dusukSistem"),
             "akilliFps": oyun.get("akilliFps"),
             "javaYeni": a.java_yeni,

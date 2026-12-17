@@ -104,6 +104,14 @@ public class Ayar {
 	public String petKonus = "sesli";
 	/** Petler ara sıra hayvan sesi çıkarır */
 	public boolean petSes = true;
+	/** Aynı anda en çok kaç pet çizilir (en yakındakiler; kendi petin hep dahil). Düşük sistemde en çok 4 */
+	public int petSiniri = 8;
+	/** RAM'i bilgisayara göre launcher seçsin (oyunu açınca uygulanır) */
+	public boolean otomatikRam = true;
+	/** Launcher'ın bu açılışta verdiği RAM (GB, sadece gösterim) */
+	public int ramGb = 0;
+	/** Tek oyunculu dünyada daha hızlı chunk yükleme (C2ME, deneysel; oyunu açınca uygulanır) */
+	public boolean hizliDunya = false;
 
 	/** Zayıf bilgisayarlar: FPS için kısılanlar */
 	public static class Dusuk {

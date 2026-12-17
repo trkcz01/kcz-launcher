@@ -1,6 +1,11 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Oyuna ayrılan bellek. Otomatik: bilgisayarına göre seçilir (8 GB'ta 3, 16 GB'ta 6).": "Oyuna verilən yaddaş. Avtomatik: kompüterinə görə seçilir (8 GB-da 3, 16 GB-da 6).",
+  "Pet sınırı": "Pet limiti",
+  "Kalabalıkta en yakındaki petler çizilir, FPS düşmez. Düşük sistemde en çok 4.": "İzdihamda yalnız ən yaxın petlər çəkilir, FPS düşmür. Zəif sistemdə ən çox 4.",
+  "Hızlı dünya yükleme": "Sürətli dünya yükləmə",
+  "Deneysel. Tek oyunculuda chunk'lar çok çekirdekle yüklenir (C2ME), bağlantı hafifler (Krypton). KCZ Optimizasyon açıkken, Fabric/Quilt'te.": "Eksperimental. Tək oyunçuda chunk-lar çox nüvə ilə yüklənir (C2ME), bağlantı yüngülləşir (Krypton). KCZ Optimallaşdırma açıqkən, Fabric/Quilt-da.",
   "Pet konuşması": "Pet danışığı",
   "Petin ara sıra konuşur: AFK kalınca, yanına biri gelince… Launcher dilinde.": "Petin arabir danışır: AFK qalanda, yanına kimsə gələndə… Launcher dilində.",
   "Sesli": "Səsli",

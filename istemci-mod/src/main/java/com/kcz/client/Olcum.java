@@ -61,6 +61,7 @@ public final class Olcum {
 
 	/* ---------- Her kare (GameRenderer.render başı, KareOlcumMixin) ---------- */
 	public static void kare() {
+		FpsTesti.kare();
 		long simdi = System.nanoTime();
 		long once = sonKareNs;
 		sonKareNs = simdi;

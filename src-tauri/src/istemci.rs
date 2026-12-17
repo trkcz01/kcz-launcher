@@ -110,6 +110,10 @@ pub fn ayar_yaz(a: &Ayarlar) {
         ("arkadasBildirim", json!(i.arkadas_bildirim)),
         ("petKonus", json!(if ["sesli", "yazi", "kapali"].contains(&i.pet_konus.as_str()) { i.pet_konus.as_str() } else { "sesli" })),
         ("petSes", json!(i.pet_ses)),
+        ("petSiniri", json!(i.pet_siniri.clamp(2, 24))),
+        ("otomatikRam", json!(i.otomatik_ram)),
+        ("ramGb", json!(ayarlar::etkin_ram(&a))),
+        ("hizliDunya", json!(i.hizli_dunya)),
         ("sifreHatirla", json!(i.sifre_hatirla)),
         ("sifreSessiz", json!(i.sifre_sessiz)),
         ("kayit", json!(i.kayit)),
@@ -261,6 +265,11 @@ pub fn ayar_geri_oku() {
         "dusukSistem",
         "gucluSistem",
         "akilliFps",
+        "petKonus",
+        "petSes",
+        "petSiniri",
+        "otomatikRam",
+        "hizliDunya",
     ] {
         if let Some(v) = j.get(k) {
             if i.get(k) != Some(v) && (v.is_boolean() || v.is_number() || v.is_string()) {

@@ -27,7 +27,7 @@ public class KczEkrani extends KczEkranTabani {
 	private record Satir(String ad, String aciklama, BooleanSupplier acik, Supplier<String> deger, Runnable tik, Runnable detay) {
 	}
 
-	private static final String[] SEKMELER = { Dil.t("Ekran"), Dil.t("Eşya"), Dil.t("Esc menüsü"), Dil.t("Hareket"), Dil.t("Zoom"), Dil.t("Performans"), Dil.t("Eklentiler"), Dil.t("Arkadaşlar") };
+	private static final String[] SEKMELER = { Dil.t("Ekran"), Dil.t("Eşya"), Dil.t("Esc menüsü"), Dil.t("Hareket"), Dil.t("Zoom"), Dil.t("Performans"), Dil.t("Eklentiler"), Dil.t("Arkadaşlar"), Dil.t("Petler") };
 	private static final String[] SEKME_ACIKLAMA = {
 			Dil.t("Göstergeler · hemen uygulanır"),
 			Dil.t("Eşya göstergeleri · HUD'u düzenle ile taşı"),
@@ -36,8 +36,15 @@ public class KczEkrani extends KczEkranTabani {
 			Dil.t("C basılı tut · tekerlekle yaklaş / uzaklaş"),
 			Dil.t("Hemen uygulanır · ⋮ ile ayrıntılar"),
 			Dil.t("Oyunu kapatıp açınca uygulanır"),
-			Dil.t("Mesaj at · sunucuna çağır · yanına katıl") };
-	private static final int EKLENTI_SEKMESI = 6, ARKADAS_SEKMESI = 7, ESC_SEKMESI = 2;
+			Dil.t("Mesaj at · sunucuna çağır · yanına katıl"),
+			Dil.t("Petin, konuşması ve sesleri · hemen uygulanır") };
+	private static final int EKLENTI_SEKMESI = 6, ARKADAS_SEKMESI = 7, ESC_SEKMESI = 2, PET_SEKMESI = 8;
+	/** Kenar çubuğundaki sıra (Arkadaşlar en üstte, Petler Hareket'in altında) */
+	private static final int[] SEKME_SIRA = { 1, 2, 3, 4, 6, 7, 8, 0, 5 };
+	private static final String[] PET_KONUS = { "sesli", "yazi", "kapali" };
+	private static final String[] PET_KONUS_AD = { Dil.t("Sesli"), Dil.t("Sadece yazı"), Dil.t("Kapalı") };
+	private static final String[] PET_SINIR = { "4", "8", "12", "24" };
+	private static final String[] PET_SINIR_AD = { "4", "8", "12", Dil.t("Hepsi") };
 	private static int sekme = 0;
 
 	private static final float[] BASLANGIC = { 1.5f, 2f, 3f, 4f, 6f, 8f };
@@ -116,8 +123,6 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(new Satir(Dil.t("Komut çarkı"), Dil.t("{tus} basılı tut · ⋮ ile komutları düzenle").replace("{tus}", KczClient.FOTO.getTranslatedKeyMessage().getString()),
 						() -> a.komutCarki, null, () -> a.komutCarki = !a.komutCarki,
 						() -> Uyum.ekranAc(new CarkDuzenleEkrani(this, 0))));
-				satirlar.add(new Satir(Dil.t("Petler"), Dil.t("KCZ kullananların peti"), null, () -> ad(PETLER, PETLER_AD, a.petler),
-						() -> a.petler = secimAdim(PETLER, a.petler), null));
 				satirlar.add(new Satir(Dil.t("Kıyafetler"), Dil.t("Şapka, maske, zırh, kanat, pelerin"), null, () -> ad(PETLER, PETLER_AD, a.kiyafetler),
 						() -> a.kiyafetler = secimAdim(PETLER, a.kiyafetler), null));
 				// Çark tuşu: tıkla, sonra klavyede bir tuşa ya da farenin orta / yan tuşlarına bas
@@ -146,20 +151,23 @@ public class KczEkrani extends KczEkranTabani {
 				}, null));
 				satirlar.add(new Satir(Dil.t("Akıllı FPS"), null, null, () -> ad(AKILLI_FPS, AKILLI_FPS_AD, a.akilliFps),
 						() -> a.akilliFps = secimAdim(AKILLI_FPS, a.akilliFps), null));
-				// Launcher oyun açıkken: açık kalsın (galeri, arkadaşlar), küçülsün ya da kapansın (en çok FPS)
-				satirlar.add(new Satir(Dil.t("Oyun açılınca launcher"), null, null, () -> ad(OYUN_ACILINCA, OYUN_ACILINCA_AD, a.oyunAcilinca), () -> {
-					a.oyunAcilinca = secimAdim(OYUN_ACILINCA, a.oyunAcilinca);
-					com.google.gson.JsonObject o = new com.google.gson.JsonObject();
-					o.addProperty("tur", "oyun_acilinca");
-					o.addProperty("deger", a.oyunAcilinca);
-					Arkadaslar.istekBirak(this.minecraft, o);
-				}, null));
+				satirlar.add(new Satir(Dil.t("FPS testi"), Dil.t("30 sn kendini ölçer, öneri verir"), null, FpsTesti::durum, FpsTesti::baslat, null));
 				// İki küçük anahtar yan yana
 				satirlar.add(anahtar(Dil.t("Arka planda FPS düşür"), Dil.t("Alt-Tab'da bilgisayarı yormaz"), () -> a.arkaplanFps, () -> a.arkaplanFps = !a.arkaplanFps));
 				if (Kenarliksiz.destekleniyor())
 					satirlar.add(anahtar(Dil.t("Kenarlıksız tam ekran"), Dil.t("Alt-Tab'da kararma olmaz"), () -> a.kenarliksiz, () -> a.kenarliksiz = !a.kenarliksiz));
 			}
 			case ARKADAS_SEKMESI -> arkadasSatirlari();
+			case PET_SEKMESI -> {
+				satirlar.add(new Satir(Dil.t("Petler"), Dil.t("KCZ kullananların peti"), null, () -> ad(PETLER, PETLER_AD, a.petler),
+						() -> a.petler = secimAdim(PETLER, a.petler), null));
+				satirlar.add(new Satir(Dil.t("Pet konuşması"), Dil.t("AFK kalınca, yanına biri gelince… düşük sistemde de"), null,
+						() -> ad(PET_KONUS, PET_KONUS_AD, a.petKonus), () -> a.petKonus = secimAdim(PET_KONUS, a.petKonus), null));
+				satirlar.add(new Satir(Dil.t("Pet sınırı"), Dil.t("Kalabalıkta en yakındakiler · düşük sistemde en çok 4"), null,
+						() -> ad(PET_SINIR, PET_SINIR_AD, String.valueOf(a.petSiniri)),
+						() -> a.petSiniri = Integer.parseInt(secimAdim(PET_SINIR, String.valueOf(a.petSiniri))), null));
+				satirlar.add(anahtar(Dil.t("Hayvan sesleri"), Dil.t("Miyav, hav, cik cik"), () -> a.petSes, () -> a.petSes = !a.petSes));
+			}
 			default -> {
 				// KCZ sesli sohbet hemen açılır/kapanır; ⋮ ses ayarları ekranı (mikrofon, tuş, kişi başı ses)
 				String konus = KczClient.KONUS.getTranslatedKeyMessage().getString(), menu = KczClient.SES_MENU.getTranslatedKeyMessage().getString();
@@ -169,6 +177,17 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(anahtar(Dil.t("Simple Voice Chat"), Dil.t("Sunucuda da kurulu olmalı"), () -> a.sesliSohbet, () -> a.sesliSohbet = !a.sesliSohbet));
 				satirlar.add(anahtar(Dil.t("Uzak görüş"), Dil.t("Sunucu sınırından uzağı göster"), () -> a.uzakGorus, () -> a.uzakGorus = !a.uzakGorus));
 				satirlar.add(anahtar(Dil.t("Oyun kaydı"), Dil.t("3D tekrar: kaydet (F7), ikinci kişi gibi izle"), () -> a.kayit, () -> a.kayit = !a.kayit));
+				// Launcher oyun açıkken: açık kalsın (galeri, arkadaşlar), küçülsün ya da kapansın (en çok FPS)
+				satirlar.add(new Satir(Dil.t("Oyun açılınca launcher"), null, null, () -> ad(OYUN_ACILINCA, OYUN_ACILINCA_AD, a.oyunAcilinca), () -> {
+					a.oyunAcilinca = secimAdim(OYUN_ACILINCA, a.oyunAcilinca);
+					com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+					o.addProperty("tur", "oyun_acilinca");
+					o.addProperty("deger", a.oyunAcilinca);
+					Arkadaslar.istekBirak(this.minecraft, o);
+				}, null));
+				satirlar.add(anahtar(Dil.t("Otomatik RAM"), a.ramGb > 0 ? Dil.t("Bilgisayarına göre · şu an {n} GB").replace("{n}", "" + a.ramGb) : Dil.t("Bilgisayarına göre seçilir"),
+						() -> a.otomatikRam, () -> a.otomatikRam = !a.otomatikRam));
+				satirlar.add(anahtar(Dil.t("Hızlı dünya yükleme"), Dil.t("Chunk ve bağlantı · deneysel"), () -> a.hizliDunya, () -> a.hizliDunya = !a.hizliDunya));
 			}
 		}
 	}
@@ -399,7 +418,8 @@ public class KczEkrani extends KczEkranTabani {
 			{ ".oooo...", "o....o..", "o....o..", "o....o..", ".oooo...", ".....oo.", "......oo" },
 			{ "....ooo.", "...ooo..", "..ooo...", ".oooooo.", "...ooo..", "..ooo...", ".ooo....", "oo......" },
 			{ "ooo.ooo.", "ooo.ooo.", "ooo.ooo.", "........", "ooo.ooo.", "ooo.ooo.", "ooo.ooo." },
-			{ ".oo..oo.", ".oo..oo.", "........", "oooooooo", "oooooooo", "oooooooo" } };
+			{ ".oo..oo.", ".oo..oo.", "........", "oooooooo", "oooooooo", "oooooooo" },
+			{ ".o....o.", "oo.oo.oo", "........", "..oooo..", ".oooooo.", ".oooooo.", "..o..o.." } };
 
 	private static void ikon(Ciz g, String[] s, int x, int y, int renk) {
 		for (int j = 0; j < s.length; j++) {
@@ -697,7 +717,7 @@ public class KczEkrani extends KczEkranTabani {
 
 	/** Sekmenin y'si: Arkadaşlar en üstte, altında ince çizgiyle diğerleri */
 	private int sekmeY(int i) {
-		int p = i == ARKADAS_SEKMESI ? 0 : i + 1;
+		int p = SEKME_SIRA[i];
 		return py + BASLIK_H + 8 + p * (SATIR_H + 2) + (p > 0 ? 8 : 0);
 	}
 

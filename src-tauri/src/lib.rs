@@ -1187,6 +1187,7 @@ async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil
         _ => None,
     };
     let mut acilis = a.clone();
+    acilis.ram = ayarlar::etkin_ram(&acilis);
     if let Some((s, y)) = &sp {
         acilis.mc_surum = s.clone();
         acilis.yukleyici = y.clone();

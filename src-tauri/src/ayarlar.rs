@@ -107,6 +107,12 @@ pub struct Istemci {
     pub pet_konus: String,
     /// Petler ara sıra hayvan sesi çıkarır
     pub pet_ses: bool,
+    /// Aynı anda en çok kaç pet çizilir (en yakındakiler)
+    pub pet_siniri: u32,
+    /// Oyunun belleğini (RAM) bilgisayarın belleğine göre launcher seçer
+    pub otomatik_ram: bool,
+    /// Tek oyunculuda hızlı chunk yükleme (C2ME, deneysel)
+    pub hizli_dunya: bool,
     /// Sunucu şifresi (/login) hatırlansın, aynı sunucuda otomatik girilsin (sifre.rs)
     pub sifre_hatirla: bool,
     /// Sessiz giriş: şifre kayıtlıysa sunucunun giriş mesajları giriş bitene kadar gizlenir
@@ -165,6 +171,9 @@ impl Default for Istemci {
             arkadas_bildirim: true,
             pet_konus: "sesli".into(),
             pet_ses: true,
+            pet_siniri: 8,
+            otomatik_ram: true,
+            hizli_dunya: false,
             sifre_hatirla: true,
             sifre_sessiz: true,
             kayit: false,
@@ -399,6 +408,13 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
             t.oyun_acilinca_gizle = false;
         }
         t.launcher_gecis = 1;
+    }
+    // 12-16: Otomatik RAM geldi. RAM'i elle değiştirmiş olan (4'ten farklı) kendi seçimini korur, bir kere
+    if t.launcher_gecis < 2 {
+        if t.ram != 4 {
+            t.istemci.otomatik_ram = false;
+        }
+        t.launcher_gecis = 2;
     }
     // Eski sürümlerde ikisi de sormadan açıktı: kullanıcı seçene kadar kapalı
     if !t.izin_soruldu {
@@ -685,4 +701,26 @@ pub fn kaydet(yeni: &Value) -> Ayarlar {
         let _ = std::fs::write(dosya(), metin);
     }
     a
+}
+
+/// Otomatik RAM: bilgisayarın belleğine göre oyuna verilecek GB (8 GB'lıkta 3, 16 GB'lıkta 6)
+pub fn otomatik_ram_gb() -> u32 {
+    match crate::cekirdek::toplam_ram_gb() {
+        0 => 4,
+        t if t < 6 => 2,
+        t if t < 10 => 3,
+        t if t < 14 => 4,
+        t if t < 20 => 6,
+        t if t < 28 => 8,
+        _ => 10,
+    }
+}
+
+/// Oyun açılırken kullanılacak RAM: otomatik açıksa bilgisayara göre, değilse seçilen
+pub fn etkin_ram(a: &Ayarlar) -> u32 {
+    if a.istemci.otomatik_ram {
+        otomatik_ram_gb()
+    } else {
+        a.ram
+    }
 }

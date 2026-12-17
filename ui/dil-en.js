@@ -1,6 +1,11 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Oyuna ayrılan bellek. Otomatik: bilgisayarına göre seçilir (8 GB'ta 3, 16 GB'ta 6).": "Memory given to the game. Automatic: picked for your PC (3 GB on 8 GB, 6 GB on 16 GB).",
+  "Pet sınırı": "Pet limit",
+  "Kalabalıkta en yakındaki petler çizilir, FPS düşmez. Düşük sistemde en çok 4.": "In crowds only the nearest pets are drawn, so FPS stays up. At most 4 in Low-end mode.",
+  "Hızlı dünya yükleme": "Fast world loading",
+  "Deneysel. Tek oyunculuda chunk'lar çok çekirdekle yüklenir (C2ME), bağlantı hafifler (Krypton). KCZ Optimizasyon açıkken, Fabric/Quilt'te.": "Experimental. In singleplayer chunks load on many cores (C2ME), networking gets lighter (Krypton). With KCZ Optimization, on Fabric/Quilt.",
   "Pet konuşması": "Pet talking",
   "Petin ara sıra konuşur: AFK kalınca, yanına biri gelince… Launcher dilinde.": "Your pet talks now and then: when you go AFK, when someone comes near… In the launcher's language.",
   "Sesli": "With voice",

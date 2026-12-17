@@ -85,6 +85,7 @@ public class KczClient implements ClientModInitializer {
 		Uyum.hudEkle("ses", Ses::ciz);
 		Uyum.hudEkle("foto", Foto::ciz);
 		Uyum.hudEkle("petbalon", PetKonusma::ciz);
+		Uyum.hudEkle("fpstesti", FpsTesti::ciz);
 		Uyum.hudEkle("cark", CarkEkrani::ciz);
 		ClientTickEvents.START_CLIENT_TICK.register(CarkEkrani::basTick);
 		// Özel nişangah şimdilik kapalı: oyunun kendi nişangahı çizilir (Nisangah.ciz duruyor)
@@ -168,6 +169,7 @@ public class KczClient implements ClientModInitializer {
 			KczOyunculari.tick(mc);
 			Petler.tick(mc);
 			PetKonusma.tick(mc);
+			FpsTesti.tick(mc);
 			Ses.tick(mc);
 			Foto.tick(mc);
 			CarkEkrani.tick(mc);

@@ -209,9 +209,12 @@ public final class Petler {
 			if (d == null || PetModel.al(d.pet()) == null || o.distanceToSqr(mc.player) > enUzak * enUzak) continue;
 			l.add(o);
 		}
-		if (l.size() > EN_COK) {
+		// Kalabalıkta sadece en yakındakiler (kendi petin uzaklığı 0, hep dahil); düşük sistemde en çok 4
+		int sinir = Mth.clamp(Ayar.get().petSiniri, 2, EN_COK);
+		if (Ayar.get().dusukSistem) sinir = Math.min(sinir, 4);
+		if (l.size() > sinir) {
 			l.sort(Comparator.comparingDouble(o -> o.distanceToSqr(mc.player)));
-			l = new ArrayList<>(l.subList(0, EN_COK));
+			l = new ArrayList<>(l.subList(0, sinir));
 		}
 		tus(mc);
 		oyunTick(mc, l);

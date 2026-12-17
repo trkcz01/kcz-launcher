@@ -3808,7 +3808,8 @@ $('configMetin').addEventListener('keydown', (e) => {
    ========================================================= */
 function oyunAyarlariniDoldur() {
   $('ramSec').value = ayarlar.ram;
-  yaz('ramDeger', `${ayarlar.ram} GB`);
+  const ramOto = (ayarlar.istemci || {}).otomatikRam !== false;
+  yaz('ramDeger', ramOto ? 'Otomatik' : `${ayarlar.ram} GB`);
   oyunAcilincaDoldur();
   $('yukleyiciSec').value = ayarlar.yukleyici;
   performansDoldur();
@@ -3909,7 +3910,12 @@ let ramZaman = null;
 $('ramSec').addEventListener('input', (e) => {
   yaz('ramDeger', `${e.target.value} GB`);
   clearTimeout(ramZaman);
-  ramZaman = setTimeout(async () => { ayarlar = await api.ayarlariKaydet({ ram: e.target.value }); bildirim('Ayarlar kaydedildi ✓'); }, 350);
+  // Elle seçilince otomatik kapanır
+  ramZaman = setTimeout(async () => {
+    ayarlar = await api.ayarlariKaydet({ ram: e.target.value, istemci: { ...(ayarlar.istemci || {}), otomatikRam: false } });
+    oyunAyarlariniDoldur();
+    bildirim('Ayarlar kaydedildi ✓');
+  }, 350);
 });
 /* Oyun açılınca launcher: açık kalsın / küçülsün / kapansın (uyku: oyun kapanınca kendiliğinden açılır) */
 const OYUN_ACILINCA_YAZI = {
@@ -4106,6 +4112,8 @@ function istemciDoldur() {
   $('istZoomBas').value = String(i.zoomBaslangic || 3);
   $('istKonum').value = i.konum === 'sag-ust' ? 'sag-ust' : 'sol-ust';
   $('istPetKonus').value = ['sesli', 'yazi', 'kapali'].includes(i.petKonus) ? i.petKonus : 'sesli';
+  $('istPetSiniri').value = String([4, 8, 12, 24].includes(i.petSiniri) ? i.petSiniri : 8);
+  if ($('ramDeger')) yaz('ramDeger', i.otomatikRam !== false ? 'Otomatik' : `${ayarlar.ram} GB`);
   $('istAkilliFps').value = ['hz', 'pil'].includes(i.akilliFps) ? i.akilliFps : 'kapali';
   $('istAyarlar').classList.toggle('kapali', !i.acik);
   const destek = istemciSurumleri.length
@@ -4144,6 +4152,7 @@ document.querySelectorAll('[data-ist]').forEach((x) => {
 $('istZoomKat').addEventListener('change', (e) => istemciKaydet({ zoomKat: Number(e.target.value) }));
 $('istZoomBas').addEventListener('change', (e) => istemciKaydet({ zoomBaslangic: Number(e.target.value) }));
 $('istPetKonus').addEventListener('change', (e) => istemciKaydet({ petKonus: e.target.value }));
+$('istPetSiniri').addEventListener('change', (e) => istemciKaydet({ petSiniri: Number(e.target.value) }));
 $('istKonum').addEventListener('change', (e) => istemciKaydet({ konum: e.target.value }));
 $('istAkilliFps').addEventListener('change', (e) => istemciKaydet({ akilliFps: e.target.value }));
 
