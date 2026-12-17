@@ -147,8 +147,11 @@
   const nadirlik = (k) => (kasa && kasa.esyalar && kasa.esyalar[k]) || 0;
   const sahip = (k) => !kasa || !nadirlik(k) || kasa.envanter.includes(k);
   const kasaSayfada = () => document.body.dataset.sayfa === 'kasa';
+  // Kasa sistemi şimdilik kapalı (12-17): sekme gizli, kasa yüklenmez; kasa yoksa hiçbir eşya kilitlenmez, hepsi herkese açık.
+  // Geri açmak için false yap ve index.html'deki Kasalar sekmesinden hidden'ı kaldır.
+  const KASA_KAPALI = true;
   async function kasaAl() {
-    if (!girisli) return;
+    if (KASA_KAPALI || !girisli) return;
     const r = await api.sosyal('kasa_durum').catch(() => null);
     if (!r || !r.ok || !r.veri || !r.veri.esyalar) return;
     const ilk = !kasa;
