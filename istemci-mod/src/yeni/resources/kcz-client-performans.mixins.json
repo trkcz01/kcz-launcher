@@ -12,6 +12,7 @@
 		"HudGizleMixin",
 		"IsimEtiketiMixin",
 		"KareOlcumMixin",
+		"PanoramaKorumaMixin",
 		"ParcacikMixin",
 		"PostEfektMixin",
 		"PozGovdeMixin",

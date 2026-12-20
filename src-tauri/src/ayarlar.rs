@@ -449,6 +449,13 @@ fn duzelt(mut t: Ayarlar) -> Ayarlar {
         }
         t.launcher_gecis = 2;
     }
+    // 12-19: Performans teması Siyah gibi oldu: eski yeşil vurgusu beyaza döner, bir kere (sonra yeşil seçilebilir)
+    if t.launcher_gecis < 3 {
+        if t.tema == "performans" && t.vurgu.eq_ignore_ascii_case("#22c55e") {
+            t.vurgu = "#fafafa".into();
+        }
+        t.launcher_gecis = 3;
+    }
     if !["", "cokdusuk", "dusuk", "orta", "yuksek"].contains(&t.sistem_seviye.as_str()) {
         t.sistem_seviye = String::new();
     }

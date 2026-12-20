@@ -438,12 +438,17 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
     }
 }
 
+/// 26.x: options.txt'de graphicsPreset "fancy"/"fast" iken oyun açılışta hazır ayarını uygular ve bizim
+/// yazdıklarımızı siler (görüş 8 -> 16, bulutlar, gölgeler geri gelir). "custom" iken dokunmaz.
+/// Eski sürümler bu satırı tanımaz, atlar.
+const OZEL_AYAR: (&str, &str, bool) = ("graphicsPreset", "custom", true);
+
 fn options_yaz(seviye: &str) -> Sonuc<usize> {
     let yol = oyun_klasoru().join("options.txt");
     let eski = std::fs::read_to_string(&yol).unwrap_or_default();
     let mut satirlar: Vec<String> = eski.lines().map(String::from).collect();
     let mut degisen = 0;
-    for (anahtar, deger, ekle) in ayar_seti(seviye) {
+    for (anahtar, deger, ekle) in ayar_seti(seviye).into_iter().chain([OZEL_AYAR]) {
         let on = format!("{anahtar}:");
         if let Some(s) = satirlar.iter_mut().find(|s| s.starts_with(&on)) {
             // Yeni sürümler bazı değerleri tırnak içinde yazar: aynı biçimi koru
@@ -485,6 +490,10 @@ pub fn secenek_yaz(anahtar: &str, deger: &str) -> Value {
         *s = if tirnakli { format!("{on}\"{deger}\"") } else { format!("{on}{deger}") };
     } else {
         satirlar.push(format!("{on}{deger}"));
+    }
+    // Yoksa oyun açılışta hazır ayarını uygulayıp bu değeri siler (bkz. OZEL_AYAR)
+    if let Some(s) = satirlar.iter_mut().find(|s| s.starts_with("graphicsPreset:")) {
+        *s = "graphicsPreset:\"custom\"".into();
     }
     match std::fs::write(&yol, satirlar.join("\n") + "\n") {
         Ok(()) => {

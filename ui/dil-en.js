@@ -1,6 +1,9 @@
 /* KCZ Launcher sözlüğü: en (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).en = {
  "sabit": {
+  "Öncü rozeti": "Pioneer badge",
+  "KCZ'yi ilk oynayan 500 kişiden biri": "One of the first 500 people to play with KCZ",
+  "Süren sayılsın diye Ayarlar'dan durum paylaşımını aç.": "Turn on status sharing in Settings so your time counts.",
   "Akıllı görüş mesafesi": "Smart view distance",
   "FPS uzun süre düşerse görüş mesafesi biraz kısılır, düzelince geri gelir. Oyun içinden de açılıp kapanır.": "If FPS stays low, view distance drops a little and comes back when it recovers. Can also be toggled in game.",
   "Sandık ve tabela hızlandırma": "Faster chests and signs",
@@ -1310,6 +1313,9 @@
   "Pano şu an meşgul, tekrar dene.": "The clipboard is busy, try again."
  },
  "kalip": {
+  "Öncü #{}": "Pioneer #{1}",
+  "Öncü rozetini kazandın! Sıran: #{}": "You earned the Pioneer badge! Your number: #{1}",
+  "KCZ ile {} dakika oyna, senin olsun. {} rozet kaldı.": "Play {1} minutes with KCZ to earn it. {2} badges left.",
 
 
   // Sosyal (0.0.124)

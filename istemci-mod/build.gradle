@@ -76,7 +76,7 @@ if (project.hasProperty('oyunTesti')) {
 	sourceSets.main.java.srcDir 'src/oyuntesti/java'
 	loom.runs.client.vmArg "-Dkcz.oyunTesti=${project.oyunTesti}"
 	// 3D tekrar testi: "Oyun kaydı" ayarı kapalı olsa da tekrar yüklensin
-	if (project.oyunTesti.toString().contains('tekrar')) loom.runs.client.vmArg '-Dkcz.tekrar=true'
+	if (project.oyunTesti.toString().contains('tekrar') || project.oyunTesti.toString().contains('sinema')) loom.runs.client.vmArg '-Dkcz.tekrar=true'
 	if (project.hasProperty('sunucu')) {
 		// Yerel test sunucusuna bağlan (PAKET-TESTI.ps1): -Psunucu=127.0.0.1:25599
 		loom.runs.client.programArg '--quickPlayMultiplayer'

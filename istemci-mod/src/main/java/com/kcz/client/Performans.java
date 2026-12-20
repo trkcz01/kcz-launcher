@@ -177,6 +177,10 @@ public final class Performans {
 	private static Integer verilenGorus = null;
 	private static int dusukSaniye = 0, iyiSaniye = 0;
 	private static long sonKontrol = 0L;
+	/** Dünyaya girince ya da boyut değişince bölgeler yüklenirken FPS geçici düşüktür: bu süre ölçülmez */
+	private static final long YUKLEME_NS = 20_000_000_000L;
+	private static Object gorusDunyasi = null;
+	private static long gorusBeklemeBitis = 0L;
 
 	private static void dinamikGorus(Minecraft mc, boolean acik, Ayar a) {
 		try {
@@ -187,6 +191,15 @@ public final class Performans {
 			long simdi = System.nanoTime();
 			if (simdi - sonKontrol < 1_000_000_000L) return;
 			sonKontrol = simdi;
+			// Görüş değişince bütün dünya yeniden çizilir (FPS birkaç saniye yarıya iner): yükleme yüzünden boşuna değiştirme
+			if (mc.level != gorusDunyasi) {
+				gorusDunyasi = mc.level;
+				gorusBeklemeBitis = simdi + YUKLEME_NS;
+			}
+			if (simdi - gorusBeklemeBitis < 0L) {
+				dusukSaniye = iyiSaniye = 0;
+				return;
+			}
 			// Menüde ya da arkadayken FPS bilerek düşük: ölçme
 			if (Uyum.ekran() != null || !mc.isWindowActive()) {
 				dusukSaniye = iyiSaniye = 0;
@@ -239,6 +252,7 @@ public final class Performans {
 			} catch (Throwable ignored) {
 			}
 		}
+		gorusDunyasi = null;
 		asilGorus = null;
 		verilenGorus = null;
 		dusukSaniye = iyiSaniye = 0;

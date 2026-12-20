@@ -1,6 +1,9 @@
 /* KCZ Launcher sözlüğü: az (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).az = {
  "sabit": {
+  "Öncü rozeti": "Öncül nişanı",
+  "KCZ'yi ilk oynayan 500 kişiden biri": "KCZ ilə ilk oynayan 500 nəfərdən biri",
+  "Süren sayılsın diye Ayarlar'dan durum paylaşımını aç.": "Vaxtın sayılsın deyə Ayarlardan status paylaşımını aç.",
   "Akıllı görüş mesafesi": "Ağıllı görmə məsafəsi",
   "FPS uzun süre düşerse görüş mesafesi biraz kısılır, düzelince geri gelir. Oyun içinden de açılıp kapanır.": "FPS uzun müddət düşsə, görmə məsafəsi bir az azalır, düzələndə geri qayıdır. Oyun içindən də açılıb bağlanır.",
   "Sandık ve tabela hızlandırma": "Sandıq və lövhə sürətləndirmə",
@@ -1264,6 +1267,9 @@
   "Pano şu an meşgul, tekrar dene.": "Pano hazırda məşğuldur, yenidən cəhd et."
  },
  "kalip": {
+  "Öncü #{}": "Öncül #{1}",
+  "Öncü rozetini kazandın! Sıran: #{}": "Öncül nişanını qazandın! Sıran: #{1}",
+  "KCZ ile {} dakika oyna, senin olsun. {} rozet kaldı.": "KCZ ilə {1} dəqiqə oyna, sənin olsun. {2} nişan qalıb.",
 
 
   // Sosyal (0.0.124)

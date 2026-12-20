@@ -31,6 +31,46 @@
     dolapZaman = Date.now();
     const r = await sosyal('arkadas_dolap');
     if (r.ok && Array.isArray(r.veri)) dolaplar = new Map(r.veri.map((x) => [temiz(x.mc_uuid), x]));
+    oncuAl([...dolaplar.keys()]); oncuBak();
+  }
+
+  /* ---------- Öncü rozeti: 30 dakika oynayan ilk 500 kişi (KCZ Core 220-rozet.sql) ---------- */
+  const oncu = new Map(); // uuid -> sıra
+  const YILDIZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.3-6 3.3 1.3-6.7-5-4.6 6.8-.8z"/></svg>';
+  async function oncuAl(uuidler) {
+    if (!uuidler.length) return;
+    const r = await sosyal('rozet_al', { p_uuidler: uuidler.slice(0, 100) });
+    if (!r.ok || !Array.isArray(r.veri)) return; // sunucu rozeti henüz bilmiyorsa sessizce geç
+    for (const u of uuidler) oncu.delete(temiz(u));
+    for (const x of r.veri) if (x.rozet === 'oncu') oncu.set(temiz(x.uuid), x.sira);
+    document.querySelectorAll('.oncu-mini').forEach(isaretDoldur);
+  }
+  function isaretDoldur(i) {
+    const s = oncu.get(i.dataset.oncu); i.hidden = !s; if (!s) return;
+    i.title = `Öncü #${s}`; if (!i.firstChild) i.innerHTML = YILDIZ;
+  }
+  /** Arkadaş listesinde adın yanındaki küçük yıldız */
+  function oncuIsaret(uuid) { const i = el('span', 'oncu-mini'); i.dataset.oncu = temiz(uuid); isaretDoldur(i); return i; }
+  // Kendi rozeti: kazanınca bir kere haber ver
+  const ONCU_HABER = 'kcz-oncu-haber';
+  async function oncuBak() {
+    if (localStorage.getItem(ONCU_HABER)) return null;
+    const r = await sosyal('oncu_durum'); if (!r.ok || !r.veri) return null;
+    if (r.veri.sira) { localStorage.setItem(ONCU_HABER, '1'); bildirim(`Öncü rozetini kazandın! Sıran: #${r.veri.sira}`); }
+    return r.veri;
+  }
+  function rozetYaz(s) { const k = $('profilOncu'); k.hidden = !s; if (!s) return; k.innerHTML = YILDIZ; k.append(el('span', '', `Öncü #${s}`)); }
+  async function profilOncu(d, ben) {
+    const yol = $('oncuYol'), ayni = () => profilVeri && profilVeri.d === d;
+    rozetYaz(oncu.get(temiz(d.mc_uuid)));
+    if (!ben) { await oncuAl([d.mc_uuid]); if (ayni()) rozetYaz(oncu.get(temiz(d.mc_uuid))); return; }
+    const r = await sosyal('oncu_durum'); if (!ayni() || !r.ok || !r.veri) return;
+    const v = r.veri; if (v.sira) { oncu.set(temiz(d.mc_uuid), v.sira); rozetYaz(v.sira); return; }
+    if (!v.kalan) return;
+    yol.textContent = ''; yol.hidden = false;
+    const c = el('span', 'pet-cubuk'), i = el('i'); i.style.width = Math.round((v.dk / v.gereken) * 100) + '%'; c.append(i);
+    yol.append(el('b', '', 'Öncü rozeti'), el('b', '', `${v.dk}/${v.gereken} dk`), c,
+      el('small', '', ayarlar.durumPaylas ? `KCZ ile ${v.gereken} dakika oyna, senin olsun. ${v.kalan} rozet kaldı.` : 'Süren sayılsın diye Ayarlar\'dan durum paylaşımını aç.'));
   }
   // Tanımadığımız (daha yeni sürümdeki) parçalar atlanır
   function kiyafet(uuid) {
@@ -176,7 +216,9 @@
   function profil(d, ben) {
     profilVeri = d && d.mc_uuid ? { uuid: d.mc_uuid, ben, d } : null;
     $('profilKarakter').hidden = !profilVeri; $('profilPaylas').hidden = !(profilVeri && ben); $('profilSikayet').hidden = !(profilVeri && !ben); $('profilPet').hidden = true;
+    $('profilOncu').hidden = true; $('oncuYol').hidden = true;
     if (!profilVeri) return;
+    profilOncu(d, ben);
     const k = profilKisi(); petCubugu($('profilPet'), k.pet, PET, ben ? KczDolap.dk(k.pet) : undefined, ben ? 0 : k.sv);
   }
 
@@ -194,6 +236,11 @@
     g.fillStyle = v; g.font = '800 30px system-ui, "Segoe UI", sans-serif'; g.fillText('KCZ', X, 82);
     g.fillStyle = yaziR; sigdir(g, d.ad, 520, 66, 800); g.fillText(d.ad, X, 168);
     g.fillStyle = soluk; g.font = '600 26px system-ui, "Segoe UI", sans-serif'; g.fillText(`ID ${d.kod || ''}`, X, 210);
+    const os = oncu.get(temiz(d.mc_uuid));
+    if (os) {
+      const ox = X + g.measureText(`ID ${d.kod || ''}`).width + 24, oy = `★ ${t(`Öncü #${os}`)}`; g.font = '750 22px system-ui, "Segoe UI", sans-serif';
+      g.fillStyle = 'rgba(251,191,36,.16)'; yuvarlak(g, ox, 182, g.measureText(oy).width + 28, 38, 19); g.fill(); g.fillStyle = '#fbbf24'; g.fillText(oy, ox + 14, 209);
+    }
     const kutu = (x, y, w, b, a) => { g.fillStyle = 'rgba(255,255,255,.07)'; yuvarlak(g, x, y, w, 106, 18); g.fill(); g.fillStyle = yaziR; sigdir(g, b, w - 40, 34, 750); g.fillText(b, x + 20, y + 49); g.fillStyle = soluk; sigdir(g, a, w - 40, 20, 500); g.fillText(a, x + 20, y + 82); };
     kutu(X, 248, 252, t(sureYazi(d.toplam_dk)), t('Toplam oynama')); kutu(X + 268, 248, 252, t(sureYazi(d.hafta_dk)), t('Son 7 gün'));
     const ki = profilKisi();
@@ -411,5 +458,5 @@
     lobiCiz(); grupListeCiz();
     if (bagli) { dolaplariAl().then(lobiCiz); if (Date.now() - grupSon > 3000) { grupSon = Date.now(); gruplariAl(); } }
   }
-  window.KczSosyal = { yenile, okunmamis, profil, grupKapat };
+  window.KczSosyal = { yenile, okunmamis, profil, grupKapat, oncuIsaret };
 })();

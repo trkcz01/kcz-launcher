@@ -228,7 +228,63 @@ public final class OyunTesti {
 			adim(7.5, "kosu-kur-2", () -> petOyuncular(mc, false));
 			adim(11, "kosu-basla", () -> { petYuru = true; petYan = 0.216; });
 			for (int i = 0; i < 6; i++) adim(12.6 + i * 0.35, "kosu-" + i, () -> foto(mc));
-			son = 16;
+			adim(14.8, "kosu-dur", () -> petYuru = false);
+			for (int i = 0; i < 4; i++) adim(15.1 + i * 0.4, "dur-" + i, () -> foto(mc));
+			son = 18;
+		} else if (senaryo.contains("duvar")) {
+			// Duvarlı koridor: petler duvara girmemeli, durunca hemen oturmamalı
+			adim(0.5, "dv-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
+					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "fill ~-30 201 ~1 ~30 203 ~1 minecraft:stone", "fill ~-30 201 ~4 ~30 203 ~4 minecraft:stone", "fill ~-30 201 ~7 ~30 203 ~7 minecraft:stone",
+					"fill ~3 201 ~2 ~3 201 ~3 minecraft:oak_planks", "tp @a ~ 201 ~-6 0 30"));
+			adim(5, "dv-kur", () -> { petOyuncular(mc, false); Foto.gizle = true; });
+			adim(7.5, "dv-kur-2", () -> petOyuncular(mc, false));
+			adim(9, "dv-basla", () -> { petYuru = true; petYan = 0.216; });
+			adim(11, "dv-log1", () -> Petler.testYaz("yururken"));
+			adim(12, "dv-foto1", () -> foto(mc));
+			adim(13.5, "dv-dur", () -> petYuru = false);
+			adim(17.5, "dv-log2", () -> Petler.testYaz("durunca"));
+			adim(17.7, "dv-foto2", () -> foto(mc));
+			son = 19;
+		} else if (senaryo.contains("replayesc")) {
+			// Replay Mod: oyundaki kayıt yazısı ve Esc menüsündeki düğmeler
+			adim(6, "re-oyun", () -> foto(mc));
+			adim(7, "re-esc", () -> mc.pauseGame(false));
+			adim(8, "re-esc-foto", () -> foto(mc));
+			adim(7.6, "re-esc-yaz", () -> { var e = Uyum.ekran(); if (e != null) for (var w : e.children()) KczClient.LOG.info("KCZ TEST: parca {} {}", w.getClass().getName(), w instanceof net.minecraft.client.gui.components.AbstractWidget x ? x.getMessage().getString() + " gorunur=" + x.visible + " x=" + x.getX() + " y=" + x.getY() : ""); });
+			adim(8.5, "re-duraklat", () -> { if (!ReplayKontrol.SON.isEmpty()) { var x = ReplayKontrol.SON.get(0);
+				for (var m : x.getClass().getMethods()) if (m.getName().equals("onPress")) { try { m.invoke(x, new Object[m.getParameterCount()]); } catch (Exception ex) { KczClient.LOG.info("KCZ TEST: basilamadi {}", ex.toString()); } break; }
+				KczClient.LOG.info("KCZ TEST: duraklat basildi"); } });
+			adim(9.5, "re-esc-foto2", () -> foto(mc));
+			adim(10, "re-esc-yaz2", () -> { for (var x : ReplayKontrol.SON) KczClient.LOG.info("KCZ TEST: rm {}", x.getMessage().getString()); });
+			son = 12;
+		} else if (senaryo.contains("fpstest")) {
+			// Yeni menü sekmeleri ve FPS testi
+			adim(0.5, "ft-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a"));
+			adim(5, "ft-kur", () -> petOyuncular(mc, false));
+			for (int[] t : new int[][] { { 8, 8 }, { 5, 5 }, { 6, 6 } }) {
+				int sk = t[0];
+				adim(6 + t[1] * 0.6, "ft-menu-" + sk, () -> {
+					try {
+						var f = KczEkrani.class.getDeclaredField("sekme");
+						f.setAccessible(true);
+						f.setInt(null, sk);
+					} catch (Exception e) {
+						throw new RuntimeException(e);
+					}
+					Uyum.ekranAc(KczEkrani.sekmeyle(null, false));
+				});
+				adim(6.4 + t[1] * 0.6, "ft-menu-foto-" + sk, () -> foto(mc));
+			}
+			adim(10.2, "ft-fpsayar", () -> Uyum.ekranAc(SistemEkrani.fpsAyarlari(null)));
+			adim(10.8, "ft-fpsayar-foto", () -> foto(mc));
+			adim(11.4, "ft-kapat", () -> Uyum.ekranAc(null));
+			adim(12, "ft-bas", () -> FpsTesti.baslat());
+			adim(22, "ft-foto-1", () -> foto(mc));
+			adim(38, "ft-foto-2", () -> foto(mc));
+			adim(47, "ft-sonuc", () -> foto(mc));
+			adim(48, "ft-menu-sonra", () -> { try { var f = KczEkrani.class.getDeclaredField("sekme"); f.setAccessible(true); f.setInt(null, 5); } catch (Exception e) { throw new RuntimeException(e); } Uyum.ekranAc(KczEkrani.sekmeyle(null, false)); });
+			adim(48.6, "ft-menu-sonra-foto", () -> foto(mc));
+			son = 50;
 		} else if (senaryo.contains("pet")) {
 			// Petler: sahte 22 oyuncu, her birinde başka pet; yerde (durunca oturur), yürürken, omuzda; sonra kendi petimiz F5'te
 			adim(0.5, "pet-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-20 200 ~-20 ~20 200 ~20 minecraft:grass_block",
@@ -319,6 +375,21 @@ public final class OyunTesti {
 			// Yerel test sunucusunda (PAKET-TESTI.ps1): kendi adımlarıyla ilerler, sonunda oyunu kapatır
 			paketBasla = System.currentTimeMillis();
 			ClientTickEvents.END_CLIENT_TICK.register(OyunTesti::paketTik);
+			son = -1;
+		}
+		if (senaryo.contains("fps")) {
+			// FPS karşılaştırması: sabit yer, 25 sn yükleme, 40 sn ölçüm (saniyede bir mc.getFps()), kamera yavaşça döner
+			adim(0.5, "fps-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 1000", "weather clear", "gamemode spectator @a", "tp @a 0 110 0 0 15"));
+			adim(25, "fps-don", () -> fpsDon = true);
+			for (int i = 0; i < 40; i++) {
+				final int n = i;
+				adim(25.5 + i, "fps-olc-" + i, () -> KczClient.LOG.info("KCZ TEST: FPSOLC {} {}", n, mc.getFps()));
+			}
+			son = 66;
+		}
+		if (senaryo.contains("sinema")) {
+			// Sinematik çekim: sinema-komut.txt ile elle yönetilir (com.kcz.client.tekrar.Sinema)
+			com.kcz.client.tekrar.Sinema.baslat();
 			son = -1;
 		}
 		if (son > 0) adim(son, "bitir", mc::stop);
@@ -1076,6 +1147,7 @@ public final class OyunTesti {
 		}
 	}
 
+	private static boolean fpsDon = false;
 	private static int dunyaAdimi = 0, bekle = 0;
 
 	/** Dünya verilmediyse (eski sürümler): ana menüden yeni bir dünya oluşturur, "Yeni dünya oluştur"a basar */
@@ -1125,6 +1197,7 @@ public final class OyunTesti {
 
 	private static void tik(Minecraft mc) {
 		dunyaKur(mc);
+		if (fpsDon && mc.player != null) mc.player.setYRot(mc.player.getYRot() + 0.9f);
 		if (petYuru) for (var o : PET_OYUNCU) {
 			o.setPos(o.getX() + petYan, o.getY(), o.getZ() - (petYan > 0 ? 0 : 0.1));
 			o.setYBodyRot(petYan > 0 ? -90 : 180);

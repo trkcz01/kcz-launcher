@@ -38,7 +38,7 @@ body[data-tema="siyah"]  { --taban: 0, 0, 0;     --za: #050505; --zb: #000; }
 body[data-tema="end"]    { --taban: 17, 11, 32;  --za: #22143f; --zb: #07050f; }
 body[data-tema="nether"] { --taban: 33, 8, 8;    --za: #43100c; --zb: #120404; }
 body[data-tema="dunya"]  { --taban: 11, 27, 25;  --za: #123a31; --zb: #0a1620; }
-body[data-tema="performans"] { --taban: 18, 18, 20; --za: #141416; --zb: #0a0a0b; }
+body[data-tema="performans"] { --taban: 0, 0, 0; --za: #050505; --zb: #000; }
 /* Hafif mod (Performans teması ya da Düşük / Çok düşük ayar): animasyon, geçiş, bulanıklık ve
    süs efektleri kapalı. Skinler yerinde durur ama kıpırdamaz. */
 body.hafif *, body.hafif *::before, body.hafif *::after {
@@ -466,13 +466,13 @@ body[data-tema="end"] .sahne-dekor::after { left: 15%; right: 15%; bottom: -40px
 body[data-tema="siyah"] .sahne { background: radial-gradient(ellipse at 70% 100%, color-mix(in srgb, var(--v) 18%, transparent), transparent 55%), rgba(var(--ton, 0, 0, 0), calc(var(--a-sahne) + .2)); }
 /* Siyah (ve Gri tema rengi): karakter Sinema'daki gibi sağda, ışıklı kaidenin üstünde; yanındaki skinler
    gizli (seçim alttaki kafalardan). Başlık solda kalır. */
-body:is([data-tema="siyah"], [data-tema="gri"]) .sahne { --vitrin-olcek: .84; }
-body:is([data-tema="siyah"], [data-tema="gri"]) .vitrin { left: 40%; }
-body:is([data-tema="siyah"], [data-tema="gri"]) .skin-alt { left: 40%; }
-body:is([data-tema="siyah"], [data-tema="gri"]) .isik { left: 70%; }
-body:is([data-tema="siyah"], [data-tema="gri"]) .zemin { left: 70%; background: radial-gradient(ellipse, color-mix(in srgb, var(--v) 30%, transparent), color-mix(in srgb, var(--v) 8%, transparent) 45%, transparent 70%); }
-body:is([data-tema="siyah"], [data-tema="gri"]) .skin-yer:not(.on) { visibility: hidden; pointer-events: none; }
-body:is([data-tema="siyah"], [data-tema="gri"]) .skin-yer.on .kaide { background: radial-gradient(circle, rgba(255, 255, 255, .2) 0 38%, color-mix(in srgb, var(--v) 62%, transparent) 39% 41%, rgba(255, 255, 255, .05) 42% 62%, transparent 63%); box-shadow: 0 0 60px color-mix(in srgb, var(--v) 40%, transparent); }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .sahne { --vitrin-olcek: .84; }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .vitrin { left: 40%; }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .skin-alt { left: 40%; }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .isik { left: 70%; }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .zemin { left: 70%; background: radial-gradient(ellipse, color-mix(in srgb, var(--v) 30%, transparent), color-mix(in srgb, var(--v) 8%, transparent) 45%, transparent 70%); }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .skin-yer:not(.on) { visibility: hidden; pointer-events: none; }
+body:is([data-tema="siyah"], [data-tema="gri"], [data-tema="performans"]) .skin-yer.on .kaide { background: radial-gradient(circle, rgba(255, 255, 255, .2) 0 38%, color-mix(in srgb, var(--v) 62%, transparent) 39% 41%, rgba(255, 255, 255, .05) 42% 62%, transparent 63%); box-shadow: 0 0 60px color-mix(in srgb, var(--v) 40%, transparent); }
 
 .dev-yazi {
   position: absolute; left: 0; right: 0; top: 34px;
@@ -775,8 +775,8 @@ body[data-tema="end"] .tozlar i { background: #e9d5ff; box-shadow: 0 0 6px #c084
 .tema[data-tema="nether"] u { background: #f97316; }
 .tema[data-tema="dunya"] .tema-onizleme { background: linear-gradient(180deg, #7dd3fc 0 45%, #4ade80 45% 58%, #7c4a24 58%); }
 .tema[data-tema="dunya"] u { background: #4ade80; }
-.tema[data-tema="performans"] .tema-onizleme { background: #0f0f11; border: 1px solid #2a2a2e; }
-.tema[data-tema="performans"] u { background: #22c55e; }
+.tema[data-tema="performans"] .tema-onizleme { background: #000; border: 1px solid #222; }
+.tema[data-tema="performans"] u { background: #fafafa; }
 
 /* KCZ Client ve kolaylıklar */
 .ist-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -2753,30 +2753,31 @@ body.end-duzen .sahne > .surum-acilir { left: 30px; right: auto; bottom: 20px; w
 body.end-duzen .vitrin { left: 44%; }
 body.end-duzen .skin-alt { left: 40%; }
 body.end-duzen .zemin { left: 72%; }
-body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) {
+body.end-duzen:is(.kara, [data-dunya="gri"]):not([data-dunya="yok"]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) {
   color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .35); animation: none; background-size: auto;
   background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .1));
   border: 1px solid rgba(255, 255, 255, .28);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 14px 34px -14px rgba(0, 0, 0, .9), 0 0 28px -10px rgba(255, 255, 255, .25);
   backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
 }
-body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris)::after {
+body.end-duzen:is(.kara, [data-dunya="gri"]):not([data-dunya="yok"]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris)::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .22) 45%, transparent 60%) -120% 0 / 220% 100% no-repeat;
   transition: background-position .8s var(--egri);
 }
-body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris):hover:not(:disabled), body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok.ustunde .oyna:not(.yukleniyor):not(.acik):not(.giris) {
+body.end-duzen:is(.kara, [data-dunya="gri"]):not([data-dunya="yok"]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris):hover:not(:disabled), body.end-duzen:is(.kara, [data-dunya="gri"]):not([data-dunya="yok"]):not([data-dunya="sade"]) .sahne > .oyna-blok.ustunde .oyna:not(.yukleniyor):not(.acik):not(.giris) {
   background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .09) 55%, rgba(255, 255, 255, .14));
   border-color: rgba(255, 255, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 18px 40px -14px rgba(0, 0, 0, .9), 0 0 36px -8px rgba(255, 255, 255, .35);
 }
-body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris):hover::after { background-position: 120% 0; }
-html.linux body.end-duzen:is([data-dunya="siyah"], [data-dunya="gri"]):not([data-dunya=""]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1)); }
+body.end-duzen:is(.kara, [data-dunya="gri"]):not([data-dunya="yok"]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris):hover::after { background-position: 120% 0; }
+html.linux body.end-duzen:is(.kara, [data-dunya="gri"]):not([data-dunya="yok"]):not([data-dunya="sade"]) .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .1)); }
 /* Dünya'da OYNA da End ve Nether'daki gibi altta */
 body[data-tema="cam"] .sahne > .oyna-blok { top: auto; bottom: 30px; }
 
+/* body.kara = Siyah'ın görünümü: Siyah (gri tema rengi hariç) ve Performans. Hafif modda da geçerli (12-19) */
 /* Siyah (12-15): obsidyen ve ay ışığı. Derin siyah, sağ üstten gümüş-mavi ışık, gümüş vurgular */
-body[data-tema="siyah"][data-dunya="siyah"] { --gumus: #d8dee9; --gumus2: #8b93a3; }
-body[data-tema="siyah"][data-dunya="siyah"] .sahne {
+body.kara.kara { --gumus: #d8dee9; --gumus2: #8b93a3; }
+body.kara.kara .sahne {
   background:
     radial-gradient(60% 75% at 74% -8%, rgba(196, 210, 235, .2), transparent 62%),
     radial-gradient(45% 55% at 8% 108%, rgba(120, 140, 180, .14), transparent 70%),
@@ -2785,15 +2786,15 @@ body[data-tema="siyah"][data-dunya="siyah"] .sahne {
   border-color: rgba(216, 222, 233, .14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 0 120px rgba(0, 0, 0, .6);
 }
-body[data-tema="siyah"][data-dunya="siyah"] .yan { background: linear-gradient(180deg, rgba(22, 23, 28, .78), rgba(9, 9, 12, .7)); border-color: rgba(216, 222, 233, .12); }
-body[data-tema="siyah"][data-dunya="siyah"] .sk.secili { border-color: rgba(216, 222, 233, .5); background: linear-gradient(135deg, rgba(216, 222, 233, .14), rgba(216, 222, 233, .03)); box-shadow: 0 0 0 1px rgba(216, 222, 233, .12), 0 8px 24px -10px rgba(196, 210, 235, .45); }
-body[data-tema="siyah"][data-dunya="siyah"] .isik { background: linear-gradient(180deg, rgba(210, 222, 245, .2), rgba(210, 222, 245, .04) 70%, transparent); }
-body[data-tema="siyah"][data-dunya="siyah"] .zemin { background: radial-gradient(ellipse, rgba(210, 222, 245, .3), rgba(210, 222, 245, .07) 45%, transparent 70%); }
-body[data-tema="siyah"][data-dunya="siyah"] .dunya-sus.atesbocegi { background: #f1f5ff; box-shadow: 0 0 8px 3px rgba(190, 205, 235, .55); }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .ust-etiket { color: var(--gumus2); }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .ust-etiket::before { content: ''; display: inline-block; width: 26px; height: 1px; margin-right: 10px; vertical-align: middle; background: linear-gradient(90deg, transparent, var(--gumus)); }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .sahne-bilgi b { background: linear-gradient(180deg, #ffffff 20%, #dfe5ef 55%, #7d8595 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 30px rgba(196, 210, 235, .18)) drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) { border-color: rgba(216, 222, 233, .38); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 14px 34px -14px rgba(0, 0, 0, .9), 0 0 34px -8px rgba(196, 210, 235, .4); }
+body.kara.kara .yan { background: linear-gradient(180deg, rgba(22, 23, 28, .78), rgba(9, 9, 12, .7)); border-color: rgba(216, 222, 233, .12); }
+body.kara.kara .sk.secili { border-color: rgba(216, 222, 233, .5); background: linear-gradient(135deg, rgba(216, 222, 233, .14), rgba(216, 222, 233, .03)); box-shadow: 0 0 0 1px rgba(216, 222, 233, .12), 0 8px 24px -10px rgba(196, 210, 235, .45); }
+body.kara.kara .isik { background: linear-gradient(180deg, rgba(210, 222, 245, .2), rgba(210, 222, 245, .04) 70%, transparent); }
+body.kara.kara .zemin { background: radial-gradient(ellipse, rgba(210, 222, 245, .3), rgba(210, 222, 245, .07) 45%, transparent 70%); }
+body.kara.kara .dunya-sus.atesbocegi { background: #f1f5ff; box-shadow: 0 0 8px 3px rgba(190, 205, 235, .55); }
+body.end-duzen.kara.kara .ust-etiket { color: var(--gumus2); }
+body.end-duzen.kara.kara .ust-etiket::before { content: ''; display: inline-block; width: 26px; height: 1px; margin-right: 10px; vertical-align: middle; background: linear-gradient(90deg, transparent, var(--gumus)); }
+body.end-duzen.kara.kara .sahne-bilgi b { background: linear-gradient(180deg, #ffffff 20%, #dfe5ef 55%, #7d8595 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 30px rgba(196, 210, 235, .18)) drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
+body.end-duzen.kara.kara .sahne > .oyna-blok .oyna:not(.yukleniyor):not(.acik):not(.giris) { border-color: rgba(216, 222, 233, .38); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 14px 34px -14px rgba(0, 0, 0, .9), 0 0 34px -8px rgba(196, 210, 235, .4); }
 
 /* Hesap seçme (12-15): kart ve menü daha güzel */
 .hesap.girisli { background: linear-gradient(135deg, color-mix(in srgb, var(--v) 16%, rgba(255, 255, 255, .05)), rgba(255, 255, 255, .02) 60%), rgba(12, 12, 16, .55); }
@@ -2814,13 +2815,13 @@ body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .sahne > .oyna-blok .oyna:
 .hesap-menu .hesap-satir.aktif:hover::after { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .hesap-menu:not([hidden]) { animation: none; } .hesap-menu .hesap-satir:hover { transform: none !important; } }
 /* Siyah: arkada siyah taş blokları (End'in blokları gibi), sağ üstten gümüş ışık */
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .dunya-arka { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .dunya-arka::before { content: ''; position: absolute; inset: -1%; background: url(dunya/siyah.webp) center / cover no-repeat; animation: manzara-kb 50s ease-in-out infinite alternate; }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .dunya-arka::after { content: ''; position: absolute; inset: 0; background: radial-gradient(55% 70% at 74% -5%, rgba(196, 210, 235, .18), transparent 65%), linear-gradient(90deg, rgba(3, 3, 5, .72) 0, rgba(3, 3, 5, .45) 42%, rgba(3, 3, 5, .05) 72%), linear-gradient(0deg, rgba(3, 3, 5, .7) 0, transparent 36%); }
+body.end-duzen.kara.kara .dunya-arka { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+body.end-duzen.kara.kara .dunya-arka::before { content: ''; position: absolute; inset: -1%; background: url(dunya/siyah.webp) center / cover no-repeat; animation: manzara-kb 50s ease-in-out infinite alternate; }
+body.end-duzen.kara.kara .dunya-arka::after { content: ''; position: absolute; inset: 0; background: radial-gradient(55% 70% at 74% -5%, rgba(196, 210, 235, .18), transparent 65%), linear-gradient(90deg, rgba(3, 3, 5, .72) 0, rgba(3, 3, 5, .45) 42%, rgba(3, 3, 5, .05) 72%), linear-gradient(0deg, rgba(3, 3, 5, .7) 0, transparent 36%); }
 body.hafif.end-duzen .dunya-arka::before, body[data-tema="performans"] .dunya-arka::before { animation: none; }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .pencere { background: #030304 !important; }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .sahne { background: none; border-color: transparent; box-shadow: none; }
-body.end-duzen[data-tema="siyah"][data-dunya="siyah"] .yan { background: rgba(10, 10, 13, .55); border-color: rgba(216, 222, 233, .14); box-shadow: 0 24px 60px -22px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08); }
+body.end-duzen.kara.kara .pencere { background: #030304 !important; }
+body.end-duzen.kara.kara .sahne { background: none; border-color: transparent; box-shadow: none; }
+body.end-duzen.kara.kara .yan { background: rgba(10, 10, 13, .55); border-color: rgba(216, 222, 233, .14); box-shadow: 0 24px 60px -22px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08); }
 
 /* Ruh hali (12-16): adının altında kısa yazı, sadece arkadaşlar görür */
 .ruh-kutu { position: relative; margin: -2px 0 8px; }

@@ -82,7 +82,7 @@ const TEMALAR = {
   gece: { ad: 'End', alt: 'Mor bloklar · Enderman', v: '#c084fc', v2: '#e9d5ff', manzara: true },
   sinema: { ad: 'Nether', alt: 'Kara taş ve lav · Ghast', v: '#ff7a1a', v2: '#ffc89a', manzara: true },
   cam: { ad: 'Dünya', alt: 'Çimen ve toprak · Creeper', v: '#7ed957', v2: '#c8ef8a', manzara: true },
-  performans: { ad: 'Performans', alt: 'Animasyonsuz, en hafif', v: '#22c55e', v2: '#a3e635' },
+  performans: { ad: 'Performans', alt: 'Animasyonsuz, en hafif', v: '#fafafa', v2: '#737373' },
   // Sade: ayrı kart değil, Performans'ın alt seçeneği (Performans seçiliyken altta "Sade görünüm")
   sade: { ad: 'Sade', alt: 'Sadece OYNA, en sade', v: '#fafafa', v2: '#a1a1aa', kartYok: true }
 };
@@ -209,6 +209,8 @@ function temaUygula() {
   const t = TEMALAR[ayarlar.tema] || TEMALAR.siyah;
   const v = ayarlar.vurgu || t.v;
   document.body.dataset.tema = gorunenTema();
+  // Siyah'ın görünümü: Performans da aynı (12-19), sadece animasyon ve efektler kapalı
+  document.body.classList.toggle('kara', ['siyah', 'performans'].includes(gorunenTema()));
   // Siyah'ın tema rengi: paneller, pencere ve sahne o renge bürünür (gri: eski Gri temasının kendi kuralları)
   const ton = ayarlar.tema === 'siyah' ? temaRengi() : null;
   const bs = document.body.style;
@@ -222,7 +224,7 @@ function temaUygula() {
     ['--taban', '--cam', '--ton', '--za', '--zb'].forEach((x) => bs.removeProperty(x));
   }
   // Siyah: kendi görünümü, ama yerleşim End'deki gibi (OYNA sahnede sol altta, sunucu adı büyük, karakter sağda)
-  manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t, ayarlar.tema === 'siyah');
+  manzaraYerlesim(!!t.manzara && TEMALAR[ayarlar.tema] === t, ['siyah', 'performans'].includes(ayarlar.tema));
   // Karakterin boyu temaya göre değişebilir (Siyah'ta küçük)
   try { if (skinler.length) vitrinGuncelle(); } catch { /* vitrin henüz kurulmadı */ }
   // Performans teması: saydamlık ve efektler kapalı (en az işlemci ve ekran kartı kullanımı)
@@ -252,7 +254,7 @@ function duzLogo(dis, harf, zemin, cizgi) {
     + `<g fill="${harf}">${LOGO_HARFLER.map((d) => `<path d="${d}"/>`).join('')}</g></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-const TEMA_LOGOSU = { gece: 'logo-end.svg', cam: 'logo-dunya.svg', siyah: 'logo-siyah.svg', gri: 'logo-siyah.svg' };
+const TEMA_LOGOSU = { gece: 'logo-end.svg', cam: 'logo-dunya.svg', siyah: 'logo-siyah.svg', performans: 'logo-siyah.svg', gri: 'logo-siyah.svg' };
 let logoSon = '';
 function logoUygula(t, v) {
   const gorunen = gorunenTema();
@@ -1002,7 +1004,9 @@ function arkSatir(a, sinif, durum, sag) {
   kafaKoy(img, oyunHesabi(a.mc_uuid) || a.uuid || a.ad);
   kap.append(img, el('i', 'ark-nokta'));
   const bilgi = el('span', 'ark-bilgi');
-  bilgi.append(el('b', '', a.ad || 'Oyuncu'), el('small', '', durum));
+  const adi = el('b', '', a.ad || 'Oyuncu');
+  if (window.KczSosyal && a.mc_uuid) adi.append(KczSosyal.oncuIsaret(a.mc_uuid));
+  bilgi.append(adi, el('small', '', durum));
   if (a.ruh) { const h = el('span', 'ark-ruh', a.ruh); h.title = a.ruh; bilgi.append(h); }
   s.append(kap, bilgi);
   if (sag) s.append(sag);

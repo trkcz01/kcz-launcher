@@ -42,7 +42,27 @@ final class ReplayKontrol {
 			Object pd = alan(kontrol, "buttonPauseResume"), sd = alan(kontrol, "buttonStartStop");
 			if (panel == null || pd == null || sd == null) return;
 
-			// Önce Replay Mod'un panelini kaldır: yerleşimi eski hâline (panelsiz) döner, panel listeden çıkar
+			// 1) Satırları hazırla (henüz eklenmez)
+			Method tikla = Class.forName(LIB + "utils.Consumer").getMethod("consume", Object.class);
+			List<Button> yeni = new java.util.ArrayList<>();
+			for (Object d : new Object[] { pd, sd }) {
+				if (!(boolean) metot(d, "isEnabled").invoke(d)) continue;
+				String yazi = String.valueOf(metot(d, "getLabel").invoke(d));
+				Object is = metot(d, "getOnClick").invoke(d);
+				if (is == null) continue;
+				yeni.add(Button.builder(Component.literal(yazi), b -> {
+					try {
+						tikla.invoke(is, (Object) null);
+					} catch (Throwable t) {
+						KczClient.LOG.warn("Replay Mod düğmesi çalışmadı: {}", t.toString());
+					}
+					// Yazılar değişti (Duraklat -> Devam et): menü yeniden kurulur
+					Uyum.ekranAc(new PauseScreen(true));
+				}).build());
+			}
+			if (yeni.isEmpty()) return;
+
+			// 2) Replay Mod'un panelini kaldır (yerleşim panelsiz hâline döner). Olmazsa onun düğmeleri kalır, bizimkiler eklenmez.
 			Object sarici = Class.forName(LIB + "container.VanillaGuiScreen").getMethod("wrap", Screen.class).invoke(null, ekran);
 			Object yerlesim = metot(sarici, "getLayout").invoke(sarici);
 			Class<?> ozel = Class.forName(LIB + "layout.CustomLayout");
@@ -57,26 +77,11 @@ final class ReplayKontrol {
 			setLayout.invoke(sarici, ust.get(yerlesim));
 			sil.invoke(sarici, panel);
 
-			Method tikla = Class.forName(LIB + "utils.Consumer").getMethod("consume", Object.class);
-			for (Object d : new Object[] { pd, sd }) {
-				if (!(boolean) metot(d, "isEnabled").invoke(d)) continue;
-				String yazi = String.valueOf(metot(d, "getLabel").invoke(d));
-				Object is = metot(d, "getOnClick").invoke(d);
-				if (is == null) continue;
-				Button dugme = Button.builder(Component.literal(yazi), b -> {
-					try {
-						tikla.invoke(is, (Object) null);
-					} catch (Throwable t) {
-						KczClient.LOG.warn("Replay Mod düğmesi çalışmadı: {}", t.toString());
-					}
-					// Yazılar değişti (Duraklat -> Devam et): menü yeniden kurulur
-					Uyum.ekranAc(new PauseScreen(true));
-				}).build();
-				SON.add(dugme);
-				ws.add(dugme);
-			}
+			// 3) Satırları ekle
+			SON.addAll(yeni);
+			ws.addAll(yeni);
 		} catch (Throwable t) {
-			KczClient.LOG.debug("Replay Mod düğmeleri alınamadı: {}", t.toString());
+			KczClient.LOG.warn("Replay Mod düğmeleri panele alınamadı: {}", t.toString());
 		}
 	}
 

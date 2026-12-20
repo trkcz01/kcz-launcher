@@ -1,6 +1,9 @@
 /* KCZ Launcher sözlüğü: de (dil.js kullanır). Anahtar: ekrandaki Türkçe yazı. */
 (window.DIL_SOZLUKLERI = window.DIL_SOZLUKLERI || {}).de = {
  "sabit": {
+  "Öncü rozeti": "Pionier-Abzeichen",
+  "KCZ'yi ilk oynayan 500 kişiden biri": "Einer der ersten 500 KCZ-Spieler",
+  "Süren sayılsın diye Ayarlar'dan durum paylaşımını aç.": "Aktiviere das Teilen deines Status in den Einstellungen, damit deine Zeit zählt.",
   "Akıllı görüş mesafesi": "Intelligente Sichtweite",
   "FPS uzun süre düşerse görüş mesafesi biraz kısılır, düzelince geri gelir. Oyun içinden de açılıp kapanır.": "Bleiben die FPS niedrig, sinkt die Sichtweite etwas und kehrt zurück, wenn es besser wird. Auch im Spiel umschaltbar.",
   "Sandık ve tabela hızlandırma": "Schnellere Truhen und Schilder",
@@ -1306,6 +1309,9 @@
   "Pano şu an meşgul, tekrar dene.": "Die Zwischenablage ist belegt, versuch es erneut."
  },
  "kalip": {
+  "Öncü #{}": "Pionier #{1}",
+  "Öncü rozetini kazandın! Sıran: #{}": "Du hast das Pionier-Abzeichen! Deine Nummer: #{1}",
+  "KCZ ile {} dakika oyna, senin olsun. {} rozet kaldı.": "Spiele {1} Minuten mit KCZ, dann gehört es dir. Noch {2} Abzeichen.",
 
 
   // Sosyal (0.0.124)

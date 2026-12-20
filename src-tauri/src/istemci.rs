@@ -55,7 +55,7 @@ fn tema_renkleri(tema: &str, tema_rengi: &str) -> (&'static str, &'static str) {
     }
     match tema {
         "siyah" => ("#0a0a0a", "#000000"),
-        "performans" => ("#141416", "#0a0a0b"),
+        "performans" => ("#0a0a0a", "#000000"),
         "sade" => ("#121215", "#08080a"),
         "cam" => ("#161b25", "#080b11"),
         "sinema" => ("#1d1230", "#0a0614"),
