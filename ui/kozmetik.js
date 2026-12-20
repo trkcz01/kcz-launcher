@@ -480,6 +480,104 @@
     can(t, b) { yuru(3, 22, 2.9, 0.1)(t, b); b.kafa.p[2] = 4.2 + sin(t * 0.8) * 0.8; b.kuy.r = [0, sin(t * 4) * 20, 0]; }
   };
 
+  /* ---------- 2027 petleri ---------- */
+  PET.kapibara = {
+    ad: 'Keyif', tur: 'Kapibara', grup: 'hayvan', yer: 'yurur', boy: 15, pal: { k: '#1d1512', w: '#ffffff', d: '#8f623c' },
+    kur() {
+      const B = '#a9774a', D = '#8f623c', bk = bacakAl(2.2, 2.8, D, '#5f4029');
+      return kemik('kok', [0, 5.2, 0], [K([-3.4, -2.6, -5.2], [6.8, 6, 9.8], B), K([-2.8, -2.8, -4.6], [5.6, 0.8, 8.6], '#c79a66')], [
+        kemik('kafa', [0, 2.4, 4], [K([-2.8, -1.2, -1.4], [5.6, 5, 4.8], B, { on: ['.....', 'k...k', '.....', '.....', '.....'], sag: ['.....', '...kk', '...kw', '.....', '.....'], sol: ['.....', 'kk...', 'wk...', '.....', '.....'] }),
+          K([-2.3, -1.3, 3], [4.6, 3.6, 2.8], D, { on: ['k...k', '.....', '..k..', '.kkk.'] }), ...cift(K([-2.9, 3.4, -0.8], [1.3, 1.3, 1], D))], [
+          kemik('mandalina', [0, 3.8, 1], [K([-1.5, 0, -1.5], [3, 2.4, 3], '#ff9426', { g: 0.05 }), K([-1, 2.3, -1], [2, 0.4, 2], '#ffa640'), K([-0.25, 2.6, -0.25], [0.5, 0.8, 0.5], '#5a3d22'), K([0.1, 2.9, -0.5], [1.8, 0.4, 1], '#57a83c')])]),
+        bk('b1', -1.9, 2.8, -2.4), bk('b2', 1.9, 2.8, -2.4), bk('b3', -1.9, -3.6, -2.4), bk('b4', 1.9, -3.6, -2.4)]);
+    },
+    can(t, b) { yuru(3.6, 16, 5.2, 0.2)(t, b); b.kafa.r = [sin(t * 1.1) * 3, sin(t * 0.6) * 12, 0]; b.mandalina.r = [0, 0, sin(t * 3.6) * 4]; }
+  };
+
+  PET.aksolot = {
+    ad: 'Lokum', tur: 'Aksolot', grup: 'hayvan', yer: 'yurur', boy: 14, pal: { k: '#2a1a24', w: '#ffffff', p: '#ff8fb0', m: '#b84a72' },
+    kur() {
+      const P = '#f7b6cb', A = '#fde3eb', S = '#e0517f', bk = bacakAl(1.6, 1.5, '#f2a3bd', '#f2a3bd');
+      const dal = (t) => { const s = t === 'S' ? -1 : 1; return kemik('dal' + t, [s * 3.7, 1, 0.4], [[2.2, 26], [0.4, 0], [-1.4, -24]].flatMap(([y]) => [K([s < 0 ? -3 : 0, y - 0.4, -0.4], [3, 0.9, 0.9], '#f07ea2'), K([s < 0 ? -3.4 : 1, y + 0.4, -0.3], [2.4, 0.7, 0.7], S), K([s < 0 ? -3.4 : 1, y - 1, -0.3], [2.4, 0.7, 0.7], S)]), [], [0, s * 22, 0]); };
+      return kemik('kok', [0, 2.9, 0], [K([-2.6, -1.6, -4.6], [5.2, 3.6, 8.4], P), K([-2.1, -1.8, -4], [4.2, 0.7, 7.6], A), K([-0.35, 1.9, -4.4], [0.7, 1.1, 6.4], S)], [
+        kemik('kafa', [0, 0.5, 3.6], [K([-3.8, -1.8, -1], [7.6, 5, 4.8], P, { on: ['........', '........', 'kw....wk', 'kk....kk', 'p.m..m.p', '...mm...'] })], [dal('S'), dal('D')]),
+        bk('b1', -2.7, 2.2, -1.4), bk('b2', 2.7, 2.2, -1.4), bk('b3', -2.7, -3, -1.4), bk('b4', 2.7, -3, -1.4),
+        kemik('kuy1', [0, 0, -4.2], [K([-1, -1, -3], [2, 2.2, 3.4], P), K([-0.3, -1.5, -3], [0.6, 3.8, 3.2], S)], [kemik('kuy2', [0, 0, -2.8], [K([-0.7, -0.7, -2.8], [1.4, 1.6, 3], P), K([-0.28, -1.5, -2.8], [0.56, 3.6, 2.9], S)], [kemik('kuy3', [0, 0, -2.6], [K([-0.26, -1, -2.2], [0.52, 2.4, 2.4], S)])])])]);
+    },
+    can(t, b) { yuru(4.2, 26, 2.9, 0.1)(t, b); b.kafa.r = [sin(t * 1.1) * 4, sin(t * 0.8) * 12, 0]; b.dalS.r = [0, -22 + sin(t * 2.2) * 9, sin(t * 2.2) * 6]; b.dalD.r = [0, 22 - sin(t * 2.2) * 9, -sin(t * 2.2) * 6]; KUY.forEach((n, i) => { b[n].r = [0, sin(t * 4.2 - i * 0.8) * 18, 0]; }); }
+  };
+
+  PET.ordek = {
+    ad: 'Vakvak', tur: 'Ördek yavrusu', grup: 'hayvan', yer: 'yurur', boy: 14, pal: { k: '#1c1a16', w: '#ffffff', p: '#ffab5e' },
+    kur() {
+      const Y = '#ffd94a', D = '#f0bf2e', T = '#f5892a', ayak = (n, x) => kemik(n, [x, -2.3, 0], [K([-0.4, -1.6, -0.4], [0.8, 1.8, 0.8], T), K([-1.2, -2.1, -0.8], [2.4, 0.7, 3], T)]);
+      return kemik('kok', [0, 4.4, 0], [K([-2.8, -2.4, -3.2], [5.6, 4.6, 6.2], Y), K([-2.2, -2.6, -2.6], [4.4, 0.8, 5], '#ffe98f'), K([-1.5, 0.6, -4.6], [3, 1.4, 1.8], D), K([-0.9, 1.6, -5.2], [1.8, 1, 1.4], D)], [
+        kemik('kafa', [0, 1.8, 1.4], [K([-2.7, 0, -2.2], [5.4, 5, 4.8], Y, { on: ['.....', 'w...w', 'k...k', 'p...p', '.....'] }), K([-1.7, 0.9, 2.5], [3.4, 0.8, 2.4], T), K([-1.4, 0.3, 2.5], [2.8, 0.7, 1.8], '#d9701c'), K([-0.4, 4.9, -0.4], [0.8, 1.2, 0.8], D), K([-0.3, 5.6, -1.2], [0.6, 0.8, 1.2], D)]),
+        kemik('kanS', [-2.8, 1.4, -0.2], [K([-0.9, -2.7, -2.2], [1, 3, 4.2], D)]), kemik('kanD', [2.8, 1.4, -0.2], [K([-0.1, -2.7, -2.2], [1, 3, 4.2], D)]), ayak('ayS', -1.5), ayak('ayD', 1.5)]);
+    },
+    can(t, b) { const s = sin(t * 6); b.kok.p[1] = 4.4 + Math.abs(s) * 0.35; b.kok.r = [0, s * 6, s * 7]; b.ayS.r = [s * 24, 0, 0]; b.ayD.r = [-s * 24, 0, 0]; const c = sin(t * 0.9) > 0.5 ? Math.abs(sin(t * 12)) * 50 : 6; b.kanS.r = [0, 0, -c]; b.kanD.r = [0, 0, c]; b.kafa.r = [sin(t * 3) * 4, sin(t * 0.8) * 20, -s * 4]; }
+  };
+
+  PET.kurbaga = {
+    ad: 'Zıpzıp', tur: 'Kurbağa', grup: 'hayvan', yer: 'yurur', boy: 13, pal: { k: '#171c12', w: '#ffffff', y: '#ffd94a', m: '#3c7a2c', d: '#4f9a38', p: '#f5a0a0' },
+    kur() {
+      const G = '#6fbf4a', D = '#5aa63c', A = '#eaf3b8';
+      return kemik('kok', [0, 2.9, 0], [K([-3.2, -1.8, -4], [6.4, 4, 6.4], G, { ust: ['d....d', '..dd..', '......', 'd....d', '..d...', '......'] }), K([-2.6, -2, -3.4], [5.2, 0.8, 6], A)], [
+        kemik('kafa', [0, 0.2, 2.2], [K([-3.7, -1.2, -1.6], [7.4, 3.8, 5], G, { on: ['........', '........', 'p......p', 'mmmmmmmm'] }), K([-3.2, -2, -1], [6.4, 1, 4.2], A), ...cift(K([-3.5, 2.4, 0.4], [2.7, 2.4, 2.6], G, { on: ['yyy', 'ykk', 'ykw'] }))]),
+        kemik('on', [0, -0.8, 2.4], cift(K([-3.6, -2.1, -0.8], [1.5, 2.8, 1.6], D), K([-4, -2.1, -0.2], [2.2, 0.6, 2.4], D))), kemik('ark', [0, -1, -2.2], cift(K([-4.6, -0.8, -1.6], [2, 2.8, 4], D), K([-5, -1.9, -0.8], [2.4, 0.7, 4], D)))]);
+    },
+    can(t, b) { const c = (t * 0.9) % 1, h = c < 0.5 ? Math.max(0, sin(c * 2 * Math.PI)) : 0; b.kok.p[1] = 2.9 + h * 4; b.kok.r = [h * -10, 0, 0]; b.on.r = [-h * 46, 0, 0]; b.ark.r = [h * 60, 0, 0]; b.kafa.r = [h * 6 + sin(t * 2) * 2, sin(t * 0.7) * 12, 0]; }
+  };
+
+  PET.ari = {
+    ad: 'Vızvız', tur: 'Bal arısı', grup: 'hayvan', yer: 'ucar', boy: 13, pal: { k: '#1d1712', w: '#ffffff', p: '#ff9e7a', c: '#a9d4ee' },
+    kur() {
+      const Y = '#ffc931', S = '#33261c', tuy = ['..c....', '.....c.', '...c...', '.c....c'];
+      const kanat = (t) => { const s = t === 'S', m = s ? ayna(tuy) : tuy; return kemik('kanat' + t, [s ? -1.2 : 1.2, 2.6, 0], [K(s ? [-6.4, -0.2, -2.4] : [0, -0.2, -2.4], [6.4, 0.5, 4], '#dff2ff', { ust: m, alt: m, g: 0.03 })]); };
+      return kemik('kok', [0, 7, 0], [K([-2.8, -2.4, -4.2], [5.6, 5, 7.6], Y), K([-2.95, -2.55, -2.8], [5.9, 5.3, 1.5], S), K([-2.95, -2.55, 0.2], [5.9, 5.3, 1.5], S), K([-2, -1.6, -5], [4, 3.4, 1], S), K([-0.35, -0.3, -6.4], [0.7, 0.7, 1.6], '#1d1712')], [
+        kemik('kafa', [0, 0, 3.2], [K([-2.6, -2, 0], [5.2, 4.6, 3.6], Y, { on: ['.....', 'kw.wk', 'kk.kk', 'p...p', '..k..'] })], [-1, 1].map((s) => kemik(s < 0 ? 'antS' : 'antD', [s * 1.3, 2.4, 2.6], [K([-0.25, 0, -0.25], [0.5, 2, 0.5], S), K([-0.55, 1.8, -0.1], [1.1, 1.1, 1.1], S)], [], [24, 0, s * -14]))),
+        kanat('S'), kanat('D'), kemik('ayak', [0, -2.4, 0], cift(K([-1.9, -0.9, 1.2], [0.7, 1.1, 0.7], S), K([-1.9, -0.9, -1], [0.7, 1.1, 0.7], S)))]);
+    },
+    can(t, b) { const c = sin(t * 24); b.kok.p[1] = 7 + sin(t * 2.4) * 0.8; b.kok.r = [4, sin(t * 1.2) * 10, sin(t * 1.9) * 5]; b.kanatS.r = [0, 14, -18 - c * 30]; b.kanatD.r = [0, -14, 18 + c * 30]; b.kafa.r = [sin(t * 1.6) * 6, sin(t * 0.9) * 14, 0]; b.antS.r = [24 + sin(t * 3) * 8, 0, 14]; b.antD.r = [24 - sin(t * 3) * 8, 0, -14]; }
+  };
+
+  PET.dino = {
+    ad: 'Kıtır', tur: 'Yavru dinozor', grup: 'fantastik', yer: 'yurur', boy: 16, pal: { k: '#14201c', w: '#ffffff', y: '#ffd24a', d: '#2f8f74' },
+    kur() {
+      const G = '#42b08f', D = '#2f8f74', A = '#f3ecc4', T = '#ff8f3a', diken = (y, z, b) => K([-0.5, y, z], [1, b, b + 0.3], T);
+      const bacak = (n, x) => kemik(n, [x, -2.2, -0.2], [K([-1.2, -2.8, -1.3], [2.4, 3.4, 2.8], D), K([-1.3, -2.8, -0.6], [2.6, 0.9, 3], D), K([-1.1, -2.8, 2.3], [0.7, 0.6, 0.5], A), K([0.4, -2.8, 2.3], [0.7, 0.6, 0.5], A)]);
+      return kemik('kok', [0, 5, 0], [K([-2.8, -2.4, -3], [5.6, 5.6, 5.8], G, { arka: ['d...d', '..d..', 'd...d', '..d..', '.....'] }), K([-2.1, -2.2, 2.6], [4.2, 5, 0.7], A, { on: ['....', 'dddd', '....', 'dddd', '....'].map((x) => x.replace(/d/g, '.')) }), diken(3, -2, 1.5), diken(1.4, -4, 1.5)], [
+        kemik('kafa', [0, 3, 0.8], [K([-3.2, 0, -2.4], [6.4, 4.8, 5], G, { on: ['......', '......', '......', '......', '......'] }), K([-2.8, 0, 2.4], [5.6, 2.9, 2.8], G, { on: ['.d..d.', '......', 'wkwwkw'], sag: ['...', '...', 'wkw'], sol: ['...', '...', 'wkw'] }), K([-2.5, -0.8, 1.6], [5, 0.9, 3.2], D), ...cift(K([-3.35, 2.3, 0.6], [0.4, 1.9, 1.7], '#ffffff', { sag: ['.k', 'kk'] }), K([-2.9, 3, 2.3], [1.8, 1.4, 0.4], '#ffffff', { on: ['.k', '.k'] })), diken(4.6, 0.4, 1.4), diken(4.6, -1.6, 1.6)]),
+        kemik('kanS', [-2.6, 0.8, 2], [K([-0.8, -0.6, 0], [1, 1.1, 2.4], D)]), kemik('kanD', [2.6, 0.8, 2], [K([-0.2, -0.6, 0], [1, 1.1, 2.4], D)]), bacak('ayS', -1.8), bacak('ayD', 1.8),
+        kemik('kuy1', [0, -0.8, -2.6], [K([-1.8, -1.3, -3], [3.6, 3, 3.4], G), diken(1.6, -2, 1.3)], [kemik('kuy2', [0, -0.2, -2.7], [K([-1.2, -0.9, -2.8], [2.4, 2, 3.2], G), diken(1, -1.8, 1)], [kemik('kuy3', [0, -0.1, -2.6], [K([-0.7, -0.6, -2.2], [1.4, 1.2, 2.5], D)])])])]);
+    },
+    can(t, b) { const s = sin(t * 5); b.kok.p[1] = 5 + Math.abs(s) * 0.4; b.kok.r = [4, s * 4, s * 4]; b.ayS.r = [s * 24, 0, 0]; b.ayD.r = [-s * 24, 0, 0]; b.kanS.r = [12 + s * 14, 0, 0]; b.kanD.r = [12 - s * 14, 0, 0]; b.kafa.r = [sin(t * 1.5) * 5, sin(t * 0.8) * 18, -s * 3]; KUY.forEach((n, i) => { b[n].r = [6, sin(t * 2.5 - i * 0.7) * 12, 0]; }); }
+  };
+
+  PET.hayalet = {
+    ad: 'Puf', tur: 'Minik hayalet', grup: 'fantastik', yer: 'ucar', boy: 14, pal: { k: '#232a4a', p: '#ffb3cf', s: '#d5def8', w: '#ffffff' },
+    kur() {
+      const B = '#eef2ff', S = '#d5def8', kol = (t) => { const s = t === 'S' ? -1 : 1; return kemik('kol' + t, [s * 3.3, 0.4, 0.6], [K([s < 0 ? -1.4 : -0.2, -2.2, -0.8], [1.6, 2.8, 1.7], S)], t === 'D' ? [kemik('fener', [0.8, -2, 0.8], [K([-0.2, -1.2, -0.2], [0.4, 1.4, 0.4], '#4a3a2a'), K([-1.2, -1.6, -1.2], [2.4, 0.5, 2.4], '#4a3a2a'), K([-0.9, -3.4, -0.9], [1.8, 1.9, 1.8], '#ffc34a', { e: 1, g: 0.05 }), K([-1.2, -3.8, -1.2], [2.4, 0.5, 2.4], '#4a3a2a')])] : []); };
+      return kemik('kok', [0, 7.4, 0], [K([-3.3, -2.6, -3], [6.6, 6, 6], B, { g: 0.03, on: ['.......', '.......', '.k...k.', '.k...k.', 'p.....p', '...k...'] }), K([-2.8, 3.3, -2.5], [5.6, 1.2, 5], B, { g: 0.03 })], [
+        kol('S'), kol('D'), kemik('et1', [0, -2.5, 0], [K([-3.1, -1.8, -2.8], [1.9, 2, 5.4], B), K([1.2, -1.8, -2.8], [1.9, 2, 5.4], B), K([-1.2, -1, -2.7], [2.4, 1.2, 5.2], S)], [kemik('et2', [0, -1.6, -0.6], [K([-2.8, -1.4, -2], [1.3, 1.6, 2.4], S), K([1.5, -1.4, -2], [1.3, 1.6, 2.4], S), K([-0.7, -1, -1.6], [1.4, 1.8, 1.8], S)])])]);
+    },
+    can(t, b) { b.kok.p[1] = 7.6 + sin(t * 1.8) * 1; b.kok.r = [6 + sin(t * 1.8) * 4, sin(t * 0.9) * 14, sin(t * 1.3) * 5]; b.kolS.r = [-36 + sin(t * 1.8) * 12, 0, -24]; b.kolD.r = [-30 + sin(t * 1.8 + 1) * 8, 0, 18]; b.fener.r = [30 - sin(t * 1.8 + 1) * 8, 0, -18 + sin(t * 2.4) * 10]; b.et1.r = [10 + sin(t * 2.2) * 8, 0, 0]; b.et2.r = [12 + sin(t * 2.2 - 0.8) * 12, 0, 0]; }
+  };
+
+  PET.tekboynuz = {
+    ad: 'Gökçe', tur: 'Tekboynuz', grup: 'fantastik', yer: 'yurur', boy: 18, pal: { k: '#2a2340', w: '#ffffff', p: '#ffb9d6' },
+    kur() {
+      const B = '#fbf7ff', P = '#ff8cc6', M = '#a77cf0', V = '#6cc4f5', bk = bacakAl(1.8, 3.6, '#efe7fb', '#f2c14a');
+      return kemik('kok', [0, 5.6, 0], [K([-2.6, -2, -4.6], [5.2, 4.8, 8.8], B, { g: 0.03 })], [
+        kemik('kafa', [0, 2, 3.2], [K([-1.6, -1.4, -1], [3.2, 5.4, 3], B, { g: 0.03 }), K([-2.5, 3, -1.4], [5, 4.6, 5], B, { g: 0.03, on: ['.....', '.....', 'w...w', 'k...k', '.....'], sag: ['.....', '.....', '...kk', '...kw', '.....'], sol: ['.....', '.....', 'kk...', 'wk...', '.....'] }), K([-1.8, 2.8, 3.4], [3.6, 2.6, 1.8], '#ffd9ea', { on: ['....', 'k..k', '....'] }),
+          ...cift(K([-2.4, 7.4, -0.8], [1.2, 1.8, 1], B), K([-2.2, 7.6, 0], [0.8, 1.2, 0.4], '#ffb9d6')), K([-0.7, 7.4, 1.6], [1.4, 1.4, 1.4], '#ffd768', isik), K([-0.5, 8.7, 1.8], [1, 1.5, 1], '#ffe08a', isik), K([-0.3, 10.1, 2], [0.6, 1.4, 0.6], '#fff0b3', isik),
+          K([-1.2, 7.3, -0.6], [2.4, 1.1, 2], P), K([-0.9, 5, -2.5], [1.8, 3.2, 1.4], P), K([-0.9, 2.2, -2.5], [1.8, 3, 1.6], M), K([-0.9, -0.4, -2.2], [1.8, 2.8, 1.5], V)]),
+        bk('b1', -1.6, 2.8, -2), bk('b2', 1.6, 2.8, -2), bk('b3', -1.6, -3.2, -2), bk('b4', 1.6, -3.2, -2),
+        kemik('kuy1', [0, 2, -4.4], [K([-0.9, -0.9, -2.2], [1.8, 1.8, 2.6], P)], [kemik('kuy2', [0, 0, -2], [K([-1.1, -1.1, -2.6], [2.2, 2.2, 3], M)], [kemik('kuy3', [0, 0, -2.4], [K([-0.9, -0.9, -2.6], [1.8, 1.8, 2.9], V)])])])]);
+    },
+    can(t, b) { yuru(5, 22, 5.6, 0.5)(t, b); b.kafa.r = [4 + sin(t * 1.3) * 4, sin(t * 0.8) * 14, 0]; b.kuy1.r = [-34, sin(t * 2.2) * 10, 0]; b.kuy2.r = [-18, sin(t * 2.2 - 0.6) * 12, 0]; b.kuy3.r = [-8, sin(t * 2.2 - 1.2) * 14, 0]; }
+  };
+
   const adim = (t, b) => { const s = sin(t * 6); b.kok.p[1] = Math.abs(s) * 0.6; b.kolS.r = [-s * 34, 0, -6]; b.kolD.r = [s * 34, 0, 6]; b.bacS.r = [s * 32, 0, 0]; b.bacD.r = [-s * 32, 0, 0]; b.kafa.r = [0, sin(t * 0.9) * 14, sin(t * 3) * 3]; if (b.pelerin) b.pelerin.r = [20 + sin(t * 3) * 8, 0, 0]; };
   PET.mini = {
     ad: 'Mini sen', tur: 'Kendi skinin', grup: 'kahraman', yer: 'yurur', boy: 18, can: adim,
@@ -564,11 +662,34 @@
       return kemik('yr', [0, 0, 0], [K([-1.4, -5, -1], [2.8, 4, 1.2], '#2c2438')], [kemik('yS', [-1.2, -2, -0.6], [K([-12, 0, -0.6], [12, 1.1, 1.2], '#2c2438'), K([-12, -8.6, -0.2], [12, 9, 0.5], '#4b3a63', { on: ayna(z), arka: z, ...INCE })]), kemik('yD', [1.2, -2, -0.6], [K([0, 0, -0.6], [12, 1.1, 1.2], '#2c2438'), K([0, -8.6, -0.2], [12, 9, 0.5], '#4b3a63', { on: z, arka: ayna(z), ...INCE })])]); },
       can(t, b) { const c = sin(t * 3) * 14; b.yS.r = [0, 22 + c, -10]; b.yD.r = [0, -22 - c, 10]; } },
   });
+  /* ---------- 2027 aksesuarları ---------- */
+  Object.assign(TAKI, {
+    asci: sapka('Aşçı şapkası', () => bas('asc', [K([-4.7, 6, -4.7], [9.4, 3.2, 9.4], '#f4f5f7', dort(['.........', '.........', 'kkkkkkkkk'], { g: 0.03 })), K([-5.6, 9.1, -5.4], [11.2, 3.2, 10.8], '#ffffff', dort(['...........', '..k..k..k..', '..k..k..k..'], { g: 0.03 })), K([-4.7, 12.2, -4.5], [9.4, 1.5, 9], '#fafbfd', { g: 0.03 })]), { pal: { k: '#dde1e8' } }),
+    cicek: sapka('Çiçek tacı', () => { const c = ['#ff8fb8', '#ffffff', '#ffc94a', '#b48cff'], l = [[-4.5, 3.6], [-1.7, 4.9], [1.7, 4.9], [4.5, 3.6], [5, 0], [4.5, -3.6], [0, -4.9], [-4.5, -3.6], [-5, 0]];
+      return bas('cic', [K([-4.8, 6.4, 4], [9.6, 1, 0.9], '#4f8f3a'), K([-4.8, 6.4, -4.9], [9.6, 1, 0.9], '#4f8f3a'), ...cift(K([-4.9, 6.4, -4.6], [0.9, 1, 9.2], '#5aa042')), ...l.flatMap(([x, z], i) => { const on = Math.abs(z) > 4.5, yan = Math.abs(x) >= 4.9; return [K([x - (yan ? 0.6 : 1.3), 5.7, z - (on ? 0.6 : 1.3)], [yan ? 1.2 : 2.6, 2.4, on ? 1.2 : 2.6], c[i % 4], { g: 0.05 }), K([x - (yan ? 0.9 : 0.5), 6.4, z - (on ? 0.9 : 0.5)].map((v, j) => j === 1 ? 6.5 : v), [yan ? 1.8 : 1, 0.9, on ? 1.8 : 1], c[i % 4] === '#ffc94a' ? '#c9762a' : '#ffd84a')]; })]); }),
+    kurbere: sapka('Kurbağa bere', () => bas('krb', [K([-4.9, 5.6, -4.9], [9.8, 1.9, 9.8], '#58a53c', dort(['.k.k.k.k.k'], { g: 0.05 })), K([-4.7, 7.4, -4.7], [9.4, 2.4, 9.4], '#74c552', { g: 0.05, on: ['.........', 'p.......p', '...kkk...'].slice(0, 3) }), K([-3.8, 9.7, -3.8], [7.6, 1, 7.6], '#7dce5a'), ...cift(K([-4.3, 9.4, 0.8], [3.2, 2.8, 3], '#74c552', { on: ['www', 'wdd', 'wdd'] }))]), { pal: { k: '#3f7d2a', w: '#ffffff', d: '#1a1f16', p: '#ff9fae' } }),
+    kedikulak: sapka('Kedi kulaklık', () => bas('kdk', [K([-5.2, 8.6, -1.2], [10.4, 1.3, 2.4], '#2b2d3a'), ...cift(K([-5.6, 4.5, -1], [1, 5, 2], '#2b2d3a'), K([-6.5, 1.6, -2.2], [2, 4.6, 4.4], '#343748'), K([-4.9, 1.9, -1.9], [0.5, 4, 3.8], '#17181f'), K([-7, 2.5, -1.3], [0.6, 2.8, 2.6], '#ff7ac0', isik), K([-4.9, 9.8, -0.8], [3.4, 1.4, 1.6], '#2b2d3a'), K([-4.5, 11.1, -0.8], [2.4, 1.2, 1.6], '#2b2d3a'), K([-4.1, 12.2, -0.7], [1.3, 1.1, 1.4], '#2b2d3a'), K([-4.2, 10, 0.7], [2, 1.2, 0.4], '#ff7ac0', isik), K([-3.9, 11.1, 0.7], [1.2, 0.9, 0.4], '#ff7ac0', isik)), K([-6, 1.2, 1.6], [0.7, 0.8, 4], '#17181f'), K([-5.8, 0.9, 5.2], [2.4, 1.2, 1], '#ff7ac0', isik)])),
+    kalpgoz: maske('Kalp gözlük', () => bas('klp', [K([-1, 4, 4.6], [2, 0.7, 0.6], '#c21f4a'), ...cift(K([-4.6, 1.8, 4.5], [4, 3.6, 0.8], '#f23a68', { on: ['_rr_rr_', 'rwrrrrr', 'rrrrrrr', '_rrrrr_', '__rrr__', '___r___'].map((s) => s.replace(/r/g, '.')), arka: ['_.._.._', '.......', '.......', '_....._', '__...__', '___.___'], sag: ['_'], sol: ['_'], ust: ['_'], alt: ['_'], g: 0 }), K([-4.9, 4.2, -2.4], [0.4, 0.8, 7], '#c21f4a'))]), { pal: { w: '#ffd0dc' } }),
+    pikselgoz: maske('Piksel gözlük', () => bas('pkg', [K([-4.8, 4.4, 4.5], [9.6, 0.95, 0.8], '#0f1014'), ...cift(K([-4.3, 3.5, 4.5], [3.9, 0.95, 0.8], '#0f1014', { on: ['w.w.'], g: 0 }), K([-4.3, 2.6, 4.5], [3.9, 0.95, 0.8], '#0f1014', { on: ['.w..'], g: 0 }), K([-3.4, 1.7, 4.5], [2.1, 0.95, 0.8], '#0f1014'), K([-4.9, 4.4, -2.4], [0.4, 0.95, 7], '#0f1014'))]), { pal: { w: '#ffffff' } }),
+    kelebek: sirt('Kelebek kanadı', () => {
+      const u = ['___kkkkkk___', '__kbbbbbbkk_', '_kbbwwbbbbbk', 'kbbbwwbbbwbk', 'kbccbbbbbbbk', 'kbcccbbbwbk_', 'kbbcccbbbbk_', '_kkbbbbbkk__'], a = ['kkbbbbkk', 'kbbcccbk', 'kbccwcbk', '_kbccbbk', '_kbbbbk_', '__kkkk__'];
+      const kan = (s) => { const U = s < 0 ? ayna(u) : u, A = s < 0 ? ayna(a) : a; return kemik('ke' + s, [s * 0.8, -4, -0.8], [K(s < 0 ? [-12, -1, -0.2] : [0, -1, -0.2], [12, 8, 0.5], '#3f8df0', { on: U, arka: ayna(U), ...INCE, ust: ['_'], g: 0.03 }), K(s < 0 ? [-8.6, -7, -0.25] : [0.6, -7, -0.25], [8, 6, 0.5], '#3f8df0', { on: A, arka: ayna(A), ...INCE, ust: ['_'], g: 0.03 })]); };
+      return kemik('kb', [0, 0, 0], [K([-0.7, -9, -1.4], [1.4, 8, 1.3], '#1a2440')], [kan(-1), kan(1)]); }, { pal: { k: '#1a2440', b: '#3f8df0', c: '#7fd0ff', w: '#ffffff' }, can(t, b) { const c = sin(t * 2.6) * 16; b['ke-1'].r = [0, -26 - c, 0]; b.ke1.r = [0, 26 + c, 0]; } }),
+    kaykay: sirt('Kaykay', () => { const m = ['oooo', 'oyyo', 'ykky', 'yk.k', 'ykky', 'yk.k', 'ykky', 'oyyo', 'oooo', 'rrrr', 'rrrr', 'rppr', 'rppr', 'rrrr', 'oooo'];
+      return kemik('ky0', [0, -6.4, -1.3], [], [kemik('ky', [0, 0, 0], [K([-2, -6.5, -0.4], [4, 13, 0.7], '#f0662e', { arka: m, on: ['kkkk'], g: 0.03 }), K([-1.7, 6.4, -0.1], [3.4, 1.7, 0.7], '#f0662e'), K([-1.7, -8.1, -0.1], [3.4, 1.7, 0.7], '#f0662e'), ...[-4.8, 3.6].flatMap((y) => [K([-1.6, y, -1.2], [3.2, 0.9, 0.9], CELIK), ...cift(K([-2.5, y - 0.4, -2], [1.1, 1.7, 1.7], '#f6f1e4', { sag: ['..', '..'], g: 0.1 }))])], [], [0, 0, 32])]); }, { pal: { o: '#ff9a3c', y: '#ffd24a', k: '#23252e', r: '#d8412f', p: '#ffffff' } }),
+    ayicik: sirt('Ayıcık çanta', () => { const B = '#b9824f', D = '#9c6a3c', A = '#f0d9b4';
+      return kemik('ay', [0, 0, 0], [K([-3, -11, -4.6], [6, 6, 4.2], B, { g: 0.1 }), K([-2, -10.4, -5.1], [4, 4.4, 0.7], A, { g: 0.1 }), K([-3.6, -5.4, -5], [7.2, 5.6, 4.8], B, { g: 0.1, arka: ['.......', '.......', '.k...k.', '.......', '.......'] }), K([-1.5, -5, -5.9], [3, 2.2, 1], A, { arka: ['.k.', '...'] }), K([-2, -6.2, -5.4], [4, 1.1, 0.9], '#d63b4a'), K([-0.6, -6.4, -5.8], [1.2, 1.5, 0.6], '#f2596a'), ...cift(K([-4.2, -0.8, -3.6], [2.4, 2.4, 1.6], D, { g: 0.1 }), K([-3.6, -0.3, -4], [1.2, 1.3, 0.5], A))], [-1, 1].flatMap((s) => [kemik('ak' + s, [s * 3, -6.4, -2.6], [K([-1, -3.4, -1], [2, 3.8, 2], D, { g: 0.1 })], [], [0, 0, s * 26]), kemik('ab' + s, [s * 1.7, -10.6, -4.4], [K([-1.2, -1.2, -2.2], [2.4, 2.4, 3], D, { g: 0.1 }), K([-0.8, -0.8, -2.5], [1.6, 1.6, 0.4], A)])])); }, { pal: { k: '#241812' }, can(t, b) { for (const s of [-1, 1]) { b['ak' + s].r = [sin(t * 1.8 + s) * 8, 0, s * 26]; b['ab' + s].r = [sin(t * 1.8) * 6, 0, 0]; } } }),
+    sakura: { ad: 'Kiraz çiçeği pelerini', tur: 'pelerin', yer: 'sirt', pal: { d: '#6b4632', p: '#ff9cc4', w: '#ffe3ef', k: '#f47aac', g: '#f3c3d6' }, kur: () => pelerin('#fbeaf1', ['dd........', '.ddd..pp..', '...ddpkwp.', '..pp.ddpp.', '.pwkp..dd.', '..ppp...dd', '...d.pp..d', '..dd.pwp..', 'pp...pkp..', 'kwp...p...', 'pp......g.', '...g......', '........p.', '.p...g....', '......p...', 'gpgpggpgpg']), can: salla },
+    okyanus: { ad: 'Okyanus pelerini', tur: 'pelerin', yer: 'sirt', pal: { w: '#f2fbff', a: '#5cc8ea', b: '#2a8cc8', c: '#1c5f9c', d: '#153f72', o: '#ff9a3c', k: '#14202c' }, kur: () => pelerin('#8fdcf0', ['..........', '..ww......', '.wwww..ww.', '..........', 'w...ww...w', 'aawwaaawwa', 'aaaaaaaaaa', 'abbaaabbaa', 'bbbbbbbbbb', 'bboobobbbb', 'bkowooobbb', 'bboobobbcc', 'ccccbccccc', 'cccccccoco', 'dcddccdooc', 'dddddddddd']), can: salla },
+    gunbatimi: { ad: 'Gün batımı pelerini', tur: 'pelerin', yer: 'sirt', pal: { a: '#4b2a7a', b: '#8c3a8c', c: '#d94f7c', d: '#ff7d4f', e: '#ffb04a', y: '#fff0a0', k: '#1b1230' }, kur: () => pelerin('#2e1f5e', ['..........', '.y.....y..', '....y.....', 'aaaaaaaaaa', 'abaababaab', 'bbbbbbbbbb', 'bcbbcbccbb', 'cccyyyyccc', 'ccyyyyyycc', 'dcyyyyyycd', 'ddyyyyyydd', 'ekeyyyyeke', 'kkkeeeekkk', 'kkkkeekkkk', 'kkkkkkkkkk', 'kkkkkkkkkk']), can: salla }
+  });
+
   /* Tek tıkla giyilen takımlar */
   const TAKIM = {
     asker: { ad: 'Komando', sapka: 'migfer', maske: 'gecegorus', zirh: 'asker', sirt: 'askercanta' }, kovboy: { ad: 'Şerif', sapka: 'kovboy', zirh: 'serif', sirt: 'gitar' },
     sovalye: { ad: 'Kraliyet şövalyesi', sapka: 'sovalye', zirh: 'plaka', sirt: 'kalkan' }, samuray: { ad: 'Samuray', sapka: 'samuray', maske: 'oni', zirh: 'samurayz', sirt: 'kilic' },
     ejder: { ad: 'Ejder lordu', sapka: 'boynuz', maske: 'kurukafa', zirh: 'ejder', sirt: 'kanat' }, siber: { ad: 'Siber ajan', sapka: 'kulaklik', maske: 'vizor', zirh: 'siber', sirt: 'mekanik' },
+    sokak: { ad: 'Sokak tarzı', sapka: 'kedikulak', maske: 'pikselgoz', sirt: 'kaykay' }, peri: { ad: 'Bahar perisi', sapka: 'cicek', sirt: 'kelebek' },
     uzay: { ad: 'Astronot', sapka: 'astronot', zirh: 'uzay', sirt: 'jet' }, viking: { ad: 'Viking', sapka: 'viking', zirh: 'kurk', pelerin: 'kuru' },
   };
 
@@ -677,7 +798,7 @@
     k.k.forEach(ayir); return k;
   }
   // Şapkanın başladığı yükseklik: maskenin bunun üstünde kalan kısmı çizilmez
-  const SINIR = { parti: 7.4, noel: 5.6, takke: 6.4, tac: 7.2, bere: 5.6, kovboy: 6.3, migfer: 5.4, komando: 5.8, viking: 5.2, buyucu: 6.2, korsan: 6.4, samuray: 5.6, silindir: 6.4, fes: 6.6, kep: 6 };
+  const SINIR = { parti: 7.4, noel: 5.6, takke: 6.4, tac: 7.2, bere: 5.6, kovboy: 6.3, migfer: 5.4, komando: 5.8, viking: 5.2, buyucu: 6.2, korsan: 6.4, samuray: 5.6, silindir: 6.4, fes: 6.6, kep: 6, asci: 6, cicek: 6.4, kurbere: 5.6 };
   function kes(k, y) {
     const d = y - k.p[1]; if (k.r.some((v) => v)) { k.p[1] = Math.min(k.p[1], y - 0.5); return k; }
     k.b = k.b.filter((b) => b.a[1] < d - 0.05).map((b) => { const h = d - b.a[1]; return h >= b.s[1] ? b : { ...b, os: b.s, s: [b.s[0], h, b.s[2]], kk: h / b.s[1] }; });
@@ -694,7 +815,9 @@
     komur: 'ff8a2b e0601f ff9a3c ffe08a c8431b', pamuk: 'f4f1ea ece7dc ffffff', karabas: 'd9b67c f2e2c0 ecd7ae e6c78f ead3a6', marti: 'f6f7f8 c6ccd3 e7eaed 9aa3ad 808a95',
     boncuk: '1d3fae 16318c 3f6fe0', tik: 'ece8df e2ddd2', tavsan: 'e3c19a d8b288 c99f74', muhabbet: '8ccf4e 5fc24a 4aa63b', papagan: 'd62f2f e23a36 c22828 b32424', baykus: '9a7050 7d5840 6b4a30 8a6242',
     penguen: '2b3348 23293a', panda: '33323a 26252b', tilkicik: 'e8762c df6c24 c8571d', sincap: 'b0602f a15528 b86a36 c67a42 d48d55 c98a3c 7a3f1f', kaplumbaga: '5a9140 4c7d36 5d8a38 6aa24b 3f6a2d',
-    yildirim: 'f5c22e', kuzgun: '6d3fc0 7d4fd0 b58cff', ayaz: '3f9bd8 2b6ea8 5cc2ee 2f86d0 8fdcff', pars: 'f0962e c96f16', celik: '3b6fc4', kor2: 'ff5a1f ff7d24 ff9a2e ffa52e ffb02e ffd95a a82420 7d1512'
+    yildirim: 'f5c22e', kuzgun: '6d3fc0 7d4fd0 b58cff', ayaz: '3f9bd8 2b6ea8 5cc2ee 2f86d0 8fdcff', pars: 'f0962e c96f16', celik: '3b6fc4', kor2: 'ff5a1f ff7d24 ff9a2e ffa52e ffb02e ffd95a a82420 7d1512',
+    kapibara: 'a9774a 8f623c c79a66', aksolot: 'f7b6cb f2a3bd fde3eb f07ea2', ordek: 'ffd94a f0bf2e ffe98f', kurbaga: '6fbf4a 5aa63c 4f9a38 3c7a2c',
+    dino: '42b08f 2f8f74', hayalet: 'eef2ff d5def8', tekboynuz: 'ff8cc6 a77cf0 6cc4f5 ffd9ea ffb9d6'
   };
   for (const k of Object.keys(BOYA)) BOYA[k] = BOYA[k].split(' ').map((x) => '#' + x);
   function hsl(h) { const [r, g, b] = renk(h).map((x) => x / 255), u = Math.max(r, g, b), a = Math.min(r, g, b), f = u - a, l = (u + a) / 2; return [f ? (u === r ? ((g - b) / f + 6) % 6 : u === g ? (b - r) / f + 2 : (r - g) / f + 4) * 60 : 0, f ? f / (1 - Math.abs(2 * l - 1)) : 0, l]; }
@@ -763,6 +886,14 @@
     penguen(t, b) { const n = sin(t * 1.5); b.kok.r = [-6, 0, n * 0.8]; b.ayS.r = [-40, 0, 0]; b.ayD.r = [-40, 0, 0]; b.kanS.r = [0, 0, -8 - n * 2]; b.kanD.r = [0, 0, 8 + n * 2]; b.kafa.r = [6, sin(t * 0.45) * 18, 0]; },
     marti: DURUS.tuner, muhabbet: DURUS.tuner, papagan: DURUS.tuner, baykus: DURUS.tuner,
     boncuk(t, b) { const n = sin(t * 1.3); b.kok.r = [-6, 0, n * 1.5]; b.kanatS.r = [0, -50, 14]; b.kanatD.r = [0, 50, -14]; b.puskul.r = [78, 0, 0]; b.kapak.r = [0, 0, 0]; },
+    kapibara(t, b) { DURUS.yatar(t, b, { bas: -0.6 }); b.mandalina.r = [0, 0, sin(t * 0.9) * 3]; },
+    aksolot(t, b) { const n = sin(t * 1.3); for (const [x, a] of [['b1', -62], ['b3', -62], ['b2', 62], ['b4', 62]]) b[x].r = [0, 0, a]; b.kafa.r = [4 + n * 2, sin(t * 0.45) * 12, 0]; b.dalS.r = [0, -22 + n * 6, 0]; b.dalD.r = [0, 22 - n * 6, 0]; kuyruk(t, b, [0, 34, 34, 30]); },
+    ordek(t, b) { const n = sin(t * 1.5); b.ayS.r = b.ayD.r = [-82, 0, 0]; b.kanS.r = [0, 0, -4 - n]; b.kanD.r = [0, 0, 4 + n]; b.kafa.r = [4 + n, sin(t * 0.45) * 22, sin(t * 0.3) * 8]; },
+    kurbaga(t, b) { const n = sin(t * 1.6); b.kafa.r = [-4 + n * 2, sin(t * 0.45) * 12, 0]; },
+    dino(t, b) { const n = sin(t * 1.5); b.ayS.r = [-78, 12, 0]; b.ayD.r = [-78, -12, 0]; b.kanS.r = [14 + n * 6, 0, 0]; b.kanD.r = [14 - n * 6, 0, 0]; b.kafa.r = [2 + n, sin(t * 0.45) * 18, sin(t * 0.3) * 5]; kuyruk(t, b, [10, 24, 30, 30]); },
+    tekboynuz(t, b) { DURUS.yatar(t, b, { bas: 0 }); b.kafa.r = [2 + sin(t * 1.5) * 1.5, sin(t * 0.45) * 12, 0]; kuyruk(t, b, [-20, 30, 34, 30]); },
+    ari(t, b) { const n = sin(t * 1.5); b.kanatS.r = [0, -52, 8]; b.kanatD.r = [0, 52, -8]; b.kafa.r = [4 + n * 2, sin(t * 0.45) * 16, 0]; b.antS.r = [24 + n * 6, 0, 14]; b.antD.r = [24 - n * 6, 0, -14]; },
+    hayalet(t, b) { const n = sin(t * 1.4); b.kok.r = [0, sin(t * 0.45) * 10, n * 2]; b.kolS.r = [-20 + n * 5, 0, -10]; b.kolD.r = [-40, 0, 12]; b.fener.r = [40, 0, -12 + n * 5]; b.et1.r = [0, 0, 0]; b.et2.r = [24 + n * 4, 0, 0]; },
     tik(t, b) { const n = sin(t * 1.5); b.kok.r = [0, sin(t * 0.45) * 10, 0]; b.kolS.r = [-10 + n * 3, 0, -6]; b.kolD.r = [-10 - n * 3, 0, 6]; }
   };
   /* ---------- Yürüme ve koşma (oyunda sahibini takip ederken): f = adım döngüsündeki yer (0..2π) ----------
@@ -782,7 +913,11 @@
   const sincapca = (k) => (f, b) => { const h = Math.max(0, sin(f)), i = cos(f); b.kok.p[1] += h * 3.2 * k; b.kok.r = [14 - i * 15 * k, 0, 0]; b.kafa.r = [-12 + i * 10 * k, 0, 0]; b.kollar.r = [-h * 46, 0, 0]; b.kuy2.r = [4 - i * 16, 0, 0]; b.kuy3.r = [-6 - sin(f - 0.8) * 16, 0, 0]; };
   const paytak = (a, y, e, k) => (f, b) => { const s = sin(f); b.kok.p[1] += iki(f) * 0.8; b.kok.r = [e, s * 7, s * y]; b.ayS.r = [s * a, 0, 0]; b.ayD.r = [-s * a, 0, 0]; b.kanS.r = [e, 0, -k - s * 10]; b.kanD.r = [e, 0, k - s * 10]; b.kafa.r = [-e, -s * 5, -s * y * 0.6]; };
   const tosca = (a) => (f, b) => { const s = sin(f); b.b1.r = [s * a, 0, 0]; b.b4.r = [s * a, 0, 0]; b.b2.r = [-s * a, 0, 0]; b.b3.r = [-s * a, 0, 0]; b.kok.p[1] += 0.3 + iki(f) * 0.4; b.kok.r = [0, s * 4, s * 4]; b.kafa.r = [-6, -s * 5, 0]; b.kafa.p[2] += 0.5; b.kuy.r = [0, s * 24, 0]; };
+  const kurbaca = (k) => (f, b) => { const h = Math.max(0, sin(f)), i = cos(f); b.kok.p[1] += h * 3.8 * k; b.kok.r = [h > 0 ? -i * 18 * k : 0, 0, 0]; b.on.r = [h * -56, 0, 0]; b.ark.r = [h * 74, 0, 0]; b.kafa.r = [i * 8 * k, 0, 0]; };
+  const dinoca = (a, e) => (f, b) => { const s = sin(f); b.kok.p[1] += iki(f) * 0.9; b.kok.r = [e, s * 6, s * 4]; b.ayS.r = [s * a - e, 0, 0]; b.ayD.r = [-s * a - e, 0, 0]; b.kanS.r = [10 + s * 20, 0, 0]; b.kanD.r = [10 - s * 20, 0, 0]; b.kafa.r = [-e, -s * 5, -s * 3]; kuyrukSalla(b, KUY, f, 14); };
   const KOSU = {
+    kapibara: dortAyak({ a: 32, h: 1.4, e: 7, tur: [0.8, 1.5] }), tekboynuz: dortAyak({ a: 36, h: 2.8, e: 10, tur: [0.95, 1.95] }), aksolot: dortAyak({ a: 34, h: 0.7, e: 4, tur: [0.5, 0.95] }),
+    ordek: { tur: [0.6, 1.1], yuru: paytak(36, 9, 0, 8), kos: paytak(54, 11, 10, 56) }, kurbaga: { tur: [1, 1.8], yuru: kurbaca(0.7), kos: kurbaca(1.2) }, dino: { tur: [0.9, 1.6], yuru: dinoca(34, 4), kos: dinoca(52, 14) },
     pamuk: dortAyak({ a: 36, h: 2.6, e: 9, tur: [0.85, 1.7] }), karabas: dortAyak({ a: 36, h: 2.2, e: 8, tur: [0.9, 1.8] }), tilkicik: dortAyak({ a: 38, h: 2.6, e: 10, tur: [0.85, 1.75] }), panda: dortAyak({ a: 34, h: 1.6, e: 11, tur: [0.8, 1.45] }),
     tavsan: { tur: [1.1, 1.9], yuru: tavsanca(0.7), kos: tavsanca(1.2) }, sincap: { tur: [0.9, 1.6], yuru: sincapca(0.6), kos: sincapca(1.1) },
     penguen: { tur: [0.6, 1.1], yuru: paytak(38, 11, 0, 14), kos: paytak(56, 14, 13, 48) }, kaplumbaga: { tur: [0.5, 0.9], yuru: tosca(38), kos: tosca(54) }

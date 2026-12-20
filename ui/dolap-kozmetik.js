@@ -28,6 +28,10 @@
     panda: [['#6b4a36', 'Kahverengi panda']],
     tilkicik: [['#b5501f', 'Koyu kızıl'], ['#d9b78a', 'Çöl tilkisi'], ['#f0ece6', 'Kutup tilkisi'], ['#4a4a52', 'Gümüş tilki']],
     sincap: [['#8d8a88', 'Gri'], ['#b88a5c', 'Açık kahve'], ['#2f2b29', 'Siyah']],
+    kapibara: [['#7a5436', 'Koyu kahve'], ['#c79a66', 'Açık kahve']],
+    aksolot: [['#f7f1f2', 'Beyaz'], ['#f2d264', 'Sarı'], ['#8a8f98', 'Gri'], ['#3a3540', 'Siyah']],
+    ordek: [['#f4f2ea', 'Beyaz'], ['#9a7a50', 'Kahverengi'], ['#4a4238', 'Siyah']],
+    kurbaga: [['#9a7a4a', 'Kahverengi'], ['#2f7fd8', 'Mavi'], ['#d8402f', 'Kırmızı'], ['#f0c830', 'Sarı']],
     kaplumbaga: [['#7a6038', 'Kahverengi'], ['#6f7a3c', 'Zeytin'], ['#3d4a2c', 'Koyu yeşil']]
   };
   const renkleri = (pet) => GERCEK[pet] ? GERCEK[pet].map(([r, ad]) => [r, ad]) : RENKLER;

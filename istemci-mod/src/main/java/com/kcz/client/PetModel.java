@@ -182,17 +182,26 @@ public final class PetModel {
 	 * @param hizli 0 yürüyüş, 1 koşu
 	 */
 	private float oturKalk = Float.NaN;
+	private float[] ayakta;
 
-	/** Oturma pozunda en alt nokta ayakta durmaktan ne kadar aşağıda (model birimi): o kadar yukarı kaldırılır, yere gömülmez */
+	/** Ayakta duruş: parçalar yerinde durur (yer sıfırlanırsa pet üst üste çöker, toprağa gömülür), sadece adımın salladığı açılar düzelir */
+	private float[] ayakta() {
+		if (ayakta == null) {
+			float[] d = new float[ust.length * 6];
+			oku(yuru, 0, d);
+			for (Kanal k : yuru) if (k.yer % 6 > 2 && k.egri != null) d[k.yer] = 0;
+			ayakta = d;
+		}
+		return ayakta;
+	}
+
+	/** Oturma pozunda en alt nokta yerin ne kadar altında (model birimi): o kadar yukarı kaldırılır, yere gömülmez */
 	public float oturKalk() {
 		if (Float.isNaN(oturKalk)) {
-			float[] en = { Float.MAX_VALUE };
+			float[] en = { 0 };
 			Yazici y = (x, yy, z, u, v, p, nx, ny, nz) -> en[0] = Math.min(en[0], yy);
-			yaz(kemikler(new Matrix4f(), 0, 0, 0, 0, 0), y);
-			float ayakta = en[0];
-			en[0] = Float.MAX_VALUE;
 			for (int i = 0; i < 8; i++) yaz(kemikler(new Matrix4f(), 0, 0, i * sure / 8, 1, 0), y);
-			oturKalk = ayakta == Float.MAX_VALUE || en[0] == Float.MAX_VALUE ? 0 : Math.max(0, ayakta - en[0]);
+			oturKalk = -en[0];
 		}
 		return oturKalk;
 	}
@@ -203,8 +212,12 @@ public final class PetModel {
 			if (ucar) oku(yan, adim / sure, a);
 			else {
 				karistir(a, yuru, kos, adim, adim, hizli);
-				// Dururken düz duruş: adım pozu yumuşakça sıfırlanır
-				if (salinim < 0.999f) { float s = salinim * salinim * (3 - 2 * salinim); for (int i = 0; i < a.length; i++) a[i] *= s; }
+				// Dururken düz duruş: adım pozu yumuşakça ayakta duruşa döner
+				if (salinim < 0.999f) {
+					float s = salinim * salinim * (3 - 2 * salinim);
+					float[] d = ayakta();
+					for (int i = 0; i < a.length; i++) a[i] = d[i] + (a[i] - d[i]) * s;
+				}
 			}
 		}
 		if (otur > 0f) {
