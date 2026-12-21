@@ -1,17 +1,24 @@
 // "Onar": oyun açılmıyor ya da çöküyorsa tek tıkla güvenli onarımlar. Sırayla:
 //  1) Mod yükleyici önbelleği (.fabric, .quilt, .mixin.out) silinir; oyun açılışta yeniden oluşturur
+//     ve modlar onarılır (modonar.rs): uyumsuz, eksik, bozuk ya da iki kez kurulu olanlar
 //  2) Seçili sürümün oyun dosyaları doğrulanır, eksik ya da bozuk olanlar yeniden indirilir
 //  3) Java çalıştırılıp denenir; çalışmıyorsa (launcher'ın indirdiği Java ise) silinip yeniden indirilir
 // Daha ileri adımlar ayrı düğmelerle: modsuz deneme (oyun.rs) ve oyun ayarlarını sıfırlama (aşağıda).
 use crate::ortak::*;
+use serde_json::{json, Value};
 use std::path::Path;
 use std::time::Duration;
 
-pub async fn onar(mc: &str) -> Sonuc<Vec<String>> {
-    let mut yapilan: Vec<String> = vec![];
+fn adim(durum: &str, yazi: &str) -> Value {
+    json!({ "d": durum, "y": yazi })
+}
+
+/// Dönen adımlar: {"d": "yapildi" | "saglam" | "uyari", "y": yazı}. Bir adım olmazsa kalanlar yine yapılır.
+pub async fn onar(mc: &str, yukleyici: &str, sunucu: Option<&str>) -> Vec<Value> {
+    let mut l: Vec<Value> = vec![];
     let kok = oyun_klasoru();
 
-    // 1) Mod yükleyici önbelleği
+    // 1) Mod yükleyici önbelleği ve modlar
     let mut silinen = 0;
     for ad in [".fabric", ".quilt", ".mixin.out"] {
         let k = kok.join(ad);
@@ -19,37 +26,50 @@ pub async fn onar(mc: &str) -> Sonuc<Vec<String>> {
             silinen += 1;
         }
     }
-    yapilan.push(if silinen > 0 { "mod yükleyici önbelleği temizlendi" } else { "önbellek zaten temizdi" }.into());
+    if silinen > 0 {
+        l.push(adim("yapildi", "Mod yükleyici önbelleği temizlendi"));
+    }
+    if ["fabric", "quilt", "forge", "neoforge"].contains(&yukleyici) {
+        l.extend(crate::modonar::onar(mc, yukleyici, sunucu, &[]).await);
+    }
 
     // 2) Oyun dosyaları: yükleme yeniden çalışır, sağlam dosyalar atlanır, eksik/bozuk olanlar iner
     log(format!("Onar: {mc} dosyaları doğrulanıyor"));
-    let json = crate::surumler::yukle(mc)
-        .await
-        .map_err(|e| format!("Oyun dosyaları doğrulanamadı: {e}"))?;
-    yapilan.push("oyun dosyaları doğrulandı".into());
+    match crate::surumler::yukle(mc).await {
+        Ok(json) => {
+            l.push(adim("saglam", "Oyun dosyaları doğrulandı"));
+            // 3) Java
+            l.push(match java_onar(crate::surumler::java_surumu(&json), mc).await {
+                Ok(true) => adim("yapildi", "Java yeniden indirildi"),
+                Ok(false) => adim("saglam", "Java sağlam"),
+                Err(h) => adim("uyari", &h),
+            });
+        }
+        Err(h) => l.push(adim("uyari", &format!("Oyun dosyaları doğrulanamadı: {h}"))),
+    }
+    let ozet: Vec<String> = l.iter().map(|a| metin(a, "y")).collect();
+    log(format!("Onar bitti: {}", ozet.join(", ")));
+    l
+}
 
-    // 3) Java
-    let surum = crate::surumler::java_surumu(&json);
+/// true: bozuktu, yeniden indirildi
+async fn java_onar(surum: u64, mc: &str) -> Sonuc<bool> {
     let java = crate::java::hazirla(surum, mc).await?;
     if java_calisiyor(&java).await {
-        yapilan.push("Java sağlam".into());
-    } else {
-        let bizim = ana_klasor().join("java").join(surum.to_string());
-        if java.starts_with(&bizim) {
-            log(format!("Onar: Java {surum} çalışmıyor, yeniden indiriliyor"));
-            let _ = std::fs::remove_dir_all(&bizim);
-            let yeni = crate::java::hazirla(surum, mc).await?;
-            if java_calisiyor(&yeni).await {
-                yapilan.push("Java yeniden indirildi".into());
-            } else {
-                return Err("Java yeniden indirildi ama yine çalışmıyor. Antivirüs engelliyor olabilir.".into());
-            }
-        } else {
-            return Err(format!("Java çalışmıyor: {}", java.display()));
-        }
+        return Ok(false);
     }
-    log(format!("Onar bitti: {}", yapilan.join(", ")));
-    Ok(yapilan)
+    let bizim = ana_klasor().join("java").join(surum.to_string());
+    if !java.starts_with(&bizim) {
+        return Err(format!("Java çalışmıyor: {}", java.display()));
+    }
+    log(format!("Onar: Java {surum} çalışmıyor, yeniden indiriliyor"));
+    let _ = std::fs::remove_dir_all(&bizim);
+    let yeni = crate::java::hazirla(surum, mc).await?;
+    if java_calisiyor(&yeni).await {
+        Ok(true)
+    } else {
+        Err("Java yeniden indirildi ama yine çalışmıyor. Antivirüs engelliyor olabilir.".into())
+    }
 }
 
 /// `java -version` 20 saniye içinde başarıyla bitiyor mu?

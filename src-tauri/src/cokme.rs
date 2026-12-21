@@ -278,13 +278,13 @@ pub fn incele(kod: i32) -> Value {
         (
             "Aynı mod iki kez kurulu".into(),
             "Modlar klasöründe aynı modun iki farklı dosyası var.".into(),
-            "Modlar sayfasında aynı adlı modlardan birini sil.".into(),
+            "Onar'a bas: eskisini launcher kapatır.".into(),
         )
     } else if h.contains("Incompatible mod set") || h.contains("Incompatible mods found") || h.contains("but only the wrong version is present") {
         (
             "Modların sürümleri birbirini tutmuyor".into(),
             "Bir mod, başka bir modun farklı sürümünü istiyor.".into(),
-            "Modlar sayfasında modları güncelle. Düzelmezse son kurduğun modu kapat.".into(),
+            "Onar'a bas: birbiriyle uyumlu sürümleri launcher bulup kurar.".into(),
         )
     } else if h.contains("GLFW error") || h.contains("Pixel format not accelerated") || h.contains("WGL: The driver does not appear to support OpenGL") || (h.contains("OpenGL") && h.contains("not supported")) {
         (

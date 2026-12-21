@@ -1258,6 +1258,13 @@ body.boyutlaniyor, body.boyutlaniyor * { user-select: none; }
 .mod-hata-liste div { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, .06); text-align: left; font-size: 12.5px; }
 .mod-hata-liste code { font-family: Consolas, monospace; font-size: 12px; color: #fca5a5; }
 .mod-hata-liste small { margin-left: auto; color: var(--cok-soluk); white-space: nowrap; }
+.onarim-liste { width: 100%; display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.onarim-liste div { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(255, 255, 255, .06); text-align: left; font-size: 12.5px; line-height: 1.45; }
+.onarim-liste span { min-width: 0; overflow-wrap: anywhere; }
+.onarim-liste i { font-style: normal; font-weight: 700; color: #4ade80; }
+.onarim-liste .saglam { color: var(--cok-soluk); }
+.onarim-liste .saglam i { color: inherit; }
+.onarim-liste .uyari i { color: #fca5a5; }
 
 /* =========================================================
    ÖNERİ / HATA BİLDİR

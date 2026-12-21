@@ -325,6 +325,98 @@ pub async fn yukle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Op
     Ok(kurulan)
 }
 
+/* ---------- Onar (modonar.rs) için ---------- */
+/// Bir projenin bu oyun sürümü ve yükleyici için bütün sürümleri: önce kararlılar, her biri yeniden eskiye
+pub async fn surumleri(proje: &str, mc: &str, yukleyici: &str) -> Sonuc<Vec<Value>> {
+    let y: Vec<&str> = if yukleyici == "quilt" { vec!["quilt", "fabric"] } else { vec![yukleyici] };
+    let l = api(&format!(
+        "/project/{}/version?game_versions={}&loaders={}",
+        kodla(proje),
+        kodla(&serde_json::to_string(&[mc]).h()?),
+        kodla(&serde_json::to_string(&y).h()?)
+    ))
+    .await?;
+    let mut l = l.as_array().cloned().unwrap_or_default();
+    l.sort_by_key(|v| metin(v, "version_type") != "release");
+    Ok(l)
+}
+
+/// Jar hangi Modrinth projesi? Önce kayda, yoksa (elle konmuşsa) dosyanın özetine bakılır
+pub async fn proje_bul(jar: &Path) -> Option<String> {
+    let ad = jar.file_name()?.to_string_lossy().to_string();
+    let p = kayit_oku(jar.parent()?).get(&ad).map(|k| metin(k, "proje")).unwrap_or_default();
+    if !p.is_empty() {
+        return Some(p);
+    }
+    let v = api(&format!("/version_file/{}?algorithm=sha1", dosya_sha1(jar)?)).await.ok()?;
+    Some(metin(&v, "project_id")).filter(|x| !x.is_empty())
+}
+
+/// İndirilmiş bir sürümü profile koyar, aynı modun eskisini kaldırır. `birakilan`: uyumsuz çıkan sürüm;
+/// "Güncelle" onu bir daha önermez (daha yenisi çıkınca yine önerilir).
+pub async fn surum_yerlestir(klasor: &Path, proje: &str, ad: &str, surum: &Value, jar: &Path, eski: Option<&str>, birakilan: &str) -> Sonuc<()> {
+    let dosya = metin(&ana_dosya(surum).ok_or("Sürümün dosyası yok.")?, "filename");
+    let dosya = guvenli_ad(&dosya)?;
+    std::fs::copy(jar, klasor.join(&dosya)).h()?;
+    let mut kayit = kayit_oku(klasor);
+    let mut eskiler: Vec<String> = kayit.iter().filter(|(_, k)| metin(k, "proje") == proje).map(|(a, _)| a.clone()).collect();
+    let mut yeni = eskiler.first().and_then(|a| kayit.get(a)).cloned().unwrap_or(Value::Null);
+    eskiler.extend(eski.map(String::from));
+    for e in eskiler {
+        if e != dosya {
+            let _ = std::fs::remove_file(klasor.join(&e));
+        }
+        kayit.remove(&e);
+    }
+    if yeni.is_null() {
+        let p = api(&format!("/project/{}", kodla(proje))).await.unwrap_or(json!({}));
+        let baslik = metin(&p, "title");
+        yeni = json!({
+            "proje": proje, "slug": metin(&p, "slug"), "ad": if baslik.is_empty() { ad.to_string() } else { baslik },
+            "ikon": p.get("icon_url").cloned().unwrap_or(Value::Null), "yan": eski.is_none()
+        });
+    }
+    yeni["surum"] = json!(metin(surum, "version_number"));
+    yeni["uyumsuz"] = json!(birakilan);
+    yeni["uyumsuzIz"] = json!(takim_izi(&kayit, proje));
+    kayit.insert(dosya, yeni);
+    kayit_yaz(klasor, &kayit);
+    Ok(())
+}
+
+/// Jar'ın kayıttaki (proje, sürüm) bilgisi; kayıtta yoksa boş
+pub fn kayitli(jar: &Path) -> (String, String) {
+    let (Some(k), Some(ad)) = (jar.parent(), jar.file_name()) else { return Default::default() };
+    kayit_oku(k)
+        .get(ad.to_string_lossy().as_ref())
+        .map(|v| (metin(v, "proje"), metin(v, "surum")))
+        .unwrap_or_default()
+}
+
+/// Diğer modların özeti: biri değişince geri bırakılan sürüm yeniden önerilir
+fn takim_izi(kayit: &Map<String, Value>, proje: &str) -> String {
+    let mut l: Vec<&str> = kayit.iter().filter(|(_, k)| metin(k, "proje") != proje).map(|(a, _)| a.as_str()).collect();
+    l.sort();
+    sha1_hex(l.join("|").as_bytes())
+}
+
+/// Sürümün asıl dosyası
+pub fn ana_dosya(surum: &Value) -> Option<Value> {
+    let d = surum["files"].as_array()?;
+    d.iter().find(|f| f["primary"].as_bool() == Some(true)).or(d.first()).cloned()
+}
+
+fn son_esitleme_yolu() -> PathBuf {
+    ana_klasor().join("son-modlar.json")
+}
+
+/// Son açılış: (oyun sürümü, yükleyici, sunucu, launcher'ın eklediği jar'lar). Launcher kapanıp açılsa da bilinir.
+pub fn son_esitleme() -> Option<(String, String, Option<String>, Vec<PathBuf>)> {
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(son_esitleme_yolu()).ok()?).ok()?;
+    let ek = v["ek"].as_array()?.iter().filter_map(|x| x.as_str().map(PathBuf::from)).collect();
+    Some((metin(&v, "mc"), metin(&v, "yukleyici"), v["sunucu"].as_str().map(String::from), ek))
+}
+
 /* ---------- Güncellemeler ---------- */
 /// Kurulu içeriğin yeni sürümleri. Kayıtlı her proje için seçili sürüm ve yükleyiciye uygun en yeni sürüm
 /// (kurulumdaki kuralla: önce kararlı sürüm) kurulu dosyayla karşılaştırılır. Kurulu dosya Modrinth'te
@@ -366,10 +458,12 @@ pub async fn guncellemeler(tur: &str, mc: &str, yukleyici: &str, sunucu: Option<
         _ => json!({}),
     };
     let mut sonuc: Vec<Value> = vec![];
+    let tam_kayit = kayit_oku(&klasor);
     // Modrinth'i yormamak için 8'erli gruplar
     for parca in adaylar.chunks(8) {
         let isler = parca.iter().map(|(ad, k, sha)| {
             let mevcut = &mevcut;
+            let tam_kayit = &tam_kayit;
             async move {
                 let proje = metin(k, "proje");
                 let s = uygun_surum(&proje, tur, mc, yukleyici).await.ok().flatten()?;
@@ -378,6 +472,10 @@ pub async fn guncellemeler(tur: &str, mc: &str, yukleyici: &str, sunucu: Option<
                 let yeni_ad = metin(dosya, "filename");
                 let yeni_sha = dosya["hashes"]["sha1"].as_str().unwrap_or("");
                 if yeni_ad == *ad || sha.as_deref() == Some(yeni_sha) {
+                    return None;
+                }
+                // Bu sürüm diğer modlarla çalışmadığı için geri alınmıştı; o modlar değişene kadar önerilmez
+                if metin(k, "uyumsuz") == metin(&s, "version_number") && metin(k, "uyumsuzIz") == takim_izi(tam_kayit, &proje) {
                     return None;
                 }
                 if let Some(h) = sha {
@@ -400,6 +498,37 @@ pub async fn guncellemeler(tur: &str, mc: &str, yukleyici: &str, sunucu: Option<
     Ok(sonuc)
 }
 
+/// Profil klasöründeki dosyaların yedeği (aynı diskte bağlantı kurulur: yer kaplamaz, hemen biter)
+fn yedek_al(klasor: &Path) -> Sonuc<PathBuf> {
+    let yedek = ana_klasor().join("guncelleme-yedek");
+    let _ = std::fs::remove_dir_all(&yedek);
+    std::fs::create_dir_all(&yedek).h()?;
+    for e in std::fs::read_dir(klasor).h()?.flatten().filter(|e| e.path().is_file()) {
+        let hedef = yedek.join(e.file_name());
+        // Kayıt dosyası yerinde yazıldığı için bağlantı değil kopya olmalı
+        if e.file_name() == "kcz-modlar.json" || std::fs::hard_link(e.path(), &hedef).is_err() {
+            std::fs::copy(e.path(), &hedef).h()?;
+        }
+    }
+    Ok(yedek)
+}
+
+fn yedekten_don(klasor: &Path, yedek: &Path) -> Sonuc<()> {
+    // Önce eksikler geri konur, sonra fazlalar silinir: yarıda kalırsa mod kaybolmaz
+    for e in std::fs::read_dir(yedek).h()?.flatten() {
+        let hedef = klasor.join(e.file_name());
+        if e.file_name() == "kcz-modlar.json" || !hedef.exists() {
+            std::fs::copy(e.path(), &hedef).h()?;
+        }
+    }
+    for e in std::fs::read_dir(klasor).h()?.flatten().filter(|e| e.path().is_file()) {
+        if !yedek.join(e.file_name()).exists() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    Ok(())
+}
+
 /// Bir projeyi en yeni uygun sürüme günceller (kurulumla aynı yol: eski dosya silinir, yenisi iner).
 /// Kapatılmış bir mod güncellenince de kapalı kalır.
 pub async fn guncelle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Option<&str>) -> Sonuc<Vec<String>> {
@@ -407,7 +536,38 @@ pub async fn guncelle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu:
     let kapaliydi = kayit_oku(&klasor).iter().any(|(ad, k)| {
         metin(k, "proje") == proje && !klasor.join(ad).exists() && klasor.join(format!("{ad}.disabled")).exists()
     });
-    let kurulan = yukle(proje, tur, mc, yukleyici, sunucu).await?;
+    // Yeni sürüm başka bir modu bozuyorsa eski hâline dönülür (yoksa oyun "Incompatible mods found" deyip açılmaz)
+    let denetle = tur == "mod" && !kapaliydi && matches!(yukleyici, "fabric" | "quilt");
+    let once = if denetle { Some((crate::modonar::durum(mc, yukleyici, sunucu).await?, yedek_al(&klasor)?)) } else { None };
+    let sonuc = yukle(proje, tur, mc, yukleyici, sunucu).await;
+    if let Some(((puan, ciftler), yedek)) = once {
+        let mut geri: Option<String> = None;
+        if sonuc.is_ok() {
+            if let Ok((yeni_puan, yeni_ciftler)) = crate::modonar::durum(mc, yukleyici, sunucu).await {
+                if yeni_puan > puan {
+                    let yeni_surum = kayit_oku(&klasor).values().find(|k| metin(k, "proje") == proje).map(|k| metin(k, "surum")).unwrap_or_default();
+                    yedekten_don(&klasor, &yedek)?;
+                    let mut kayit = kayit_oku(&klasor);
+                    let iz = takim_izi(&kayit, proje);
+                    for k in kayit.values_mut().filter(|k| metin(k, "proje") == proje) {
+                        k["uyumsuz"] = json!(yeni_surum);
+                        k["uyumsuzIz"] = json!(iz);
+                    }
+                    kayit_yaz(&klasor, &kayit);
+                    geri = Some(match yeni_ciftler.iter().find(|c| !ciftler.contains(c)) {
+                        Some((a, b)) => format!("Yeni sürümde {a} ile {b} birlikte çalışmıyor; eski sürümde bırakıldı."),
+                        None => "Yeni sürüm diğer modlarınla çalışmıyor; eski sürümde bırakıldı.".into(),
+                    });
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&yedek);
+        if let Some(h) = geri {
+            log(format!("Güncelleme geri alındı: {h}"));
+            return Err(h);
+        }
+    }
+    let kurulan = sonuc?;
     if kapaliydi {
         if let Some(d) = dosya_adi(proje, tur, mc, yukleyici, sunucu) {
             let _ = ac_kapat(tur, mc, yukleyici, sunucu, &d, false);
@@ -629,6 +789,16 @@ pub fn esitle(yukleyici: &str, mc: &str, sunucu: Option<&str>, kullanici: bool, 
             istenen.remove(i);
             kaynak_turu.remove(i);
         }
+    }
+    if kullanici {
+        let ek: Vec<String> = istenen
+            .iter()
+            .zip(kaynak_turu.iter())
+            .filter(|(_, t)| **t != crate::uyum::Kaynak::Kullanici)
+            .map(|((_, y), _)| y.display().to_string())
+            .collect();
+        let v = json!({ "mc": mc, "yukleyici": yukleyici, "sunucu": sunucu, "ek": ek });
+        let _ = std::fs::write(son_esitleme_yolu(), v.to_string());
     }
     *SON_ESITLEME.lock().unwrap() = istenen
         .iter()

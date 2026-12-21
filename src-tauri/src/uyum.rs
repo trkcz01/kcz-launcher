@@ -33,6 +33,8 @@ pub struct ModBilgi {
     pub bozar: Vec<(String, Vec<String>)>,
     /// Çalışmak için gereken modların kimlikleri ("depends")
     pub istiyor: Vec<String>,
+    /// "depends": (mod kimliği, kurallar: en az biri tutmalı)
+    pub gerek: Vec<(String, Vec<String>)>,
 }
 
 /// Jar'daki fabric.mod.json. Fabric modu değilse ya da okunamazsa None.
@@ -58,21 +60,83 @@ pub fn cozumle(metin: &str) -> Option<ModBilgi> {
         .as_array()
         .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
         .unwrap_or_default();
-    let mut bozar = vec![];
-    if let Some(m) = v["breaks"].as_object() {
-        for (hedef, kural) in m {
-            let kurallar: Vec<String> = match kural {
-                Value::String(s) => vec![s.clone()],
-                Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
-                _ => vec![],
-            };
-            if !kurallar.is_empty() {
-                bozar.push((hedef.clone(), kurallar));
-            }
+    let istiyor = v["depends"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    let (bozar, gerek) = (kurallari_oku(&v["breaks"]), kurallari_oku(&v["depends"]));
+    Some(ModBilgi { id, ad, surum, saglar, bozar, istiyor, gerek })
+}
+
+/// {"sodium": "<=1.0", "x": ["1.0", "2.0"]} → (mod kimliği, kurallar)
+fn kurallari_oku(v: &Value) -> Vec<(String, Vec<String>)> {
+    let mut l = vec![];
+    for (hedef, kural) in v.as_object().into_iter().flatten() {
+        let kurallar: Vec<String> = match kural {
+            Value::String(s) => vec![s.clone()],
+            Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+            _ => vec![],
+        };
+        if !kurallar.is_empty() {
+            l.push((hedef.clone(), kurallar));
         }
     }
-    let istiyor = v["depends"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
-    Some(ModBilgi { id, ad, surum, saglar, bozar, istiyor })
+    l
+}
+
+/// Mod ve jar'ının içinde taşıdığı modların (kimlik, sürüm) listesi: Fabric onları da yükler
+pub fn oku_tam(jar: &Path) -> Option<(ModBilgi, Vec<(String, String)>)> {
+    let b = oku(jar)?;
+    let mut ic = vec![];
+    if let Ok(veri) = std::fs::read(jar) {
+        ic_modlar(&veri, 0, &mut ic);
+    }
+    Some((b, ic))
+}
+
+fn ic_modlar(veri: &[u8], derinlik: u8, liste: &mut Vec<(String, String)>) {
+    if derinlik > 3 {
+        return;
+    }
+    let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(veri)) else { return };
+    let ekler: Vec<String> = z.file_names().filter(|a| a.ends_with(".jar")).map(String::from).collect();
+    for e in ekler {
+        let mut ic = vec![];
+        let okundu = z.by_name(&e).ok().is_some_and(|mut f| f.read_to_end(&mut ic).is_ok());
+        if !okundu {
+            continue;
+        }
+        let mut s = String::new();
+        let var = zip::ZipArchive::new(std::io::Cursor::new(ic.as_slice()))
+            .ok()
+            .is_some_and(|mut y| y.by_name("fabric.mod.json").ok().is_some_and(|mut g| g.read_to_string(&mut s).is_ok()));
+        if let Some(b) = var.then(|| cozumle(&s)).flatten() {
+            for ek in b.saglar {
+                liste.push((ek, b.surum.clone()));
+            }
+            liste.push((b.id, b.surum));
+        }
+        ic_modlar(&ic, derinlik + 1, liste);
+    }
+}
+
+/// Kuralların (herhangi biri yeter) bu sürümle durumu. Anlayamadığımız bir yazım varsa None: o zaman moda dokunulmaz.
+pub fn kural_durumu(kurallar: &[String], surum: &str) -> Option<bool> {
+    let anlasilir = |k: &str| {
+        k.split_whitespace().all(|t| {
+            let d = t.trim_start_matches(['<', '>', '=', '~', '^']);
+            d == "*" || d.is_empty() || surum_ayir(d, true).is_some()
+        })
+    };
+    if kurallar.iter().any(|k| kural_tutar(k, surum)) {
+        return Some(true);
+    }
+    (surum_ayir(surum, false).is_some() && kurallar.iter().all(|k| anlasilir(k))).then_some(false)
+}
+
+/// a, b'den daha yeni mi?
+pub fn daha_yeni(a: &str, b: &str) -> bool {
+    match (surum_ayir(a, false), surum_ayir(b, false)) {
+        (Some(x), Some(y)) => karsilastir(&x, &y) == Ordering::Greater,
+        _ => false,
+    }
 }
 
 /* ---------- Fabric sürüm karşılaştırması ---------- */
@@ -118,7 +182,8 @@ fn surum_ayir(s: &str, joker: bool) -> Option<Surum> {
         }
     }
     let on = match on {
-        Some(o) if o.is_empty() => return None,
+        // ">=1.21-": 1.21'in ön sürümleri de olur (boş ön sürüm hepsinden küçük)
+        Some(o) if o.is_empty() => Some(vec![]),
         Some(o) => Some(o.split('.').map(String::from).collect()),
         None => None,
     };
@@ -279,12 +344,62 @@ fn cakismalari_bul(bilgiler: &[Option<ModBilgi>], kaynaklar: &[Kaynak]) -> Vec<(
             }
         }
     }
+    // Launcher'ın eklediği mod başka bir modun farklı sürümünü istiyorsa (ör. Nvidium, Sodium 0.9.2 ister ama
+    // oyuncuda 0.9.4 var) o da konmaz. Biri çıkınca ona bağlı olan için yeniden bakılır.
+    loop {
+        let uymayan = bilgiler.iter().enumerate().find_map(|(i, m)| {
+            let b = m.as_ref()?;
+            if cikti(&cikan, i) || !matches!(kaynaklar[i], Kaynak::Eklenti | Kaynak::Performans) {
+                return None;
+            }
+            b.gerek.iter().find_map(|(hedef, kurallar)| {
+                let mut veren = bilgiler
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| !cikti(&cikan, *j))
+                    .filter_map(|(_, k)| k.as_ref())
+                    .filter(|k| k.id == *hedef || k.saglar.contains(hedef))
+                    .peekable();
+                let ilk = (*veren.peek()?).clone();
+                veren
+                    .all(|k| kural_durumu(kurallar, &k.surum) == Some(false))
+                    .then(|| (i, format!("{} {}, {} {} ile çalışmıyor; bu açılışta {} konmadı.", b.ad, b.surum, ilk.ad, ilk.surum, b.ad)))
+            })
+        });
+        match uymayan {
+            Some(x) => cikan.push(x),
+            None => break,
+        }
+    }
     cikan
+}
+
+/// Fabric'in "Incompatible mods found" yazısındaki birbirini tutmayan modlar: (kim, kiminle)
+pub fn hatadaki_ciftler(metin: &str) -> Vec<(String, String)> {
+    static R: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"[Mm]od '([^'\n]+)' \([^)\n]*\)[^\n]*? (?:requires|is incompatible with) [^\n]*? of (?:mod )?'([^'\n]+)'[^,\n]*, (?:but only the wrong|yet a conflicting)").unwrap()
+    });
+    let mut l: Vec<(String, String)> = vec![];
+    for c in R.captures_iter(metin) {
+        let cift = (c[1].to_string(), c[2].to_string());
+        if !l.contains(&cift) && l.len() < 6 {
+            l.push(cift);
+        }
+    }
+    l
 }
 
 #[cfg(test)]
 mod testler {
     use super::*;
+
+    #[test]
+    fn fabric_hata_yazisi() {
+        let m = "\t - Mod 'Nvidium' (nvidium) 0.4.4-beta6-26.2 requires version 0.9.1 or version 0.9.2 of mod 'Sodium' (sodium), but only the wrong version is present: 0.9.4+mc26.2!\n\
+                 \t - Mod 'Sodium' (sodium) 0.9.4+mc26.2 is incompatible with version 1.11.4 or earlier of mod 'Iris' (iris), yet a conflicting version is present: 1.11.4+mc26.2!";
+        let c = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(hatadaki_ciftler(m), vec![c("Nvidium", "Sodium"), c("Sodium", "Iris")]);
+    }
 
     #[test]
     fn surum_karsilastirma() {
@@ -328,6 +443,7 @@ mod testler {
             saglar: vec![],
             bozar: bozar.iter().map(|(h, k)| (h.to_string(), vec![k.to_string()])).collect(),
             istiyor: vec![],
+            gerek: vec![],
         })
     }
 
@@ -383,6 +499,28 @@ mod testler {
         b.saglar = vec!["sodium".into()];
         let bilgiler = vec![mod_("x", "1.0", &[("sodium", "*")]), Some(b)];
         assert_eq!(cakismalari_bul(&bilgiler, &[Kaynak::Eklenti, Kaynak::Kullanici]).len(), 1);
+    }
+
+    #[test]
+    fn istedigi_surum_olmayan_eklenti_konmaz() {
+        let mut n = mod_("nvidium", "0.4.4-beta6", &[]).unwrap();
+        n.gerek = vec![("sodium".into(), vec!["0.9.1".into(), "0.9.2".into()])];
+        let b = |s: &str| vec![mod_("sodium", s, &[]), Some(n.clone())];
+        assert_eq!(cakismalari_bul(&b("0.9.4+mc26.2"), &[Kaynak::Kullanici, Kaynak::Eklenti]).len(), 1);
+        assert!(cakismalari_bul(&b("0.9.2+mc26.2"), &[Kaynak::Kullanici, Kaynak::Eklenti]).is_empty());
+        assert!(cakismalari_bul(&b("0.9.4+mc26.2"), &[Kaynak::Kullanici, Kaynak::Kullanici]).is_empty());
+    }
+
+    #[test]
+    fn kural_durumlari() {
+        let k = |a: &[&str], s: &str| kural_durumu(&a.iter().map(|x| x.to_string()).collect::<Vec<_>>(), s);
+        assert_eq!(k(&["0.9.1", "0.9.2"], "0.9.4+mc26.2"), Some(false));
+        assert_eq!(k(&["0.9.1", "0.9.2"], "0.9.2+mc26.2"), Some(true));
+        assert_eq!(k(&[">=26.2-"], "26.2"), Some(true));
+        assert_eq!(k(&[">=1.21- <1.21.2"], "1.21.4"), Some(false));
+        assert_eq!(k(&["bilinmez-yazim"], "1.0"), None);
+        assert_eq!(k(&["*"], "abc"), Some(true));
+        assert!(daha_yeni("0.9.4+mc26.2", "0.9.2+mc26.2"));
     }
 
     #[test]

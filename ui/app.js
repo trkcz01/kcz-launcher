@@ -3158,16 +3158,42 @@ async function oyunuOnar(dugme) {
   const eski = dugme.textContent;
   dugme.disabled = true;
   dugme.textContent = 'Onarılıyor…';
-  yaz('onarSonuc', 'Önbellek temizleniyor, oyun dosyaları ve Java kontrol ediliyor…');
+  yaz('onarSonuc', 'Modlar, oyun dosyaları ve Java kontrol ediliyor…');
   const r = await api.oyunuOnar();
   dugme.disabled = false;
   dugme.textContent = eski;
   if (!r.ok) { yaz('onarSonuc', r.hata); bildirim(r.hata, true); return false; }
-  const m = r.veri.join(' · ');
-  yaz('onarSonuc', `Onarıldı: ${m}. Şimdi tekrar oynamayı dene; düzelmezse "Modsuz dene".`);
-  bildirim(`Onarım bitti: ${m}`);
+  yaz('onarSonuc', '');
+  onarimOzeti(r.veri);
   return true;
 }
+/* Onarım özeti: yapılan her iş tek tek yazılır; oyuncu görüp öyle tekrar açar */
+function onarimOzeti(adimlar) {
+  const say = (d) => adimlar.filter((a) => a.d === d).length;
+  const [yapilan, uyari] = [say('yapildi'), say('uyari')];
+  yaz('onarimBaslik', uyari ? 'Bazı sorunlar düzelmedi' : yapilan ? 'Onarıldı' : 'Sorun bulunamadı');
+  yaz('onarimAlt', uyari ? 'Aşağıdakiler için modu Modlar sayfasından kapatmayı ya da modsuz oynamayı dene.'
+    : yapilan ? 'Yapılanlar:' : 'Her şey sağlam görünüyor. Oyun yine açılmazsa modsuz dene.');
+  const kap = $('onarimListe');
+  kap.innerHTML = '';
+  // Önce düzelmeyenler, sonra yapılanlar, en sonda sağlam çıkanlar
+  for (const d of ['uyari', 'yapildi', 'saglam']) {
+    for (const a of adimlar.filter((x) => x.d === d)) {
+      const s = el('div', d);
+      s.append(el('i', '', d === 'uyari' ? '!' : '✓'), el('span', '', a.y));
+      kap.append(s);
+    }
+  }
+  $('onarimModsuz').hidden = !uyari && !!yapilan;
+  $('cokmePerde').hidden = true;
+  $('modHataPerde').hidden = true;
+  $('onarimPerde').hidden = false;
+  if (yapilan) { sonHata = ''; oynaGuncelle(); }
+  api.sunucuModSayilari().then((m) => { sunucuModlari = m; }).catch(() => {});
+}
+$('onarimKapat').addEventListener('click', () => { $('onarimPerde').hidden = true; });
+$('onarimOyna').addEventListener('click', () => { $('onarimPerde').hidden = true; sonAcilisiTekrarla(false); });
+$('onarimModsuz').addEventListener('click', () => { $('onarimPerde').hidden = true; sonAcilisiTekrarla(true); });
 $('onarBtn').addEventListener('click', () => oyunuOnar($('onarBtn')));
 $('modsuzBtn').addEventListener('click', () => sonAcilisiTekrarla(true));
 $('ayarSifirlaBtn').addEventListener('click', async () => {
@@ -3188,10 +3214,8 @@ $('ayarSifirlaBtn').addEventListener('click', async () => {
   yaz('onarSonuc', m);
   bildirim(m);
 });
-// Çökme penceresinden: onarıp aynı şekilde tekrar aç ya da modsuz dene
-$('cokmeOnar').addEventListener('click', async () => {
-  if (await oyunuOnar($('cokmeOnar'))) { $('cokmePerde').hidden = true; sonAcilisiTekrarla(false); }
-});
+// Çökme penceresinden: onarıp özeti göster ya da modsuz dene
+$('cokmeOnar').addEventListener('click', () => oyunuOnar($('cokmeOnar')));
 $('cokmeModsuz').addEventListener('click', () => { $('cokmePerde').hidden = true; sonAcilisiTekrarla(true); });
 
 /* ---------- Eksik mod hatası: düzelt ve tekrar oyna ---------- */
@@ -3210,11 +3234,16 @@ function modHatasiGoster(h) {
     satir.append(el('code', '', id), el('small', '', eksikAdi(id)));
     kap.append(satir);
   }
+  for (const [a, b] of h.uyumsuz || []) {
+    const satir = el('div');
+    satir.append(el('code', '', `${a} + ${b}`), el('small', '', 'Birlikte çalışmıyor'));
+    kap.append(satir);
+  }
   yaz('modHataYazi', '');
   $('modHataDuzelt').disabled = false;
-  $('modHataDuzelt').textContent = 'Düzelt ve tekrar oyna';
+  $('modHataDuzelt').textContent = 'Onar';
   $('modHataPerde').hidden = false;
-  sonHata = 'Eksik ya da eski mod yüzünden açılmadı.';
+  sonHata = 'Uyumsuz ya da eksik mod yüzünden açılmadı.';
   oynaGuncelle();
 }
 $('modHataKapat').addEventListener('click', () => { $('modHataPerde').hidden = true; });
@@ -3225,16 +3254,7 @@ $('modHataDuzelt').addEventListener('click', async () => {
   b.textContent = 'Modlar düzeltiliyor…';
   const r = await api.eksikModlariKur(modHatasi.eksik);
   if (!r.ok) { yaz('modHataYazi', r.hata); b.disabled = false; b.textContent = 'Tekrar dene'; return; }
-  bildirim(r.veri.length ? `Kuruldu: ${r.veri.join(', ')}` : 'Modlar zaten güncel.');
-  $('modHataPerde').hidden = true;
-  sonHata = '';
-  try { sunucuModlari = await api.sunucuModSayilari(); } catch { /* yok */ }
-  // Aynı şekilde tekrar aç
-  const a = await api.sonAcilis();
-  if (!a) return;
-  const p = a.profilId && (ayarlar.profiller || []).find((x) => x.id === a.profilId);
-  const sv = a.hedefSunucu && sunucular.find((x) => x.adres === a.hedefSunucu);
-  oyunuAc(a.hedefSunucu, p ? p.ad : sv ? sv.ad : null, p ? p.surum : a.surum, a.profilId);
+  onarimOzeti(r.veri);
 });
 
 /* =========================================================
@@ -4646,7 +4666,7 @@ function cokmeGoster(c) {
   yaz('cokmeOneri', c.oneri || '');
   $('cokmeNot').value = '';
   $('cokmeBildir').disabled = false; $('cokmeBildir').textContent = 'Hatayı bildir';
-  $('cokmeOnar').disabled = false; $('cokmeOnar').textContent = 'Onar ve tekrar dene';
+  $('cokmeOnar').disabled = false; $('cokmeOnar').textContent = 'Onar';
   $('cokmeRapor').hidden = !c.rapor;
   // Suçlu mod bulunduysa: "Şu mod çökertti" + tek tuşla kapatıp aynı şekilde tekrar aç
   const m = c.mod && c.mod.kapatilabilir ? c.mod : null;

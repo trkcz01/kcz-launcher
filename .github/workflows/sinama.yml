@@ -1,0 +1,26 @@
+# Beta dalı gönderilince: Rust testleri + mod onarımının gerçek dosyalarla denenmesi. Hiçbir şey yayınlamaz.
+name: Sinama
+on:
+  push:
+    branches: ["beta-*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      XDG_DATA_HOME: ${{ github.workspace }}/sinama-veri
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libdbus-1-dev libopus-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: cargo test --lib
+        working-directory: src-tauri
+      - run: cargo test --lib gercek_onarim -- --ignored --nocapture
+        working-directory: src-tauri

@@ -20,6 +20,7 @@ mod klip_ses;
 mod sifre;
 mod simge;
 mod modlar;
+mod modonar;
 mod modpaket;
 mod onar;
 mod ortak;
@@ -287,13 +288,14 @@ pub fn oyun_durumu(mut veri: Value) {
                     eksik.push(id);
                 }
             }
-            if !eksik.is_empty() {
+            let uyumsuz = uyum::hatadaki_ciftler(&metin);
+            if !eksik.is_empty() || !uyumsuz.is_empty() {
                 let satirlar: Vec<&str> = metin
                     .lines()
                     .filter(|x| x.contains("which is missing") || x.contains("wrong version is present") || x.contains("Install "))
                     .take(6)
                     .collect();
-                veri["modHatasi"] = json!({ "eksik": eksik, "satirlar": satirlar });
+                veri["modHatasi"] = json!({ "eksik": eksik, "uyumsuz": uyumsuz, "satirlar": satirlar });
             } else {
                 // Hatayla kapandıysa (oyuncu kapatmadıysa) sebebini bul
                 let kod = veri["kod"].as_i64().unwrap_or(0);
@@ -791,19 +793,37 @@ async fn mod_guncelle(o: Value) -> Value {
     sonuc_json(modlar::guncelle(o["proje"].as_str().unwrap_or(""), &p.tur, &p.mc, &p.yukleyici, p.sunucu.as_deref()).await)
 }
 
-/// "Onar": son açılan (yoksa seçili) sürüm için önbellek, oyun dosyaları ve Java onarımı
+/// Onarılacak profil: son açılan (launcher yeniden açıldıysa kayıttan), yoksa seçili olan: (sürüm, yükleyici, sunucu/profil)
+fn onarilacak() -> (String, String, Option<String>) {
+    let son = SON_ACILIS.lock().unwrap().clone();
+    let kayitli = modlar::son_esitleme();
+    if let Some(a) = son {
+        let (mc, mut y) = (metin(&a, "mc"), metin(&a, "yukleyici"));
+        let sunucu = a["sunucu"].as_str().map(String::from);
+        // "Vanilla" seçiliyken KCZ Client için Fabric ile açılmış olabilir
+        if y == "vanilla" {
+            if let Some((_, y2, ..)) = kayitli.filter(|k| k.0 == mc && k.2 == sunucu) {
+                y = y2;
+            }
+        }
+        if !mc.is_empty() {
+            return (mc, y, sunucu);
+        }
+    } else if let Some((mc, y, sunucu, _)) = kayitli {
+        return (mc, y, sunucu);
+    }
+    let a = ayarlar::getir();
+    (a.mc_surum, a.yukleyici, None)
+}
+
+/// "Onar": son açılan (yoksa seçili) profil için mod, önbellek, oyun dosyaları ve Java onarımı
 #[tauri::command]
 async fn oyunu_onar() -> Value {
     if oyun::mesgul_mu() {
         return json!({ "ok": false, "hata": "Oyun açıkken ya da başka bir işlem sürerken onarılamaz." });
     }
-    let son = SON_ACILIS.lock().unwrap().clone();
-    let mc = son
-        .as_ref()
-        .map(|a| metin(a, "mc"))
-        .filter(|m| !m.is_empty())
-        .unwrap_or_else(|| ayarlar::getir().mc_surum);
-    sonuc_json(onar::onar(&mc).await)
+    let (mc, y, sunucu) = onarilacak();
+    sonuc_json(Ok(onar::onar(&mc, &y, sunucu.as_deref()).await))
 }
 
 #[tauri::command]
@@ -816,17 +836,15 @@ fn oyun_ayarlarini_sifirla() -> Value {
 
 #[tauri::command]
 async fn mod_eksikleri_kur(eksik: Vec<String>) -> Value {
-    let a = SON_ACILIS.lock().unwrap().clone();
-    let Some(a) = a else {
-        return json!({ "ok": false, "hata": "Önce oyunu bir kez aç." });
-    };
-    let y = metin(&a, "yukleyici");
+    if oyun::mesgul_mu() {
+        return json!({ "ok": false, "hata": "Oyun açıkken ya da başka bir işlem sürerken onarılamaz." });
+    }
+    let (mc, y, sunucu) = onarilacak();
     if !["fabric", "quilt", "forge", "neoforge"].contains(&y.as_str()) {
         return json!({ "ok": false, "hata": "Bu profilde mod yükleyici yok." });
     }
-    let sunucu = a["sunucu"].as_str().map(String::from);
     let eksik: Vec<String> = eksik.into_iter().take(20).collect();
-    sonuc_json(modlar::eksikleri_kur(&metin(&a, "mc"), &y, sunucu.as_deref(), &eksik).await)
+    sonuc_json(Ok(modonar::onar(&mc, &y, sunucu.as_deref(), &eksik).await))
 }
 
 #[tauri::command]

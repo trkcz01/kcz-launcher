@@ -864,7 +864,7 @@
                 <button type="button" class="ikincil kucuk" id="denetleBtn">Güncellemeleri denetle</button>
               </div>
               <div class="ayar-kart dikey">
-                <div class="ayar-yazi"><b>Oyun açılmıyor ya da çöküyor mu?</b><small>Önce Onar: önbelleği temizler, bozuk dosyaları yeniden indirir. Olmazsa modsuz dene.</small></div>
+                <div class="ayar-yazi"><b>Oyun açılmıyor ya da çöküyor mu?</b><small>Onar: uyumsuz, eksik ve bozuk modları düzeltir, oyun dosyalarını ve Java'yı denetler, ne yaptığını gösterir.</small></div>
                 <div class="satir-dugme">
                   <button type="button" class="ikincil kucuk" id="onarBtn">Onar</button>
                   <button type="button" class="ikincil kucuk" id="modsuzBtn">Modsuz dene</button>
@@ -1184,7 +1184,7 @@
       <button class="birincil" id="cokmeModKapat">Kapat ve tekrar aç</button>
     </div>
     <textarea id="cokmeNot" class="bildir-metin kisa" maxlength="500" placeholder="Ne yapıyordun? (isteğe bağlı)"></textarea>
-    <div class="satir"><button class="ikincil" id="cokmeOnar">Onar ve tekrar dene</button><button class="ikincil" id="cokmeModsuz">Modsuz dene</button></div>
+    <div class="satir"><button class="ikincil" id="cokmeOnar">Onar</button><button class="ikincil" id="cokmeModsuz">Modsuz dene</button></div>
     <button class="birincil genis-btn" id="cokmeBildir">Hatayı bildir</button>
     <div class="satir"><button class="bag" id="cokmeRapor">Çökme raporunu aç</button><button class="bag" id="cokmeKapat">Kapat</button></div>
     <small class="bos-yazi">Bildirince oyun kaydı da gönderilir; hesap bilgilerin gönderilmez.</small>
@@ -1211,12 +1211,23 @@
 </div>
 <div class="perde" id="modHataPerde" hidden>
   <div class="giris-kart cam mod-hata">
-    <h2>Eksik ya da eski mod var</h2>
-    <p class="soluk">Oyun açılamadı çünkü bazı modların ihtiyaç duyduğu başka modlar eksik ya da eski:</p>
+    <h2>Modlar birbirini tutmuyor</h2>
+    <p class="soluk">Oyun açılamadı çünkü bazı modlar eksik ya da birbiriyle uyumsuz. Onar, uyumlu sürümleri bulup kurar:</p>
     <div class="mod-hata-liste" id="modHataListe"></div>
-    <button class="birincil genis-btn" id="modHataDuzelt">Düzelt ve tekrar oyna</button>
+    <button class="birincil genis-btn" id="modHataDuzelt">Onar</button>
     <button class="bag" id="modHataKapat">Şimdilik kapat</button>
     <p class="hata" id="modHataYazi"></p>
+  </div>
+</div>
+
+<!-- Onarım özeti -->
+<div class="perde" id="onarimPerde" hidden>
+  <div class="giris-kart cam mod-hata">
+    <h2 id="onarimBaslik"></h2>
+    <p class="soluk" id="onarimAlt"></p>
+    <div class="onarim-liste" id="onarimListe"></div>
+    <button class="birincil genis-btn" id="onarimOyna">Tekrar oyna</button>
+    <div class="satir"><button class="bag" id="onarimModsuz">Modsuz dene</button><button class="bag" id="onarimKapat">Kapat</button></div>
   </div>
 </div>
 
