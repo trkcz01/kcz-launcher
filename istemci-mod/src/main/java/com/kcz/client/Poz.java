@@ -122,7 +122,7 @@ public final class Poz {
 
 	private static final float PI = (float) Math.PI;
 
-	private static void hedef(String poz, float t, float[][] p, float[] ek) {
+	static void hedef(String poz, float t, float[][] p, float[] ek) {
 		ek[0] = ek[1] = ek[2] = 0f;
 		switch (poz) {
 			case "selam" -> {
@@ -236,16 +236,14 @@ public final class Poz {
 	 * Eski sürümler: oyun her karede bazı açıları (kafa/gövde yana eğilmesi) sıfırlamaz ve model herkes için ortaktır.
 	 * Poz verilen model bir sonraki kurulumda baştaki duruşa döner ki başka oyunculara/zombilere geçmesin.
 	 */
-	private static Object kirli = null;
+	private static final java.util.Set<Object> kirli = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
 	public static boolean temizle(Object model) {
-		if (kirli != model) return false;
-		kirli = null;
-		return true;
+		return !kirli.isEmpty() && kirli.remove(model);
 	}
 
 	public static void kirlendi(Object model) {
-		kirli = model;
+		kirli.add(model);
 	}
 
 	/** Kamera için: oturunca karakterin ne kadar alçaldığı (blok, eksi), zıplamasız */

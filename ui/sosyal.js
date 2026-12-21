@@ -72,6 +72,50 @@
     yol.append(el('b', '', 'Öncü rozeti'), el('b', '', `${v.dk}/${v.gereken} dk`), c,
       el('small', '', ayarlar.durumPaylas ? `KCZ ile ${v.gereken} dakika oyna, senin olsun. ${v.kalan} rozet kaldı.` : 'Süren sayılsın diye Ayarlar\'dan durum paylaşımını aç.'));
   }
+  /* ---------- Arkadaşını getir (KCZ Core 240-arkadasini-getir.sql): yeni gelen 30 dakika oynayınca ikisine de Dostluk pelerini ---------- */
+  let getir = null, getirSon = 0;
+  const getirHaber = () => 'kcz-getir-haber-' + temiz(benimKisi || hesapUuid);
+  async function getirAl(zorla) {
+    if (!girisli) { getir = null; getirCiz(); return; }
+    if (!zorla && Date.now() - getirSon < 60000) return;
+    getirSon = Date.now();
+    const kim = hesapUuid, r = await sosyal('getir_durum');
+    if (kim !== hesapUuid || !r.ok || !r.veri) return; // sunucu daveti henüz bilmiyorsa kutu gizli kalır
+    getirYaz(r.veri);
+  }
+  function getirYaz(v) {
+    const once = getir; getir = v;
+    if (v.sahip && !localStorage.getItem(getirHaber())) { localStorage.setItem(getirHaber(), '1'); bildirim('Dostluk pelerinini kazandın! Dolap > Kıyafet > Pelerin\'den takabilirsin.'); }
+    if (!once || once.sahip !== v.sahip) window.dolapOzelTazele();
+    getirCiz();
+  }
+  function getirCiz() {
+    const v = getir; $('getirKutu').hidden = !v || !benimKod; if (!v) return;
+    yaz('getirYazi', v.sahip ? (v.gelen ? `Dostluk pelerini senin ✓ ${v.gelen} arkadaş getirdin.` : 'Dostluk pelerini senin ✓') : `KCZ'ye yeni gelen arkadaşın ${v.gereken} dakika oynayınca ikinize de Dostluk pelerini.`);
+    $('getirGir').hidden = !v.girebilir;
+    const l = $('getirListe'); l.textContent = '';
+    const satir = (ad, dk) => { const s = el('div', 'getir-satir'), c = el('span', 'pet-cubuk'), i = el('i'); i.style.width = Math.round(dk / v.gereken * 100) + '%'; c.append(i); s.append(isim(ad), el('b', '', `${dk}/${v.gereken} dk`), c); return s; };
+    if (v.eden && !v.eden.tamam) {
+      l.append(satir(v.eden.ad, v.dk), el('small', '', ayarlar.durumPaylas ? 'Seni getiren. Süren dolunca pelerin ikinizin.' : 'Süren sayılsın diye Ayarlar\'dan durum paylaşımını aç.'));
+    }
+    for (const x of v.bekleyen) l.append(satir(x.ad, x.dk));
+  }
+  $('getirKod').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+  $('getirKod').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('getirKaydet').click(); });
+  $('getirKaydet').addEventListener('click', async () => {
+    const kod = $('getirKod').value, b = $('getirKaydet');
+    if (kod.length !== 6) { bildirim('Seni getiren arkadaşının 6 haneli ID\'sini yaz.', true); return; }
+    b.disabled = true; const r = await sosyal('getir_kod', { p_kod: kod }); b.disabled = false;
+    if (!r.ok) { bildirim(r.hata, true); return; }
+    $('getirKod').value = ''; bildirim('Kaydedildi. Arkadaşlık isteği de gönderildi.'); getirYaz(r.veri);
+  });
+  $('getirKopyala').addEventListener('click', async () => {
+    const y = dilT('KCZ Launcher ile Minecraft oynuyorum, sen de gel: https://kcz.com.tr\nAçınca Arkadaşlar bölümünde "Seni kim getirdi?" yerine benim ID\'mi yaz: {id}').replace('{id}', benimKod);
+    try { await navigator.clipboard.writeText(y); bildirim('Davet yazısı kopyalandı. Arkadaşına gönder.'); } catch { bildirim(benimKod); }
+  });
+  setInterval(() => { if (!document.hidden && oyunDurumu !== 'acik') getirAl(); }, 15000);
+  /** Dolap'taki kilitli pelerinden: arkadaş panelini aç, kutuyu göster */
+  function getirAc() { const b = document.querySelector('[data-sol="arkadas"]'); if (b) b.click(); getirAl(true); $('getirKutu').scrollIntoView({ block: 'nearest' }); }
   // Tanımadığımız (daha yeni sürümdeki) parçalar atlanır
   function kiyafet(uuid) {
     const d = dolaplar.get(temiz(uuid)), s = (d && d.secim) || {}, o = { sv: d ? d.pet_seviye : 1, yer: s.yer };
@@ -451,12 +495,12 @@
   let hesapOnce = null, grupSon = 0;
   function yenile(bagli) {
     if (hesapOnce !== hesapUuid) {
-      if (hesapOnce !== null) { if (sesGrubu) sesAyril(); grupKapat(); arkSon = []; dolaplar = new Map(); dolapZaman = 0; gruplar = []; grupIlk = true; KczGunler.dogumKaydet(0); }
+      if (hesapOnce !== null) { if (sesGrubu) sesAyril(); grupKapat(); arkSon = []; dolaplar = new Map(); dolapZaman = 0; getir = null; getirSon = 0; getirCiz(); gruplar = []; grupIlk = true; KczGunler.dogumKaydet(0); }
       hesapOnce = hesapUuid;
       if (girisli) { KczDolap.yenile(); sosyal('dogum_gunu').then((r) => { if (r.ok) KczGunler.dogumKaydet(r.veri); }); }
     }
     lobiCiz(); grupListeCiz();
-    if (bagli) { dolaplariAl().then(lobiCiz); if (Date.now() - grupSon > 3000) { grupSon = Date.now(); gruplariAl(); } }
+    if (bagli) { getirAl(); dolaplariAl().then(lobiCiz); if (Date.now() - grupSon > 3000) { grupSon = Date.now(); gruplariAl(); } }
   }
-  window.KczSosyal = { yenile, okunmamis, profil, grupKapat, oncuIsaret };
+  window.KczSosyal = { yenile, okunmamis, profil, grupKapat, oncuIsaret, getirSahip: () => !!(getir && getir.sahip), getirAc };
 })();

@@ -9,6 +9,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 
+import com.kcz.client.Danslar;
 import com.kcz.client.Poz;
 
 /**
@@ -22,6 +23,9 @@ public class PozMixin {
 		if (durum instanceof AvatarRenderState a && Poz.bizim(a.id)) {
 			HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;
 			Poz.uygula(m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg);
+		} else if (durum instanceof AvatarRenderState a && Danslar.var(a.id)) {
+			HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;
+			Danslar.uygula(a.id, m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg);
 		}
 	}
 }

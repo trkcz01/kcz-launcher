@@ -3197,7 +3197,7 @@ $('cokmeModsuz').addEventListener('click', () => { $('cokmePerde').hidden = true
 /* ---------- Eksik mod hatası: düzelt ve tekrar oyna ---------- */
 let modHatasi = null;
 function eksikAdi(id) {
-  if (/^fabric(-|$)|^fabric_api$/i.test(id)) return 'Fabric API\'nin parçası';
+  if (/^fabric(-(?!language-)|$)|^fabric_api$/i.test(id)) return 'Fabric API\'nin parçası';
   if (/^(quilt|qsl|quilted)/i.test(id)) return 'Quilted Fabric API\'nin parçası';
   return 'Modrinth\'ten kurulacak';
 }
@@ -3214,7 +3214,7 @@ function modHatasiGoster(h) {
   $('modHataDuzelt').disabled = false;
   $('modHataDuzelt').textContent = 'Düzelt ve tekrar oyna';
   $('modHataPerde').hidden = false;
-  sonHata = 'Eksik mod yüzünden açılmadı.';
+  sonHata = 'Eksik ya da eski mod yüzünden açılmadı.';
   oynaGuncelle();
 }
 $('modHataKapat').addEventListener('click', () => { $('modHataPerde').hidden = true; });
@@ -3222,7 +3222,7 @@ $('modHataDuzelt').addEventListener('click', async () => {
   if (!modHatasi) return;
   const b = $('modHataDuzelt');
   b.disabled = true;
-  b.textContent = 'Eksik modlar kuruluyor…';
+  b.textContent = 'Modlar düzeltiliyor…';
   const r = await api.eksikModlariKur(modHatasi.eksik);
   if (!r.ok) { yaz('modHataYazi', r.hata); b.disabled = false; b.textContent = 'Tekrar dene'; return; }
   bildirim(r.veri.length ? `Kuruldu: ${r.veri.join(', ')}` : 'Modlar zaten güncel.');

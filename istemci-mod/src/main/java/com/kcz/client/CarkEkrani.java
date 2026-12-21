@@ -43,6 +43,33 @@ public final class CarkEkrani {
 	private static final int MERKEZ = 100, TASMA = 200;
 
 	private static boolean acik = false;
+	/** Açık olan (ya da son açılan) çark danslar çarkı mı: aynı çizim, sabit 8 dilim, düzenlenmez */
+	private static boolean dans = false;
+	private static final List<Ayar.CarkDilim> DANSLAR = Danslar.LISTE.stream().map(t -> new Ayar.CarkDilim(t.ad(), t.id(), t.simge())).toList();
+
+	private static List<Ayar.CarkDilim> liste() {
+		return dans ? DANSLAR : Ayar.get().cark;
+	}
+
+	private static net.minecraft.client.KeyMapping tusu() {
+		return dans ? KczClient.HAREKET : KczClient.FOTO;
+	}
+
+	/** N'ye basıldı: danslar çarkı */
+	static boolean dansAc(Minecraft mc) {
+		if (mc.player == null || Uyum.ekran() != null) return false;
+		dans = true;
+		baslat();
+		return true;
+	}
+
+	private static void baslat() {
+		acik = true;
+		basili = true;
+		acilis = System.currentTimeMillis();
+		secili = -1;
+		vx = vy = 0;
+	}
 	/** G hâlâ basılı mı: bırakılınca seçili dilim gider */
 	private static boolean basili = false;
 	private static long acilis = 0;
@@ -57,11 +84,8 @@ public final class CarkEkrani {
 	/** G'ye basıldı: çark açıksa ve oyundaysak çarkı aç */
 	public static boolean ac(Minecraft mc) {
 		if (!Ayar.get().komutCarki || mc.player == null || Uyum.ekran() != null) return false;
-		acik = true;
-		basili = true;
-		acilis = System.currentTimeMillis();
-		secili = -1;
-		vx = vy = 0;
+		dans = false;
+		baslat();
 		return true;
 	}
 
@@ -75,7 +99,7 @@ public final class CarkEkrani {
 	public static void tusBasildi() {
 		if (basili) return;
 		Minecraft mc = Minecraft.getInstance();
-		if (secili >= 0 && !Ayar.get().cark.get(secili).bos()) sec(mc, secili);
+		if (secili >= 0 && !liste().get(secili).bos()) sec(mc, secili);
 		else kapat();
 	}
 
@@ -128,7 +152,7 @@ public final class CarkEkrani {
 	public static boolean tikla(int tus, int eylem) {
 		if (!acik) return false;
 		// Çark bir fare tuşuna atandıysa o tuşu oyuna bırak (basılı/bırakıldı durumu doğru kalsın)
-		InputConstants.Key k = Uyum.atananTus(KczClient.FOTO);
+		InputConstants.Key k = Uyum.atananTus(tusu());
 		if (k.getType() == InputConstants.Type.MOUSE && k.getValue() == tus) return false;
 		// Bırakma olaylarını engelleme: çark açılmadan önce basılı tutulan saldırı tuşu takılı kalmasın
 		if (eylem == InputConstants.RELEASE) return false;
@@ -158,15 +182,15 @@ public final class CarkEkrani {
 	public static void tick(Minecraft mc) {
 		ipucuTick(mc);
 		// Halka dokusunu oyuna girince arka planda hazırla (G'ye basınca beklemeden çizilsin)
-		if (mc.player != null && Ayar.get().komutCarki) hazirla(mc, plan(mc));
+		if (mc.player != null && (dans || Ayar.get().komutCarki)) hazirla(mc, plan(mc));
 		if (!acik) return;
 		if (mc.player == null || Uyum.ekran() != null) {
 			kapat();
 			return;
 		}
-		if (basili && !KczClient.FOTO.isDown()) {
+		if (basili && !tusu().isDown()) {
 			basili = false;
-			if (secili >= 0 && !Ayar.get().cark.get(secili).bos()) sec(mc, secili);
+			if (secili >= 0 && !liste().get(secili).bos()) sec(mc, secili);
 			else if (System.currentTimeMillis() - acilis >= KISA_BASIS_MS) kapat();
 			// kısa basış: açık kalır, tıklayarak ya da 1-8 ile seçilir
 		}
@@ -174,16 +198,18 @@ public final class CarkEkrani {
 
 	/** Dolu dilim: komutu gönder. Boş dilim: düzenlemeyi aç. */
 	private static void sec(Minecraft mc, int s) {
-		Ayar.CarkDilim d = Ayar.get().cark.get(s);
+		Ayar.CarkDilim d = liste().get(s);
 		if (d.bos()) {
 			duzenle(mc, s);
 			return;
 		}
 		kapat();
-		calistir(mc, d.komut);
+		if (dans) Danslar.benim(mc, d.komut);
+		else calistir(mc, d.komut);
 	}
 
 	private static void duzenle(Minecraft mc, int s) {
+		if (dans) return;
 		kapat();
 		Uyum.ekranAc(new CarkDuzenleEkrani(null, s));
 	}
@@ -224,8 +250,9 @@ public final class CarkEkrani {
 		int sec = 0xF0000000 | (vurgu & 0xFFFFFF);
 		int merkez = 0xEE000000 | (Ayar.renk(a.tema.zemin2, 0xFF, 0xFF0D0D10) & 0xFFFFFF);
 		int maske = 0;
-		for (int i = 0; i < N && i < a.cark.size(); i++) {
-			if (a.cark.get(i).bos()) maske |= 1 << i;
+		List<Ayar.CarkDilim> l = liste();
+		for (int i = 0; i < N && i < l.size(); i++) {
+			if (l.get(i).bos()) maske |= 1 << i;
 		}
 		String olcu = k + "/" + dis + "/" + ic + "/" + orta + "/" + tasma;
 		return new Plan(olcu, olcu + "/" + dolu + "/" + bos + "/" + sec + "/" + merkez + "/" + maske, k, dis, ic, orta, tasma, dolu, bos, sec, merkez, maske);
@@ -395,7 +422,7 @@ public final class CarkEkrani {
 		int dis = dis(w, h), ic = ic(dis), orta = ic - 4, tasma = 5;
 
 		Ayar a = Ayar.get();
-		List<Ayar.CarkDilim> l = a.cark;
+		List<Ayar.CarkDilim> l = liste();
 		int zemin = Ayar.renk(a.tema.zemin, 0xFF, 0xFF232328);
 		int vurgu = Ayar.renk(a.tema.vurgu, 0xFF, 0xFFA1A1AA);
 		int dolu = 0xDC000000 | (Ayar.ac(zemin, 0.05f) & 0xFFFFFF);
@@ -464,12 +491,12 @@ public final class CarkEkrani {
 		String ust, alt;
 		if (secili >= 0 && !l.get(secili).bos()) {
 			ust = ad(l.get(secili));
-			alt = l.get(secili).komut.trim();
+			alt = dans ? Dil.t("Yürüyünce biter") : l.get(secili).komut.trim();
 		} else if (secili >= 0) {
 			ust = Dil.t("Boş dilim");
 			alt = Dil.t("Tıkla: ekle");
 		} else {
-			ust = Dil.t("Komut çarkı");
+			ust = Dil.t(dans ? "Danslar" : "Komut çarkı");
 			alt = Dil.t("Fareyle seç");
 		}
 		int genis = orta * 2 - 12;
@@ -477,7 +504,8 @@ public final class CarkEkrani {
 		ortala(g, font, alt, cx, cy + 4, genis, 0xFF9CA3AF, 0.75f);
 
 		// Alttaki ipucu
-		String ipucu = basili ? Dil.t("{tus} bırak: gönder · sağ tık: düzenle").replace("{tus}", tus())
+		String ipucu = dans ? Dil.t(basili ? "{tus} bırak: yap" : "Tıkla: yap · 1-8: hızlı seç · {tus}: kapat").replace("{tus}", tus())
+				: basili ? Dil.t("{tus} bırak: gönder · sağ tık: düzenle").replace("{tus}", tus())
 				: Dil.t("Tıkla: gönder · sağ tık: düzenle · 1-8: hızlı seç · {tus}: kapat").replace("{tus}", tus());
 		ortala(g, font, ipucu, cx, cy + dis + tasma + 8, w - 20, 0xFFB4B9C2, 0.75f);
 	}
@@ -487,7 +515,7 @@ public final class CarkEkrani {
 	}
 
 	private static String tus() {
-		return KczClient.FOTO.getTranslatedKeyMessage().getString();
+		return tusu().getTranslatedKeyMessage().getString();
 	}
 
 	/** Ortalanmış yazı: sığmazsa biraz küçülür, yine sığmazsa kesilir */

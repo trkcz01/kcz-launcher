@@ -76,6 +76,13 @@
         </div>
       </div>
       <div class="satir arkadas-ekle"><input id="arkadasAd" maxlength="6" inputmode="numeric" placeholder="Arkadaş ID'si" spellcheck="false" autocomplete="off"><button class="birincil kucuk" id="arkadasEkle">İstek gönder</button></div>
+      <div class="getir-kutu" id="getirKutu" hidden>
+        <b>Arkadaşını getir</b>
+        <small id="getirYazi"></small>
+        <div class="satir" id="getirGir" hidden><input id="getirKod" maxlength="6" inputmode="numeric" placeholder="Seni kim getirdi? (ID)" aria-label="Seni getirenin ID'si" spellcheck="false" autocomplete="off"><button class="birincil kucuk" id="getirKaydet">Kaydet</button></div>
+        <div id="getirListe"></div>
+        <button class="ikincil kucuk" id="getirKopyala">Davet yazısını kopyala</button>
+      </div>
       <div id="grupListe"></div>
       <div id="arkadasListe"></div>
       <small class="bos-yazi arkadas-not">Arkadaşın ID'sini sol alttaki profil kartında görür. İsteği kabul edince birbirinizi listede görürsünüz.</small>
@@ -1204,8 +1211,8 @@
 </div>
 <div class="perde" id="modHataPerde" hidden>
   <div class="giris-kart cam mod-hata">
-    <h2>Eksik mod var</h2>
-    <p class="soluk">Oyun açılamadı çünkü bazı modların ihtiyaç duyduğu başka modlar eksik:</p>
+    <h2>Eksik ya da eski mod var</h2>
+    <p class="soluk">Oyun açılamadı çünkü bazı modların ihtiyaç duyduğu başka modlar eksik ya da eski:</p>
     <div class="mod-hata-liste" id="modHataListe"></div>
     <button class="birincil genis-btn" id="modHataDuzelt">Düzelt ve tekrar oyna</button>
     <button class="bag" id="modHataKapat">Şimdilik kapat</button>

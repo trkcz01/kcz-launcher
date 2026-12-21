@@ -64,7 +64,7 @@ public final class KczOyunculari {
 	}
 
 	/** Tek kişilik dünya; arkadaşlara açılmış dünya sayılmaz (oradakiler de KCZ oyuncusu olabilir) */
-	private static boolean tekBasina(Minecraft mc) {
+	static boolean tekBasina(Minecraft mc) {
 		var d = mc.getSingleplayerServer();
 		return mc.isLocalServer() && (d == null || !d.isPublished());
 	}

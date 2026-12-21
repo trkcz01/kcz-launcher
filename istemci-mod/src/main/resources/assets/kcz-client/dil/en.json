@@ -705,5 +705,17 @@
  "Tek tıkla uygula: KCZ Menü > Performans > FPS testi": "One click to apply: KCZ Menu > Performance > FPS test",
  "Kaydı duraklat": "Pause recording",
  "Kayda devam et": "Resume recording",
- "Kaydı durdur": "Stop recording"
+ "Kaydı durdur": "Stop recording",
+  "El salla": "Wave",
+  "Disko": "Disco",
+  "Halay": "Halay",
+  "Zeybek": "Zeybek",
+  "Otur": "Sit",
+  "Robot": "Robot",
+  "Alkışla": "Clap",
+  "Asker selamı": "Salute",
+  "Danslar": "Dances",
+  "Yürüyünce biter": "Ends when you walk",
+  "{tus} bırak: yap": "Release {tus}: do it",
+  "Tıkla: yap · 1-8: hızlı seç · {tus}: kapat": "Click: do it · 1-8: quick pick · {tus}: close"
 }

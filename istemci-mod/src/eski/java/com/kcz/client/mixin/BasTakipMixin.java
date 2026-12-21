@@ -9,6 +9,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 
 import com.kcz.client.EscKamera;
+import com.kcz.client.Danslar;
 import com.kcz.client.Poz;
 
 /**
@@ -41,6 +42,10 @@ public class BasTakipMixin {
 		}
 		if (Poz.bizim(varlik)) {
 			Poz.uygula(m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg);
+			m.hat.copyFrom(m.head);
+			Poz.kirlendi(this);
+		} else if (Danslar.var(varlik.getId())) {
+			Danslar.uygula(varlik.getId(), m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg);
 			m.hat.copyFrom(m.head);
 			Poz.kirlendi(this);
 		}

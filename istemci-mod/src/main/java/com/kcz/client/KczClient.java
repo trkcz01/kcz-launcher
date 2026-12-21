@@ -47,6 +47,8 @@ public class KczClient implements ClientModInitializer {
 	public static final KeyMapping KAYIT_MENU = Uyum.tus("key.kcz-client.kayitMenu", InputConstants.KEY_F9);
 	/** Pet: kısa basış hareket yaptırır, basılı tutuş oturup bekletir ya da çağırır (Petler) */
 	public static final KeyMapping PET = Uyum.tus("key.kcz-client.pet", InputConstants.KEY_H);
+	/** Danslar ve el hareketleri çarkı (basılı tut) */
+	public static final KeyMapping HAREKET = Uyum.tus("key.kcz-client.hareket", InputConstants.KEY_N);
 	private static long sonKlip = 0L;
 
 	private static volatile boolean zoomda = false;
@@ -77,6 +79,7 @@ public class KczClient implements ClientModInitializer {
 		Uyum.tusKaydet(KLIP);
 		Uyum.tusKaydet(KAYIT_MENU);
 		Uyum.tusKaydet(PET);
+		Uyum.tusKaydet(HAREKET);
 		// 3D tekrar: sadece "Oyun kaydı" açıksa yüklenir (kapalıyken hiçbir sınıfı yüklenmez)
 		com.kcz.client.surum.TekrarKopru.baslat();
 		Sifreler.baslat();
@@ -147,6 +150,7 @@ public class KczClient implements ClientModInitializer {
 			FpsTesti.tick(mc);
 			Ses.tick(mc);
 			Foto.tick(mc);
+			Danslar.tick(mc);
 			CarkEkrani.tick(mc);
 		});
 		// Oyun kapanırken FPS ve görüş ayarlarını eski hâline getir (geçici değerler kaydedilmesin)

@@ -724,10 +724,51 @@ async fn dolaplari_al(uuidler: Vec<String>) -> std::collections::HashMap<String,
     m
 }
 
+/// Aynı sunucudaki KCZ oyuncuları (ID anahtarı, ad): dansları bunlar için sorulur
+static HAREKET_KISILER: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// Yakındakilerin dansları ve el hareketleri: 1,5 saniyede bir sorulur, değişince config/kcz-hareket.json'a yazılır.
+/// Yanında KCZ kullanan kimse yoksa hiç sorulmaz.
+fn hareket_koprusu() {
+    tauri::async_runtime::spawn(async {
+        let config = oyun_klasoru().join("config");
+        let dosya = config.join("kcz-hareket.json");
+        let _ = std::fs::remove_file(&dosya);
+        HAREKET_KISILER.lock().unwrap().clear();
+        let mut son = String::from("[]");
+        while OYUN.lock().unwrap().is_some() {
+            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+            let kisiler = HAREKET_KISILER.lock().unwrap().clone();
+            let mut liste: Vec<Value> = vec![];
+            if !kisiler.is_empty() {
+                let Ok((u, s, _)) = kimlik().await else { continue };
+                let uuidler: Vec<&String> = kisiler.iter().map(|x| &x.0).collect();
+                let Ok(v) = rpc("hareket_al", json!({ "p_uuid": u, "p_sir": s, "p_uuidler": uuidler }), None).await else { continue };
+                for x in v.as_array().cloned().unwrap_or_default() {
+                    let kim = uuid_temiz(&metin(&x, "uuid"));
+                    if let Some((_, ad)) = kisiler.iter().find(|k| k.0 == kim) {
+                        liste.push(json!({ "ad": ad, "hareket": x["ad"], "no": x["no"] }));
+                    }
+                }
+            }
+            let yazi = Value::Array(liste).to_string();
+            if yazi == son {
+                continue;
+            }
+            let gecici = config.join("kcz-hareket.json.tmp");
+            if std::fs::write(&gecici, &yazi).is_ok() && std::fs::rename(&gecici, &dosya).is_ok() {
+                son = yazi;
+            }
+        }
+        let _ = std::fs::remove_file(&dosya);
+    });
+}
+
 pub fn oyun_kopru_baslat() {
     if KOPRU.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
+    hareket_koprusu();
     tauri::async_runtime::spawn(async {
         use std::collections::{HashMap, HashSet};
         let config = oyun_klasoru().join("config");
@@ -903,7 +944,16 @@ pub fn oyun_kopru_baslat() {
                                     x["dolap"] = d.clone();
                                 }
                             }
+                            *HAREKET_KISILER.lock().unwrap() =
+                                bulunan.iter().take(100).map(|x| (uuid_temiz(&metin(x, "uuid")), metin(x, "ad"))).collect();
                             kcz_oyuncular = bulunan;
+                        }
+                        // Danslar çarkı: hareketim başladı (boş: bitti)
+                        "hareket" => {
+                            let hareket = metin(d, "hareket");
+                            if let Ok((u, s, _)) = kimlik().await {
+                                let _ = rpc("hareket_yap", json!({ "p_uuid": u, "p_sir": s, "p_ad": hareket }), None).await;
+                            }
                         }
                         // Oyunda eğilip sağ tıklanan KÇZ oyuncusuna arkadaşlık isteği (profilindeki ID ile)
                         "arkadas_ekle_uuid" => {
@@ -1225,6 +1275,7 @@ const SOSYAL: &[&str] = &[
     "dogum_gunu", "dogum_gunu_kaydet", "grup_kur", "grup_ekle", "grup_cik", "grup_listesi",
     "grup_mesaj_gonder", "grup_mesajlari_al", "bilgilerimi_sil", "ruh_hali_kaydet", "kasa_durum", "kasa_ac", "parca_ile_al",
     "skin_kaydet", "skin_al", "rozet_al", "oncu_durum",
+    "getir_durum", "getir_kod",
 ];
 
 #[tauri::command]

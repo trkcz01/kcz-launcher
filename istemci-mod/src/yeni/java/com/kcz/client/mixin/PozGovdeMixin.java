@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 
+import com.kcz.client.Danslar;
 import com.kcz.client.Poz;
 
 /** Esc'de karakter pozu: oturunca alçalma, dansta zıplama ve dönme (tüm katmanlar birlikte). 26.x */
@@ -22,5 +23,6 @@ public class PozGovdeMixin {
 			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER, ordinal = 0))
 	private void kcz$pozGovde(LivingEntityRenderState durum, PoseStack ps, SubmitNodeCollector toplayici, CameraRenderState kamera, CallbackInfo ci) {
 		if (durum instanceof AvatarRenderState a && Poz.bizim(a.id)) Poz.govde(ps);
+		else if (durum instanceof AvatarRenderState a && Danslar.var(a.id)) Danslar.govde(a.id, ps);
 	}
 }

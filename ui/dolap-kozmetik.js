@@ -346,6 +346,13 @@
     kutu.textContent = '';
     for (const [id, ad] of liste) { const b = el('button', id === aktif ? 'aktif' : '', ad); b.type = 'button'; b.addEventListener('click', () => sec(id)); kutu.append(b); }
   }
+  // Arkadaşını getirince açılan eşya (KczSosyal.getir): kilitliyken tıklayınca nasıl alınacağını gösterir
+  const ozelSahip = () => !!(window.KczSosyal && KczSosyal.getirSahip());
+  function ozelKilit(b) {
+    b.classList.add('kasa-kilit'); b.style.setProperty('--nr', '#ffc94a'); b.append(el('small', '', 'Arkadaşını getir'));
+    b.addEventListener('click', () => { bildirim('Yeni bir arkadaşın KCZ ile 30 dakika oynayınca ikinizin olur.'); KczSosyal.getirAc(); });
+  }
+  window.dolapOzelTazele = () => ciz('kiyafet');
   function ciz(ad) {
     const bolum = document.querySelector(`#dolap [data-dbolum="${ad}"]`);
     if (!bolum || !bolum.classList.contains('aktif')) return;
@@ -369,6 +376,7 @@
         raf.append(kart('Boş', '', !secim[tur], null, () => degis({ [tur]: '' })));
         for (const id of Object.keys(TAKI)) if (TAKI[id].tur === tur && (!TAKI[id].gun || KczGunler.acik(TAKI[id].gun))) {
           const b = kart(TAKI[id].ad, '', secim[tur] === id, { id }, () => degis({ [tur]: secim[tur] === id ? '' : id }));
+          if (TAKI[id].ozel && secim[tur] !== id && !ozelSahip(id)) { ozelKilit(b); raf.append(b); continue; }
           raf.append(sahip('taki:' + id) || secim[tur] === id ? b : kilitle(b, 'taki:' + id));
         }
       }

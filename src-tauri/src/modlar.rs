@@ -15,6 +15,10 @@ fn temel(yukleyici: &str) -> Option<&'static str> {
     }
 }
 
+/// Fabric Language Kotlin: eski modlar yenisiyle de çalışır, yeni modlar eskisiyle açılmaz. Bu yüzden isteyen
+/// bir mod kurulunca hep en yenisi kurulur (kurulu olsa da, mod belirli bir sürüm yazmış olsa da)
+const KOTLIN: &str = "Ha28R6CL";
+
 fn mod_yukleyici(y: &str) -> Option<&str> {
     match y {
         "fabric" | "quilt" | "forge" | "neoforge" => Some(y),
@@ -207,7 +211,7 @@ pub async fn yukle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Op
         if islenen.contains(&id) {
             continue;
         }
-        if sabit.is_none() && gorulen.contains(&id) && id != proje && Some(&id) != temel_id.as_ref() {
+        if sabit.is_none() && gorulen.contains(&id) && id != proje && id != KOTLIN && Some(&id) != temel_id.as_ref() {
             continue;
         }
         islenen.push(id.clone());
@@ -304,14 +308,14 @@ pub async fn yukle(proje: &str, tur: &str, mc: &str, yukleyici: &str, sunucu: Op
         if tur == "mod" {
             for b in surum["dependencies"].as_array().cloned().unwrap_or_default() {
                 let bid = metin(&b, "project_id");
-                let vid = metin(&b, "version_id");
+                let vid = if bid == KOTLIN { String::new() } else { metin(&b, "version_id") };
                 let sirada = bekleyen.iter().any(|(x, _)| *x == bid);
                 // Belirli sürüm istenen yan mod kurulu olsa da denetlenir (yanlış sürümse değiştirilir)
                 if metin(&b, "dependency_type") == "required"
                     && !bid.is_empty()
                     && !sirada
                     && !islenen.contains(&bid)
-                    && (!vid.is_empty() || !gorulen.contains(&bid))
+                    && (!vid.is_empty() || bid == KOTLIN || !gorulen.contains(&bid))
                 {
                     bekleyen.push((bid, (!vid.is_empty()).then_some(vid)));
                 }
@@ -703,7 +707,9 @@ pub async fn eksikleri_kur(mc: &str, yukleyici: &str, sunucu: Option<&str>, kiml
         if id.is_empty() || ["minecraft", "java", "fabricloader"].contains(&id.as_str()) {
             continue;
         }
-        let p = if (id.starts_with("fabric-") || id == "fabric" || id == "fabric_api") && temel(yukleyici).is_some() {
+        let p = if id.starts_with("fabric-language-") {
+            id // ör. fabric-language-kotlin: Fabric API'nin parçası değil, ayrı mod
+        } else if (id.starts_with("fabric-") || id == "fabric" || id == "fabric_api") && temel(yukleyici).is_some() {
             temel(yukleyici).unwrap().to_string()
         } else if id.starts_with("quilt") || id.starts_with("qsl") {
             "qvIfYCYJ".to_string()

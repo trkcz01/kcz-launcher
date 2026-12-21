@@ -273,3 +273,14 @@ body.hafif .kasa-sahne.acik .kasa-odul { animation: kasa-yuksel 1.1s .15s cubic-
 .oncu-yol .pet-cubuk i { background: #fbbf24; }
 .oncu-yol small { color: var(--soluk); }
 .oncu-rozet[hidden], .oncu-mini[hidden], .oncu-yol[hidden] { display: none; }
+
+/* ---------- Arkadaşını getir ---------- */
+.getir-kutu { display: flex; flex-direction: column; gap: 7px; padding: 10px; margin: 4px 0 8px; border-radius: 12px; background: color-mix(in srgb, #ffc94a 9%, transparent); border: 1px solid color-mix(in srgb, #ffc94a 30%, transparent); }
+.getir-kutu[hidden], .getir-kutu [hidden] { display: none; }
+.getir-kutu > b { font-size: 13px; }
+.getir-kutu small { font-size: 11.5px; line-height: 1.4; color: var(--soluk); }
+.getir-kutu .satir input { flex: 1; min-width: 0; }
+.getir-kutu .satir button { flex: none; }
+.getir-satir { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; margin-bottom: 4px; }
+.getir-satir > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.getir-satir .pet-cubuk { grid-column: 1 / -1; }

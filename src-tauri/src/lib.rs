@@ -276,10 +276,21 @@ pub fn oyun_durumu(mut veri: Value) {
                     eksik.push(id);
                 }
             }
+            // Mod kurulu ama eski: "requires version X or later of mod 'Ad' (id), but only the wrong version is present".
+            // Sadece yenisi istenince (or later): en yeni sürümü kurmak düzeltir
+            static ESKI: LazyLock<Regex> = LazyLock::new(|| {
+                Regex::new(r"requires [^\n]*? or later of (?:mod )?(?:'[^'\n]*' \()?([A-Za-z0-9_.\-]+)\)?, but only the wrong version is present").unwrap()
+            });
+            for c in ESKI.captures_iter(&metin) {
+                let id = c[1].to_string();
+                if !["minecraft", "java", "fabricloader", "kcz-client"].contains(&id.as_str()) && !eksik.contains(&id) {
+                    eksik.push(id);
+                }
+            }
             if !eksik.is_empty() {
                 let satirlar: Vec<&str> = metin
                     .lines()
-                    .filter(|x| x.contains("which is missing") || x.contains("Install "))
+                    .filter(|x| x.contains("which is missing") || x.contains("wrong version is present") || x.contains("Install "))
                     .take(6)
                     .collect();
                 veri["modHatasi"] = json!({ "eksik": eksik, "satirlar": satirlar });
