@@ -13,6 +13,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
@@ -39,6 +41,15 @@ public final class PetCizici {
 					c.submitNodeCollector().submitCustomGeometry(c.poseStack(), RenderTypes.entityCutoutCull(doku), (yer, v) -> p.model().yaz(p.kemik(),
 							(x, y, z, u, w, parlak, nx, ny, nz) -> v.addVertex(yer, x, y, z).setColor(-1).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY)
 									.setLight(parlak ? LightCoordsUtil.FULL_BRIGHT : p.isik()).setNormal(yer, nx, ny, nz)));
+				}
+				// Adı ve "z z z": oyunun kendi isim etiketiyle (o yarım blok yukarı koyar, geri alınır) (kameraya döner, arkasında yarı saydam zemin)
+				var ps = c.poseStack();
+				for (Petler.Yazi y : Petler.yazilar()) {
+					ps.pushPose();
+					ps.translate(y.x(), y.y(), y.z());
+					for (int i = y.satirlar().size() - 1, s = 0; i >= 0; i--, s++)
+						c.submitNodeCollector().submitNameTag(ps, new Vec3(0, s * 0.26 - 0.5, 0), 0, Component.literal(y.satirlar().get(i)), false, y.isik(), c.levelState().cameraRenderState);
+					ps.popPose();
 				}
 			} catch (RuntimeException e) {
 				// Görüntü süsü oyunu düşürmesin: bir kez yaz, bu oturumda kapat

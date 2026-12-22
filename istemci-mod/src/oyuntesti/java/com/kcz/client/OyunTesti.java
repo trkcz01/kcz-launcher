@@ -201,25 +201,30 @@ public final class OyunTesti {
 					"fill ~-30 201 ~-30 ~30 212 ~30 minecraft:air", "tp @a ~ 201 ~2 0 10"));
 			adim(5, "hareket-kur", () -> { petOyuncular(mc, false); Foto.gizle = true; });
 			adim(7.5, "hareket-kur-2", () -> petOyuncular(mc, false));
-			for (int i = 0; i < 3; i++) {
+			// "yakin": ön sıraya 3 blok kalana dek yaklaş (isimler ve hareketler büyük görünsün)
+			if (senaryo.contains("yakin")) adim(8.5, "hareket-yaklas", () -> komutlar(mc, "tp @a ~1 201 ~5.2 0 18"));
+			// 0 zıpla, 1 dön, 2 sevin, 3 takla, 4 sarıl, 5 uyu
+			for (int i = 0; i < 6; i++) {
 				int t = i;
-				adim(10 + i * 4, "hareket-bas-" + i, () -> { for (var o : PET_OYUNCU) Petler.oynat(o.getId(), t); });
+				adim(10 + i * 4, "hareket-bas-" + i, () -> { for (var o : PET_OYUNCU) { Petler.oyunBitir(o.getId()); Petler.oynat(o.getId(), t); } });
 				adim(10.4 + i * 4, "hareket-" + i + "-a", () -> foto(mc));
 				adim(10.8 + i * 4, "hareket-" + i + "-b", () -> foto(mc));
+				adim(12.6 + i * 4, "hareket-" + i + "-c", () -> foto(mc));
 			}
+			int k = 12;
 			// Tuşun kendisi: basılı tut (bekle), uzaklaş, kısa bas (hareket), basılı tut (gel)
 			Runnable bas = () -> { net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.h")); KczClient.PET.setDown(true); };
-			adim(21, "tus-tut", () -> { for (var o : PET_OYUNCU) o.discard(); bas.run(); });
-			adim(22, "tus-birak", () -> KczClient.PET.setDown(false));
-			adim(22.2, "tus-uzaklas", () -> komutlar(mc, "tp @a ~ 201 ~-5 0 10"));
-			adim(24.2, "tus-bekliyor", () -> foto(mc));
-			adim(24.4, "tus-kisa", bas);
-			adim(24.6, "tus-kisa-birak", () -> KczClient.PET.setDown(false));
-			adim(25.1, "tus-hareket", () -> foto(mc));
-			adim(27, "tus-cagir", bas);
-			adim(28, "tus-cagir-birak", () -> KczClient.PET.setDown(false));
-			adim(28.3, "tus-geliyor", () -> foto(mc));
-			son = 30;
+			adim(21 + k, "tus-tut", () -> { for (var o : PET_OYUNCU) o.discard(); bas.run(); });
+			adim(22 + k, "tus-birak", () -> KczClient.PET.setDown(false));
+			adim(22.2 + k, "tus-uzaklas", () -> komutlar(mc, "tp @a ~ 201 ~-5 0 10"));
+			adim(24.2 + k, "tus-bekliyor", () -> foto(mc));
+			adim(24.4 + k, "tus-kisa", bas);
+			adim(24.6 + k, "tus-kisa-birak", () -> KczClient.PET.setDown(false));
+			adim(25.1 + k, "tus-hareket", () -> foto(mc));
+			adim(27 + k, "tus-cagir", bas);
+			adim(28 + k, "tus-cagir-birak", () -> KczClient.PET.setDown(false));
+			adim(28.3 + k, "tus-geliyor", () -> foto(mc));
+			son = 30 + k;
 		} else if (senaryo.contains("kosu")) {
 			// Yürüme / koşma: oyuncular yandan, art arda kareler
 			adim(0.5, "kosu-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a", "fill ~-30 200 ~-30 ~30 200 ~30 minecraft:grass_block",
@@ -257,6 +262,13 @@ public final class OyunTesti {
 			adim(9.5, "re-esc-foto2", () -> foto(mc));
 			adim(10, "re-esc-yaz2", () -> { for (var x : ReplayKontrol.SON) KczClient.LOG.info("KCZ TEST: rm {}", x.getMessage().getString()); });
 			son = 12;
+		} else if (senaryo.contains("uzak")) {
+			// Uzak bloklar pikselli mi (mipmap karşılaştırması): yüksekten ufka bak, parçalar yüklensin, çek
+			adim(0.5, "uzak-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 5000", "weather clear", "gamemode spectator @a", "tp @a ~ 115 ~ 30 14"));
+			adim(30, "uzak-1", () -> foto(mc));
+			adim(31, "uzak-don", () -> komutlar(mc, "tp @a ~0.4 115 ~0.4 31 14"));
+			adim(33, "uzak-2", () -> foto(mc));
+			son = 35;
 		} else if (senaryo.contains("fpstest")) {
 			// Yeni menü sekmeleri ve FPS testi
 			adim(0.5, "ft-alan", () -> komutlar(mc, "gamerule advance_time false", "time set 3000", "weather clear", "gamemode creative @a"));
@@ -514,7 +526,7 @@ public final class OyunTesti {
 		String[] p = { "komur", "pamuk", "karabas", "marti", "boncuk", "tik", "tavsan", "muhabbet", "papagan", "baykus", "penguen", "panda", "tilkicik", "sincap", "kaplumbaga", "mini",
 				"yildirim", "kuzgun", "ayaz", "pars", "celik", "kor2" };
 		StringBuilder b = new StringBuilder("{\"arkadaslar\":[],\"davetler\":[],\"dolabim\":{\"pet\":\"tilkicik\",\"petRenk\":\"#d62f2f\",\"sv\":30,\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"" + (giysi ? ",\"sapka\":\"sovalye\",\"zirh\":\"plaka\",\"pelerin\":\"kral\"" : "") + "},\"kczOyuncular\":[");
-		for (int i = 0; i < p.length; i++) b.append(i > 0 ? "," : "").append("{\"ad\":\"Oyuncu" + i + "\",\"uuid\":\"\",\"dolap\":{\"pet\":\"" + p[i] + "\",\"petRenk\":\"" + (i % 5 == 4 ? "#8a4fd8" : "") + "\",\"yer\":\"" + (omuz ? "omuz" : "yan") + "\"" + giysiler(i) + "}}");
+		for (int i = 0; i < p.length; i++) b.append(i > 0 ? "," : "").append("{\"ad\":\"Oyuncu" + i + "\",\"uuid\":\"\",\"dolap\":{\"pet\":\"" + p[i] + "\",\"petRenk\":\"" + (i % 5 == 4 ? "#8a4fd8" : "") + "\",\"yer\":\"" + (omuz ? "omuz" : "yan") + "\",\"pet_adi\":\"" + (i % 3 == 0 ? "Boncuk " + i : i % 3 == 1 ? "Şeker" : "") + "\"" + giysiler(i) + "}}");
 		try {
 			java.nio.file.Files.writeString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kcz-arkadaslar.json"), b + "]}");
 		} catch (java.io.IOException e) {

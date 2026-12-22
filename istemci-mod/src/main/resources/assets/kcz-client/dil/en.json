@@ -717,5 +717,14 @@
   "Danslar": "Dances",
   "Yürüyünce biter": "Ends when you walk",
   "{tus} bırak: yap": "Release {tus}: do it",
-  "Tıkla: yap · 1-8: hızlı seç · {tus}: kapat": "Click: do it · 1-8: quick pick · {tus}: close"
+  "Tıkla: yap · 1-8: hızlı seç · {tus}: kapat": "Click: do it · 1-8: quick pick · {tus}: close",
+ "Pet": "Pet",
+ "Zıpla": "Jump",
+ "Dön": "Spin",
+ "Sevin": "Cheer",
+ "Takla": "Flip",
+ "Sarıl": "Hug",
+ "Uyu": "Sleep",
+ "Pet adları": "Pet names",
+ "Adı launcher'da Dolap > Petler'den verilir": "Name your pet in the launcher: Wardrobe > Pets"
 }

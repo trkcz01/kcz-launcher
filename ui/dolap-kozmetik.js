@@ -48,16 +48,32 @@
     // Her petin kendi rengi hatırlanır; petRenk takılı olanınki
     s.renkler = Object.fromEntries(Object.entries(v.renkler || {}).filter(([p, r]) => BOYA[p] && HEX.test(r) && renkUyar(p, r)));
     s.petRenk = s.renkler[s.pet] || '';
+    // Her petin kendi adı; pet_adi takılı olanınki (oyunda petin üstünde yazar)
+    s.adlar = Object.fromEntries(Object.entries(v.adlar || {}).map(([p, a]) => [p, adTemiz(a)]).filter(([p, a]) => PET[p] && a));
+    s.pet_adi = s.adlar[s.pet] || '';
     return s;
   }
+  // KCZ Core ile aynı: harf, rakam, boşluk ve ._- (16 karakter). Küfürü sunucu ayıklar.
+  function adTemiz(a) { return [...String(a || '').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart()].slice(0, 16).join(''); }
   let secim = oku(), tur = 'takim', grup = 'hayvan';
   const takili = () => !!secim.pet || PARCALAR.some((p) => secim[p]);
   function degis(yeni) {
-    secim = { ...secim, ...yeni }; secim.petRenk = secim.renkler[secim.pet] || '';
+    secim = { ...secim, ...yeni }; secim.petRenk = secim.renkler[secim.pet] || ''; secim.pet_adi = secim.adlar[secim.pet] || '';
     try { localStorage.setItem(ANAHTAR, JSON.stringify(secim)); } catch { /* yok */ }
     ciz('kiyafet'); ciz('pet'); gonder();
   }
   function boya(r) { const y = { ...secim.renkler }; if (r) y[secim.pet] = r; else delete y[secim.pet]; degis({ renkler: y }); }
+  function adCiz() {
+    const kutu = $('petAdKutu'); kutu.hidden = !secim.pet; if (!secim.pet) return;
+    if (document.activeElement !== $('petAd')) $('petAd').value = secim.pet_adi;
+  }
+  $('petAd').addEventListener('input', (e) => { const a = adTemiz(e.target.value); if (a !== e.target.value) e.target.value = a; });
+  $('petAd').addEventListener('change', (e) => {
+    const a = adTemiz(e.target.value).trim(), y = { ...secim.adlar }; e.target.value = a;
+    if (a) y[secim.pet] = a; else delete y[secim.pet];
+    degis({ adlar: y });
+  });
+  $('petAd').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
   function renkCiz() {
     const kutu = $('petRenk'), l = BOYA[secim.pet]; kutu.hidden = !l; if (!l) return;
     const raf = $('petRenkler'), r = secim.petRenk; raf.textContent = '';
@@ -85,7 +101,13 @@
       const v = JSON.stringify(secim), im = hesapUuid + v;
       if (localStorage.getItem(GIDEN) === im) return;
       const r = await api.sosyal('dolap_kaydet', { p_secim: secim }).catch(() => null);
-      if (r && r.ok) { try { localStorage.setItem(GIDEN, im); } catch { /* yok */ } }
+      if (r && r.ok) {
+        try { localStorage.setItem(GIDEN, im); } catch { /* yok */ }
+        // Sunucu ismi kabul etmediyse (uygunsuz) silinir
+        if (secim.pet_adi && r.veri && r.veri.pet_adi === '') {
+          const y = { ...secim.adlar }; delete y[secim.pet]; bildirim('Bu isim kullanılamaz, başka bir isim yaz.', true); degis({ adlar: y }); adCiz();
+        }
+      }
     }, 2500);
   }
   async function seviyeAl() {
@@ -389,7 +411,7 @@
         raf.append(sahip('pet:' + id) || secim.pet === id ? b : kilitle(b, 'pet:' + id));
       }
       suzgec($('petYer'), [['yan', 'Yanında'], ['omuz', 'Omzunda']], secim.yer, (y) => degis({ yer: y }));
-      renkCiz();
+      renkCiz(); adCiz();
       petCubugu($('petSeviye'), secim.pet, PET, window.KczDolap.dk(secim.pet));
     }
   }

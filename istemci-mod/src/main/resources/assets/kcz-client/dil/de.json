@@ -718,5 +718,14 @@
   "Danslar": "Tänze",
   "Yürüyünce biter": "Endet beim Gehen",
   "{tus} bırak: yap": "{tus} loslassen: ausführen",
-  "Tıkla: yap · 1-8: hızlı seç · {tus}: kapat": "Klick: ausführen · 1-8: Schnellwahl · {tus}: schließen"
+  "Tıkla: yap · 1-8: hızlı seç · {tus}: kapat": "Klick: ausführen · 1-8: Schnellwahl · {tus}: schließen",
+ "Pet": "Begleiter",
+ "Zıpla": "Springen",
+ "Dön": "Drehen",
+ "Sevin": "Freuen",
+ "Takla": "Salto",
+ "Sarıl": "Kuscheln",
+ "Uyu": "Schlafen",
+ "Pet adları": "Begleiter-Namen",
+ "Adı launcher'da Dolap > Petler'den verilir": "Den Namen gibst du im Launcher unter Garderobe > Begleiter"
 }

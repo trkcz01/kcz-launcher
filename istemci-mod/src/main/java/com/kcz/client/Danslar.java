@@ -137,6 +137,11 @@ public final class Danslar {
 		Arkadaslar.istekBirak(mc, o);
 	}
 
+	/** Pet hareketi: KCZ kullanan yakındakiler de görsün */
+	static void petGonder(Minecraft mc, String id) {
+		gonder(mc, id);
+	}
+
 	public static void tick(Minecraft mc) {
 		while (KczClient.HAREKET.consumeClick()) {
 			if (CarkEkrani.acikMi()) CarkEkrani.tusBasildi();
@@ -192,7 +197,8 @@ public final class Danslar {
 				suren.add(ad);
 				AbstractClientPlayer kim = oyuncular.get(ad);
 				if (kim == null || Long.valueOf(no).equals(gorulen.get(ad))) continue;
-				if (basla(mc, kim, bul(o.get("hareket").getAsString()))) gorulen.put(ad, no);
+				String h = o.get("hareket").getAsString();
+				if (h.startsWith("pet") ? Petler.disaridan(kim.getId(), h) : basla(mc, kim, bul(h))) gorulen.put(ad, no);
 			}
 			for (var o : oyuncular.entrySet()) if (!suren.contains(o.getKey())) bitir(oynayanlar.get(o.getValue().getId()));
 			gorulen.keySet().retainAll(suren);

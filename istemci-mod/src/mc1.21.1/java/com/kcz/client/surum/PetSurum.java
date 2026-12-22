@@ -12,6 +12,9 @@ final class PetSurum {
 	private PetSurum() {
 	}
 
+	/** İsim etiketinin yatay ölçeği (oyunun kendi etiketiyle aynı; 1.20.5'te kamera yönü değişti) */
+	static final float ETIKET_X = 0.025f;
+
 	static float kismi(WorldRenderContext c) {
 		return c.tickCounter().getGameTimeDeltaPartialTick(true);
 	}

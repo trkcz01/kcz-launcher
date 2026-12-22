@@ -377,7 +377,9 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("renderClouds", "false", false),
             ("ao", "false", true),
             ("particles", "2", true),
-            ("mipmapLevels", "0", true),
+            // 0 olunca uzaktaki bloklar karıncalanıp pikselli görünür (kullanıcı şikâyeti, 22.12.2026). 4: oyunun kendi
+            // varsayılanı; doku başına bir kez hesaplanır, FPS'e etkisi yok denecek kadar az
+            ("mipmapLevels", "4", true),
             ("biomeBlendRadius", "0", false),
             ("entityShadows", "false", true),
             ("entityDistanceScaling", "0.5", false),
@@ -396,7 +398,7 @@ fn ayar_seti(seviye: &str) -> Vec<(&'static str, &'static str, bool)> {
             ("improvedTransparency", "false", false),
             ("renderClouds", "false", false),
             ("particles", "2", true),
-            ("mipmapLevels", "2", true),
+            ("mipmapLevels", "4", true),
             ("biomeBlendRadius", "0", false),
             ("entityShadows", "false", true),
             ("entityDistanceScaling", "0.75", false),
@@ -502,6 +504,39 @@ pub fn secenek_yaz(anahtar: &str, deger: &str) -> Value {
         }
         Err(e) => json!({ "ok": false, "hata": format!("Oyun ayarları yazılamadı: {e}") }),
     }
+}
+
+/// Eski düşük ön ayarı mipmap'i 0 yapıyordu (uzak bloklar pikselli). O ayarı daha önce uygulamış oyuncularda bir kez
+/// 4'e çekilir; oyuncu sonra kendisi 0 yaparsa bir daha dokunulmaz (işaret dosyası).
+pub fn eski_mipmap_duzelt(oyun_dizini: &Path, seviye: &str) {
+    if !["cokdusuk", "dusuk"].contains(&seviye) {
+        return;
+    }
+    let isaret = oyun_dizini.join(".kcz-mipmap-duzeltildi");
+    if isaret.exists() {
+        return;
+    }
+    let yol = oyun_dizini.join("options.txt");
+    let Ok(eski) = std::fs::read_to_string(&yol) else { return };
+    let mut degisti = false;
+    let satirlar: Vec<String> = eski
+        .lines()
+        .map(|s| {
+            if s == "mipmapLevels:0" || s == "mipmapLevels:\"0\"" {
+                degisti = true;
+                s.replace('0', "4")
+            } else {
+                s.to_string()
+            }
+        })
+        .collect();
+    if degisti {
+        if std::fs::write(&yol, satirlar.join("\n") + "\n").is_err() {
+            return;
+        }
+        log("Mipmap 0'dan 4'e çekildi (uzak bloklar pikselli görünmesin).");
+    }
+    let _ = std::fs::write(&isaret, "");
 }
 
 pub async fn uygula(seviye: &str) -> Value {
@@ -787,6 +822,28 @@ pub fn sodium_ekrani(oyun_dizini: &Path) {
 #[cfg(test)]
 mod testler {
     use super::*;
+
+    #[test]
+    fn eski_mipmap_bir_kez_duzelir() {
+        let d = std::env::temp_dir().join(format!("kcz-mipmap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let yol = d.join("options.txt");
+        std::fs::write(&yol, "renderDistance:8\nmipmapLevels:0\nmaxFps:260\n").unwrap();
+        // Güçlü sistemde dokunulmaz
+        eski_mipmap_duzelt(&d, "yuksek");
+        assert!(std::fs::read_to_string(&yol).unwrap().contains("mipmapLevels:0"));
+        eski_mipmap_duzelt(&d, "cokdusuk");
+        assert_eq!(std::fs::read_to_string(&yol).unwrap(), "renderDistance:8\nmipmapLevels:4\nmaxFps:260\n");
+        // Oyuncu sonra kendisi 0 yaptıysa bir daha değişmez
+        std::fs::write(&yol, "mipmapLevels:\"0\"\n").unwrap();
+        eski_mipmap_duzelt(&d, "cokdusuk");
+        assert_eq!(std::fs::read_to_string(&yol).unwrap(), "mipmapLevels:\"0\"\n");
+        std::fs::remove_file(d.join(".kcz-mipmap-duzeltildi")).unwrap();
+        eski_mipmap_duzelt(&d, "dusuk");
+        assert_eq!(std::fs::read_to_string(&yol).unwrap(), "mipmapLevels:\"4\"\n");
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn sodium_ekrani_gizlenir_ve_geri_gelir() {

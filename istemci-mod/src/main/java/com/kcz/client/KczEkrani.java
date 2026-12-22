@@ -165,6 +165,7 @@ public class KczEkrani extends KczEkranTabani {
 				satirlar.add(new Satir(Dil.t("Pet sınırı"), Dil.t("Kalabalıkta en yakındakiler · düşük sistemde en çok 4"), null,
 						() -> ad(PET_SINIR, PET_SINIR_AD, String.valueOf(a.petSiniri)),
 						() -> a.petSiniri = Integer.parseInt(secimAdim(PET_SINIR, String.valueOf(a.petSiniri))), null));
+				satirlar.add(anahtar(Dil.t("Pet adları"), Dil.t("Adı launcher'da Dolap > Petler'den verilir"), () -> a.petAdlari, () -> a.petAdlari = !a.petAdlari));
 			}
 			default -> {
 				// KCZ sesli sohbet hemen açılır/kapanır; ⋮ ses ayarları ekranı (mikrofon, tuş, kişi başı ses)

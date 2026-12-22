@@ -1361,7 +1361,11 @@
   "Seçilen bölüm çok kısa (en az yarım saniye).": "Der gewählte Teil ist zu kurz (mindestens eine halbe Sekunde).",
   "Başka bir klip düzenleniyor, bitmesini bekle.": "Ein anderer Clip wird bearbeitet, warte, bis er fertig ist.",
   "Klip Discord'a sığdırılamadı; daha kısa bir bölüm seç.": "Der Clip passt nicht für Discord; wähle einen kürzeren Teil.",
-  "Pano şu an meşgul, tekrar dene.": "Die Zwischenablage ist belegt, versuch es erneut."
+  "Pano şu an meşgul, tekrar dene.": "Die Zwischenablage ist belegt, versuch es erneut.",
+  "Petin adı": "Name des Begleiters",
+  "Adını yaz": "Namen eingeben",
+  "Oyunda petin üstünde yazar": "Steht im Spiel über deinem Begleiter",
+  "Bu isim kullanılamaz, başka bir isim yaz.": "Dieser Name ist nicht erlaubt, wähle einen anderen."
  },
  "kalip": {
   "{}: {} yerine {} kuruldu ({} ile uyumlu)": "{1}: {3} statt {2} installiert (passt zu {4})",

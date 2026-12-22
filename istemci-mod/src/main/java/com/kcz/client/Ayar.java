@@ -102,6 +102,8 @@ public class Ayar {
 	public String dil = "tr";
 	/** Aynı anda en çok kaç pet çizilir (en yakındakiler; kendi petin hep dahil). Düşük sistemde en çok 4 */
 	public int petSiniri = 8;
+	/** Petlerin üstünde adları yazsın mı */
+	public boolean petAdlari = true;
 	/** RAM'i bilgisayara göre launcher seçsin (oyunu açınca uygulanır) */
 	public boolean otomatikRam = true;
 	/** Launcher'ın bu açılışta verdiği RAM (GB, sadece gösterim) */

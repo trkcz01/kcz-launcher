@@ -412,6 +412,9 @@ pub async fn baslat(a: Acilis) -> Sonuc<()> {
         yedek::gerekirse(format!("{id}|{etkin}"), id.clone()).await;
     }
     kr.adim("Ayarlar ve yedek");
+    if !a.ek {
+        performans::eski_mipmap_duzelt(&oyun_dizini, &a.ayarlar.performans_seviye);
+    }
     let n = if a.ek { 0 } else { modlar::esitle(etkin, &id, a.mod_sunucusu.as_deref(), kullanici_modlari, &ek_klasorler) };
     if n > 0 {
         log(format!("{n} mod etkin."));

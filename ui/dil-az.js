@@ -1319,7 +1319,11 @@
   "Seçilen bölüm çok kısa (en az yarım saniye).": "Seçilən hissə çox qısadır (ən azı yarım saniyə).",
   "Başka bir klip düzenleniyor, bitmesini bekle.": "Başqa klip redaktə olunur, bitməsini gözlə.",
   "Klip Discord'a sığdırılamadı; daha kısa bir bölüm seç.": "Klip Discord-a sığdırılmadı; daha qısa hissə seç.",
-  "Pano şu an meşgul, tekrar dene.": "Pano hazırda məşğuldur, yenidən cəhd et."
+  "Pano şu an meşgul, tekrar dene.": "Pano hazırda məşğuldur, yenidən cəhd et.",
+  "Petin adı": "Petin adı",
+  "Adını yaz": "Adını yaz",
+  "Oyunda petin üstünde yazar": "Oyunda petin üstündə görünür",
+  "Bu isim kullanılamaz, başka bir isim yaz.": "Bu ad istifadə oluna bilməz, başqa ad yaz."
  },
  "kalip": {
   "{}: {} yerine {} kuruldu ({} ile uyumlu)": "{1}: {2} əvəzinə {3} quruldu ({4} ilə uyğundur)",

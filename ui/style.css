@@ -2661,6 +2661,11 @@ body.hafif .dolap.aciliyor, body.hafif .dk, body.hafif .dolap-bolum.aktif { anim
 .koz-yer { margin: 12px 0 0; }
 .pet-renkler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font-size: 12.5px; }
 .pet-renkler[hidden] { display: none; }
+.pet-ad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font-size: 12.5px; }
+.pet-ad[hidden] { display: none; }
+.pet-ad input { width: 180px; padding: 7px 10px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--yazi); font: inherit; }
+.pet-ad input:focus { outline: none; border-color: var(--v); }
+.pet-ad small { color: var(--soluk); }
 .pet-renkler > div { display: flex; flex-wrap: wrap; gap: 7px; }
 .pet-renk { width: 26px; height: 26px; padding: 0; border: 2px solid rgba(255, 255, 255, .18); border-radius: 50%; background: var(--r); cursor: pointer; }
 .pet-renk:hover { border-color: rgba(255, 255, 255, .5); }

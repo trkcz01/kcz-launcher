@@ -1365,7 +1365,11 @@
   "Seçilen bölüm çok kısa (en az yarım saniye).": "The selected part is too short (at least half a second).",
   "Başka bir klip düzenleniyor, bitmesini bekle.": "Another clip is being edited, wait for it to finish.",
   "Klip Discord'a sığdırılamadı; daha kısa bir bölüm seç.": "Couldn't fit the clip for Discord; pick a shorter part.",
-  "Pano şu an meşgul, tekrar dene.": "The clipboard is busy, try again."
+  "Pano şu an meşgul, tekrar dene.": "The clipboard is busy, try again.",
+  "Petin adı": "Pet's name",
+  "Adını yaz": "Type a name",
+  "Oyunda petin üstünde yazar": "Shown above your pet in game",
+  "Bu isim kullanılamaz, başka bir isim yaz.": "This name can't be used, try another one."
  },
  "kalip": {
   "{}: {} yerine {} kuruldu ({} ile uyumlu)": "{1}: installed {3} instead of {2} (works with {4})",

@@ -38,6 +38,20 @@ public final class PetCizici {
 					var v = c.consumers().getBuffer(RenderType.entityCutout(doku));
 					p.model().yaz(p.kemik(), (x, y, z, u, w, parlak, nx, ny, nz) -> PetSurum.kose(v, yer, x, y, z, u, w, OverlayTexture.NO_OVERLAY, parlak ? PARLAK : p.isik(), nx, ny, nz));
 				}
+				// Adı ve "z z z": kameraya dönük, arkasında yarı saydam zemin (oyunun isim etiketi gibi)
+				var font = net.minecraft.client.Minecraft.getInstance().font;
+				var ps = c.matrixStack();
+				for (Petler.Yazi y : Petler.yazilar()) {
+					for (int i = y.satirlar().size() - 1, s = 0; i >= 0; i--, s++) {
+						String yazi = y.satirlar().get(i);
+						ps.pushPose();
+						ps.translate(y.x(), y.y() + s * 0.26, y.z());
+						ps.mulPose(c.camera().rotation());
+						ps.scale(PetSurum.ETIKET_X, -0.025f, 0.025f);
+						font.drawInBatch(yazi, -font.width(yazi) / 2f, 0, 0xFFFFFFFF, false, ps.last().pose(), c.consumers(), net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x40000000, y.isik());
+						ps.popPose();
+					}
+				}
 			} catch (RuntimeException e) {
 				// Görüntü süsü oyunu düşürmesin: bir kez yaz, bu oturumda kapat
 				bozuk = true;
