@@ -106,7 +106,7 @@ impl Drop for MesgulKilidi {
     }
 }
 
-async fn surum_ve_java(id: &str) -> Sonuc<(Value, PathBuf)> {
+pub(crate) async fn surum_ve_java(id: &str) -> Sonuc<(Value, PathBuf)> {
     let json = surumler::hazirla(id).await?;
     let java = java::hazirla(surumler::java_surumu(&json), id).await?;
     Ok((json, java))
@@ -122,7 +122,7 @@ pub async fn surum_yukle(id: &str) -> Sonuc<()> {
 
 /* ---------- Kütüphaneler ve sınıf yolu ---------- */
 /// "grup:ad:sürüm[:sınıf]" -> aynı kütüphaneyi tanımak için "grup:ad[:sınıf]"
-fn kutuphane_anahtari(ad: &str) -> String {
+pub(crate) fn kutuphane_anahtari(ad: &str) -> String {
     let p: Vec<&str> = ad.split('@').next().unwrap_or("").split(':').collect();
     match p.len() {
         0..=2 => ad.to_string(),
@@ -131,7 +131,7 @@ fn kutuphane_anahtari(ad: &str) -> String {
     }
 }
 
-fn kutuphane_yolu(l: &Value, kok: &Path) -> Option<PathBuf> {
+pub(crate) fn kutuphane_yolu(l: &Value, kok: &Path) -> Option<PathBuf> {
     if let Some(y) = l["downloads"]["artifact"]["path"].as_str() {
         return Some(kok.join(y));
     }
@@ -149,7 +149,7 @@ fn natives_mi(l: &Value) -> bool {
 }
 
 /// Dll dosyalarını natives klasörüne çıkarır (eski ve yeni sürümler için)
-fn natives_cikar(kutuphaneler: &[Value], kok: &Path, hedef: &Path) {
+pub(crate) fn natives_cikar(kutuphaneler: &[Value], kok: &Path, hedef: &Path) {
     let _ = std::fs::create_dir_all(hedef);
     let mut jarlar: Vec<PathBuf> = vec![];
     for l in kutuphaneler {
@@ -204,7 +204,7 @@ pub fn e4mc_adresi(satir: &str) -> Option<String> {
 }
 
 /* ---------- Argümanlar ---------- */
-fn argumanlari_topla(liste: &Value, ozellik: &dyn Fn(&str) -> bool, cikti: &mut Vec<String>) {
+pub(crate) fn argumanlari_topla(liste: &Value, ozellik: &dyn Fn(&str) -> bool, cikti: &mut Vec<String>) {
     for a in liste.as_array().cloned().unwrap_or_default() {
         if let Some(s) = a.as_str() {
             cikti.push(s.to_string());
@@ -218,7 +218,7 @@ fn argumanlari_topla(liste: &Value, ozellik: &dyn Fn(&str) -> bool, cikti: &mut 
     }
 }
 
-fn degistir(s: &str, d: &HashMap<&str, String>) -> String {
+pub(crate) fn degistir(s: &str, d: &HashMap<&str, String>) -> String {
     let mut sonuc = s.to_string();
     for (k, v) in d {
         let anahtar = format!("${{{k}}}");

@@ -134,6 +134,11 @@ public final class Uyum {
 		return p.getName();
 	}
 
+	/** Yenebilir mi (KCZ AFK acıkınca hotbar'dan yer) */
+	public static boolean yiyecekMi(net.minecraft.world.item.ItemStack s) {
+		return SurumOzel.yiyecekMi(s);
+	}
+
 	public static com.mojang.blaze3d.pipeline.RenderTarget anaHedef(Minecraft mc) {
 		return mc.getMainRenderTarget();
 	}

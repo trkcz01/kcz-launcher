@@ -136,6 +136,8 @@ public final class Performans {
 
 	/** Oyunun hesapladığı FPS sınırını ayarlara göre düzeltir (her karede çağrılır, çok hafif). */
 	public static int sinirDuzelt(int oyununki) {
+		// KCZ AFK: pencere gizli, kimse bakmıyor; saniyede birkaç kare yeter
+		if (Afk.AKTIF) return Afk.FPS;
 		Minecraft mc = Minecraft.getInstance();
 		Ayar a = Ayar.get();
 		// Pencere arkadayken: anında 15 (geri dönünce aynı karede kalkar)

@@ -309,6 +309,26 @@ async fn oyuncu(yol: &str, govde: Option<Value>) -> Sonuc<Value> {
     Err(kimlik_hatasi(m.to_string()))
 }
 
+/// KCZ AFK: hesabın bağlı Discord'u var mı (AFK bildirimleri oraya KCZ Bot DM'iyle gider)
+pub async fn afk_discord() -> Value {
+    let s = async {
+        let (u, s, _) = kimlik().await?;
+        oyuncu("afk/discord", Some(json!({ "uuid": u, "sir": s }))).await
+    }
+    .await;
+    sonuc_json(s)
+}
+
+/// KCZ AFK olayı (koptu, öldü, adın geçti…): Core bağlı Discord hesabına KCZ Bot ile DM atar
+pub async fn afk_bildir(tur: &str, yazi: &str, sunucu: &str, oyuncu_adi: &str) -> Sonuc<Value> {
+    let (u, s, _) = kimlik().await?;
+    oyuncu(
+        "afk/bildir",
+        Some(json!({ "uuid": u, "sir": s, "tur": tur, "yazi": yazi, "sunucu": sunucu, "oyuncu": oyuncu_adi })),
+    )
+    .await
+}
+
 /// Google girişi sunucuda açık mı (kapalıysa düğme gösterilmez)
 #[tauri::command]
 pub async fn google_acik() -> bool {

@@ -29,7 +29,7 @@ public class KczClient implements ClientModInitializer {
 	 * Launcher'dan "+ Bir oyun daha aç" ile açılan ikinci (üçüncü...) oyun. Aynı klasörü ilk oyunla paylaşır:
 	 * sesli sohbet ve performans ölçümü sadece ilk oyunda çalışır (ortak dosyalara iki oyun birden yazmasın).
 	 */
-	public static final boolean EK_OYUN = Boolean.getBoolean("kcz.ekOyun");
+	public static final boolean EK_OYUN = Boolean.getBoolean("kcz.ekOyun") || System.getProperty("kcz.afk") != null;
 
 	// Menü ESC ekranındaki KCZ düğmesiyle açılır; istersen Kontroller'den bir tuş da atanabilir (varsayılan: yok)
 	public static final KeyMapping MENU = Uyum.tus("key.kcz-client.menu", Uyum.tusYok());
@@ -62,6 +62,8 @@ public class KczClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Ayar.yukle();
+		// KCZ AFK (launcher "AFK bırak" ile açtıysa): gizli pencere, yeniden bağlanma, anti-AFK
+		Afk.baslat();
 		// Sadece geliştirici denemesi (gradlew runClient -PoyunTesti=...): OyunTesti sınıfı yayın jar'ında yok
 		String test = System.getProperty("kcz.oyunTesti");
 		if (test != null) {

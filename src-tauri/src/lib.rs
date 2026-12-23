@@ -1,4 +1,5 @@
 // KCZ Launcher (Tauri) - ana kısım: arayüzün çağırdığı komutlar, pencere, güncelleme.
+mod afk;
 mod ayarlar;
 mod cekirdek;
 mod isit;
@@ -1195,6 +1196,11 @@ OYNA
 ========================================================= */
 #[tauri::command]
 async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil_id: Option<String>, modsuz: Option<bool>) -> Value {
+    // KCZ AFK açıksa önce o durur: aynı hesap iki yerden girerse sunucu birini atar
+    if afk::calisiyor() {
+        surumler::ilerleme(&ayarlar::getir().mc_surum, 0, "KCZ AFK durduruluyor…");
+        let _ = afk::durdur().await;
+    }
     if oyun::mesgul_mu() {
         return json!({ "ok": false, "hata": "Şu an başka bir işlem sürüyor." });
     }
@@ -1359,6 +1365,8 @@ pub fn run() {
                 Err(e) => log(format!("Sistem tepsisi kurulamadı: {e}")),
             }
             sunucu::sayimi_baslat();
+            // Önceki oturumdan kalan KCZ AFK hâlâ çalışıyorsa izlemeye devam et
+            afk::baslangic();
             // KCZ Optimizasyon: oyuncu beklemesin diye arka planda önceden hazırla
             tauri::async_runtime::spawn(async {
                 tokio::time::sleep(std::time::Duration::from_secs(8)).await;
@@ -1535,7 +1543,14 @@ pub fn run() {
             istemci_bilgi,
             profil_kodu,
             profil_kod_ekle,
-            yedek_klasor_ac
+            yedek_klasor_ac,
+            afk::afk_bilgi,
+            afk::afk_kur,
+            afk::afk_baslat,
+            afk::afk_durdur,
+            afk::afk_sohbet,
+            afk::afk_ayar,
+            afk::afk_discord
         ])
         .build(tauri::generate_context!())
         .expect("KCZ Launcher başlatılamadı")

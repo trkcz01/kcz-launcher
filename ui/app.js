@@ -521,6 +521,7 @@ function sayfaAc(ad) {
   if (ad === 'yonetim') panelYukle();
   if (ad === 'galeri') galeriYukle(); else if (typeof galeriTemizle === 'function') galeriTemizle();
   if (ad === 'bildir') setTimeout(() => $('bildirMetin').focus(), 50);
+  if (ad === 'afk' && window.KczAfk) KczAfk.ac();
   acilirKapat();
 }
 document.querySelectorAll('.sekme').forEach((b) => b.addEventListener('click', () => sayfaAc(b.dataset.sayfa)));

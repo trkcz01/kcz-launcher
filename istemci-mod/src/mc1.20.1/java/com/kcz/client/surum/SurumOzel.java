@@ -18,6 +18,10 @@ final class SurumOzel {
 		return e.getEffect().getDisplayName().getString();
 	}
 
+	static boolean yiyecekMi(net.minecraft.world.item.ItemStack s) {
+		return s.isEdible();
+	}
+
 	static void dunyadanCik(Minecraft mc) {
 		if (mc.level != null) mc.level.disconnect();
 		mc.clearLevel();

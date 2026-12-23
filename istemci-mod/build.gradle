@@ -90,6 +90,15 @@ if (project.hasProperty('oyunTesti')) {
 	}
 }
 
+// KCZ AFK denemesi (sadece gelistirici): gradlew runClient -Pafk=<durum klasoru> -Psunucu=127.0.0.1:25599
+// Launcher'in "AFK birak" acilisiyla ayni: gizli pencere, sunucuya baglan, durum.json yaz
+if (project.hasProperty('afk') && !project.hasProperty('oyunTesti')) {
+	loom.runs.client.vmArg "-Dkcz.afk=${project.afk}"
+	loom.runs.client.vmArg "-Dkcz.afkSunucu=${project.sunucu}"
+	loom.runs.client.programArg '--quickPlayMultiplayer'
+	loom.runs.client.programArg project.sunucu
+}
+
 java {
 	sourceCompatibility = JavaVersion.toVersion(javaSurum)
 	targetCompatibility = JavaVersion.toVersion(javaSurum)

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 112 800 800">
+  <defs>
+    <linearGradient id="h" gradientUnits="userSpaceOnUse" x1="0" y1="117" x2="0" y2="907"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="0" y1="276" x2="0" y2="747"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+    <linearGradient id="k" gradientUnits="userSpaceOnUse" x1="0" y1="276" x2="0" y2="747"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+  </defs>
+  <rect x="117" y="117" width="790" height="790" rx="168" fill="url(#h)"/>
+  <rect x="135" y="135" width="754" height="754" rx="150" fill="#101113"/>
+  <rect x="156.500" y="156.500" width="711" height="711" rx="136" fill="none" stroke="url(#h)" stroke-width="5"/>
+  <g fill="url(#k)">
+    <path d="M274 276H312.500V490L477 276H524.500L387 457 488.500 584.600A117 117 0 0 0 674.300 581L705.200 603.600A155.300 155.300 0 0 1 458.600 608.500L362.500 489 312.500 553.500V747.500H274Z"/>
+    <path d="M428.300 480A155.300 155.300 0 0 1 646 371L625.500 404A117 117 0 0 0 463.500 522Z"/>
+    <path d="M549 276H750V315.500L567 608A97.500 97.500 0 0 1 529 595L704.500 314.500H520.500Z"/>
+    <path d="M488.500 660A174.500 174.500 0 0 0 522.500 676.500L503 708.700H750V747.500H458V708.500Z"/>
+  </g>
+  <g fill="url(#a)">
+    <path d="M274 276H293V747.500H274Z"/>
+    <path d="M477 276H499.500L293 545 312.500 490Z"/>
+    <path d="M362 457H387L488.500 584.600A117 117 0 0 0 674.300 581L689.800 592.300A136.200 136.200 0 0 1 473.500 596.600Z"/>
+    <path d="M428.300 480A155.300 155.300 0 0 1 646 371L636 387.500A136.200 136.200 0 0 0 444.500 499.500Z"/>
+    <path d="M549 276H750L732 295.500 727.500 315 547.300 603.200A97.500 97.500 0 0 1 529 595L704.500 314.500 732 295.500H534.700Z"/>
+    <path d="M488.500 660A174.500 174.500 0 0 0 504.500 669L480.500 709 476.500 728 503 708.700H750V728H476.500L458 747.500V708.500Z"/>
+  </g>
+  <path d="M806 186A40 40 0 1 0 842 250A32 32 0 1 1 806 186Z" fill="#fde68a"/>
+  <circle cx="842" cy="300" r="6" fill="#fde68a"/><circle cx="778" cy="214" r="4" fill="#fde68a"/>
+</svg>

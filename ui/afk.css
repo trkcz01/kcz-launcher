@@ -1,0 +1,94 @@
+/* KCZ AFK: sol menüdeki kart, OYNA altındaki düğme ve AFK sayfası. Mavi = AFK (launcher'ın vurgusundan ayrı dursun). */
+:root { --afk: #38bdf8; --afk2: #2563eb; --afk-yazi: #04121f; --afk-ay: #fde68a; }
+
+.afk-logo { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+
+/* ---------- Sol menü kartı ---------- */
+.afk-kart {
+  display: flex; flex-direction: column; gap: 8px; margin: 0 10px 8px; padding: 10px;
+  border-radius: 14px; background: rgba(13, 18, 32, .82); border: 1px solid rgba(56, 189, 248, .35);
+  transition: border-color .2s;
+}
+.afk-kart[data-durum="acik"] { border-color: var(--yesil); }
+.afk-kart-ust { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.afk-kart-yazi { display: flex; flex-direction: column; min-width: 0; }
+.afk-kart-yazi b { font-size: 13.5px; }
+.afk-kart-yazi small { font-size: 11.5px; color: #93a4c3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.afk-kart[data-durum="acik"] .afk-kart-yazi small { color: var(--yesil); }
+.afk-kart-btn {
+  min-height: 34px; border: 0; border-radius: 10px; background: var(--afk); color: var(--afk-yazi);
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.afk-kart-btn:disabled { background: #1e2a44; color: #93a4c3; cursor: default; }
+.afk-kart[data-durum="acik"] .afk-kart-btn { background: rgba(255, 255, 255, .12); color: var(--yazi); }
+.afk-cubuk { position: relative; height: 7px; border-radius: 99px; background: #1e2a44; overflow: hidden; }
+.afk-cubuk i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--afk); border-radius: inherit; transition: width .3s; }
+
+/* ---------- OYNA altındaki düğme ---------- */
+.afk-birak {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px;
+  border-radius: 12px; border: 2px solid var(--afk); background: rgba(13, 18, 32, .7); color: var(--yazi);
+  font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.afk-birak svg, .sekme[data-sayfa="afk"] svg { stroke: var(--afk-ay); }
+.afk-birak svg { width: 16px; height: 16px; fill: none; stroke-width: 2; }
+.afk-birak:disabled { opacity: .6; cursor: default; }
+.afk-birak[data-durum="acik"] { border-color: var(--yesil); background: rgba(15, 42, 26, .75); }
+.afk-birak-alt { font-size: 11.5px; color: var(--soluk); text-align: center; }
+body[data-tema="sade"] .afk-kart { display: none; }
+
+/* ---------- AFK sayfası ---------- */
+.afk-baslik { display: flex; align-items: center; gap: 10px; }
+.afk-hap { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 99px; background: rgba(255, 255, 255, .08); font-size: 12.5px; font-weight: 700; color: var(--soluk); }
+.afk-hap i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.afk-hap[data-durum="acik"] { background: rgba(74, 222, 128, .14); color: var(--yesil); }
+.afk-hap[data-durum="koptu"], .afk-hap[data-durum="baglaniyor"] { background: rgba(245, 158, 11, .14); color: #fbbf24; }
+#afkAnaBtn.durdur { background: rgba(255, 255, 255, .12); color: var(--yazi); }
+#afkAnaBtn:not(.durdur) { background: var(--afk); color: var(--afk-yazi); }
+.afk-sayfa-cubuk { height: 22px; display: flex; align-items: center; }
+.afk-sayfa-cubuk small { position: relative; padding-left: 10px; font-size: 12px; font-weight: 600; }
+.afk-uyari { padding: 10px 14px; border-radius: 12px; background: rgba(248, 113, 113, .12); color: #fecaca; font-size: 13px; line-height: 1.45; }
+
+.afk-izgara { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; }
+.afk-karakter {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; min-height: 180px; padding: 16px;
+  border-radius: 16px; background: linear-gradient(160deg, #13203a, #0b0f1a); border: 1px solid rgba(56, 189, 248, .2);
+}
+.afk-karakter img { width: 96px; height: 96px; border-radius: 12px; image-rendering: pixelated; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); }
+.afk-karakter div { display: flex; flex-direction: column; gap: 2px; }
+.afk-karakter b { font-size: 16px; }
+.afk-karakter small { font-size: 12.5px; color: var(--soluk); }
+.afk-zz { position: absolute; right: 16px; top: 12px; font-weight: 800; font-size: 26px; color: var(--afk-ay); opacity: 0; transition: opacity .3s; }
+.afk-zz small { font-size: 18px; }
+.afk-izgara[data-durum="acik"] .afk-zz { opacity: 1; animation: afk-zz 2.4s ease-in-out infinite; }
+.afk-izgara:not([data-durum="acik"]) .afk-karakter img { filter: grayscale(1) brightness(.65); }
+@keyframes afk-zz { 50% { transform: translateY(-5px); } }
+
+.afk-bilgiler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.afk-bilgi { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); }
+.afk-bilgi > small { font-size: 11.5px; color: var(--soluk); }
+.afk-bilgi b { font-size: 20px; font-weight: 800; }
+.afk-bilgi b.afk-konum { font: 600 13.5px ui-monospace, Consolas, monospace; }
+.afk-ikonlar { display: flex; gap: 2px; }
+.afk-ikonlar svg { width: 14px; height: 13px; shape-rendering: crispEdges; }
+
+.afk-panel { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); min-width: 0; }
+.afk-panel > b { font-size: 14px; }
+.afk-olaylar { grid-column: 1 / -1; max-height: 230px; overflow-y: auto; }
+.afk-olay { display: flex; align-items: flex-start; gap: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); font-size: 13px; line-height: 1.45; }
+.afk-olay i { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; flex: none; background: #9aa3b5; }
+.afk-olay span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.afk-olay time { font: 12px ui-monospace, Consolas, monospace; color: var(--soluk); }
+.afk-sohbet-liste { display: flex; flex-direction: column; gap: 5px; max-height: 260px; overflow-y: auto; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.afk-sohbet-liste .ad-gecti { padding: 5px 9px; border-radius: 8px; background: rgba(56, 189, 248, .14); }
+.afk-sohbet form, #afkSohbetForm { gap: 8px; }
+#afkSohbetGirdi { flex: 1; min-width: 0; }
+.afk-ayarlar { grid-column: 1; grid-row: 3; }
+.afk-sohbet { grid-column: 2; grid-row: 3; }
+.afk-ayarlar .ayar-kart { padding: 10px 12px; }
+.afk-not { padding: 9px 12px; border-radius: 10px; background: rgba(255, 106, 5, .12); color: #ffc49a; font-size: 12.5px; line-height: 1.45; }
+@media (max-width: 1100px) {
+  .afk-izgara { grid-template-columns: minmax(0, 1fr); }
+  .afk-ayarlar, .afk-sohbet { grid-column: auto; grid-row: auto; }
+  .afk-bilgiler { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
