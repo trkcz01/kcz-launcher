@@ -1196,11 +1196,6 @@ OYNA
 ========================================================= */
 #[tauri::command]
 async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil_id: Option<String>, modsuz: Option<bool>) -> Value {
-    // KCZ AFK açıksa önce o durur: aynı hesap iki yerden girerse sunucu birini atar
-    if afk::calisiyor() {
-        surumler::ilerleme(&ayarlar::getir().mc_surum, 0, "KCZ AFK durduruluyor…");
-        let _ = afk::durdur().await;
-    }
     if oyun::mesgul_mu() {
         return json!({ "ok": false, "hata": "Şu an başka bir işlem sürüyor." });
     }
@@ -1240,9 +1235,16 @@ async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil
         "hedefSunucu": hedef, "surum": surum, "profilId": profil_id
     }));
     kayit_temizle();
+    // KCZ AFK aynı hesapla aynı sunucudaysa önce o durur (sunucu ikisinden birini atar). Başka sunucuda ya da
+    // başka hesapla AFK sürerken oyun açılabilir, AFK devam eder.
+    let hedef_gercek = if pr.is_some() { None } else { hedef.clone() };
+    if afk::cakisiyor(hedef_gercek.as_deref(), &yetki.uuid) {
+        surumler::ilerleme(&acilis.mc_surum, 0, "Aynı sunucudaki KCZ AFK durduruluyor…");
+        let _ = afk::durdur().await;
+    }
     let sonuc = oyun::baslat(oyun::Acilis {
         ayarlar: acilis,
-        hedef_sunucu: if pr.is_some() { None } else { hedef },
+        hedef_sunucu: hedef_gercek,
         mod_sunucusu: mod_anahtari,
         yetki,
         modsuz: modsuz.unwrap_or(false),
@@ -1272,6 +1274,9 @@ async fn ek_oyun_ac(uuid: String) -> Value {
     let Some(s) = oyun::ek_oyun_sablonu(&yetki.uuid) else {
         return json!({ "ok": false, "hata": "Açık oyun kalmadı; Oyna ile aç." });
     };
+    if afk::cakisiyor(s.hedef_sunucu.as_deref(), &yetki.uuid) {
+        let _ = afk::durdur().await;
+    }
     let sonuc = oyun::baslat(oyun::Acilis {
         ayarlar: s.ayarlar,
         hedef_sunucu: s.hedef_sunucu,

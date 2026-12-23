@@ -6,8 +6,8 @@
 //
 // Launcher ile oyun dosyayla konuşur: oyun <klasör>/durum.json yazar (2 sn'de bir), launcher <klasör>/ayar.json ve
 // <klasör>/komut.txt yazar. Dosyayla olduğu için launcher kapanıp açılsa da AFK'yı görmeye ve durdurmaya devam eder.
-// Normal oyunun klasörüne, modlarına ve ayarlarına dokunulmaz. OYNA'ya basılınca AFK önce durdurulur
-// (aynı hesap iki yerden girerse sunucu birini atar).
+// Normal oyunun klasörüne, modlarına ve ayarlarına dokunulmaz. AFK sürerken oyun da oynanabilir (başka sunucuda
+// ya da başka hesapla); sadece aynı hesapla aynı sunucuya OYNA'ya basılınca AFK önce durur (sunucu birini atar).
 use crate::ortak::*;
 use crate::{ayarlar, hesap, istemci, oyun, performans, surumler, yukleyici};
 use serde_json::{json, Value};
@@ -111,6 +111,32 @@ fn durum_canli(d: &Value) -> bool {
 /// AFK açık mı (bu launcher açtıysa ya da önceki launcher'dan kalmış ve hâlâ çalışıyorsa)
 pub fn calisiyor() -> bool {
     SUREC_ACIK.load(Ordering::SeqCst) || durum_oku().is_some_and(|d| durum_canli(&d))
+}
+
+/// Sunucu adresi karşılaştırması: küçük harf, varsayılan port (25565) yok sayılır
+fn adres_temiz(a: &str) -> String {
+    let a = a.trim().trim_end_matches('.').to_lowercase();
+    match a.strip_suffix(":25565") {
+        Some(x) => x.to_string(),
+        None => a,
+    }
+}
+
+fn uuid_temiz(u: &str) -> String {
+    u.replace('-', "").to_lowercase()
+}
+
+/// OYNA bu hesapla bu sunucuya girecek: AFK aynı hesapla aynı sunucudaysa çakışır (sunucu birini atar)
+pub fn cakisiyor(hedef: Option<&str>, hesap_uuid: &str) -> bool {
+    let Some(h) = hedef.filter(|h| !h.trim().is_empty()) else { return false };
+    if !calisiyor() {
+        return false;
+    }
+    match json_oku(&durum_klasoru().join("oturum.json")) {
+        Some(o) => uuid_temiz(&metin(&o, "hesap")) == uuid_temiz(hesap_uuid) && adres_temiz(&metin(&o, "sunucu")) == adres_temiz(h),
+        // Hangi hesapla açıldığı bilinmiyorsa (eski oturum) güvenli taraf: çakışıyor say
+        None => true,
+    }
 }
 
 fn kurulu_surum() -> Option<String> {
@@ -251,15 +277,16 @@ pub async fn baslat(istenen: Option<String>) -> Sonuc<()> {
     if calisiyor() {
         return Err("KCZ AFK zaten açık.".into());
     }
-    if oyun::acik_oyun_sayisi() > 0 {
-        return Err("Oyun açıkken AFK başlatılamaz. Oyunu kapatınca tekrar dene.".into());
-    }
     let _k = Hazirlik::al()?;
     let sunucu = secili_sunucu(istenen)?;
     let mc = surum_sec(&sunucu)?;
     let Some(yetki) = hesap::yetki().await else {
         return Err("Önce hesabınla giriş yap.".into());
     };
+    // Oyun bu hesapla aynı sunucuda açıksa AFK girince sunucu oyundakini atar
+    if oyun::hesabin_sunucusu(&yetki.uuid).is_some_and(|s| adres_temiz(&s) == adres_temiz(&sunucu)) {
+        return Err("Bu hesapla şu an bu sunucuda oynuyorsun. AFK'yı başka bir sunucuda başlat ya da oyundan çıkınca dene.".into());
+    }
     let h = hazirla(&mc).await?;
     ilerleme(97, "Sunucuya bağlanılıyor…");
 
@@ -274,6 +301,10 @@ pub async fn baslat(istenen: Option<String>) -> Sonuc<()> {
     let mut a = ayar_oku();
     a["sunucu"] = json!(sunucu);
     ayar_yaz(&a);
+    let _ = std::fs::write(
+        durum_dizini.join("oturum.json"),
+        json!({ "hesap": yetki.uuid, "ad": yetki.ad, "sunucu": sunucu }).to_string(),
+    );
     oyun_ayarlari();
 
     // Kütüphaneler: önce Fabric'inkiler (aynı kütüphanenin yeni sürümü kazanır)
@@ -695,5 +726,13 @@ mod testler {
         assert!(durum_canli(&json!({ "z": z, "baglanti": "koptu" })));
         assert!(!durum_canli(&json!({ "z": z, "baglanti": "durdu" })));
         assert!(!durum_canli(&json!({ "z": z.saturating_sub(60_000), "baglanti": "bagli" })));
+    }
+
+    #[test]
+    fn adres_karsilastirma() {
+        assert_eq!(adres_temiz("Play.Ornek.com:25565"), adres_temiz("play.ornek.com"));
+        assert_eq!(adres_temiz(" play.ornek.com. "), "play.ornek.com");
+        assert_ne!(adres_temiz("play.ornek.com:25566"), adres_temiz("play.ornek.com"));
+        assert_eq!(uuid_temiz("AB-cd"), "abcd");
     }
 }

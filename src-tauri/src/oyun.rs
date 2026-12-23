@@ -56,6 +56,17 @@ pub fn acik_hesaplar() -> Vec<String> {
     ACIK.lock().unwrap().as_ref().map_or(vec![], |a| a.hesaplar.iter().map(|(_, ad)| ad.clone()).collect())
 }
 
+/// Bu hesapla açık bir oyun varsa, açılırken bağlandığı sunucu (KCZ AFK aynı hesapla aynı sunucuya girmesin)
+pub fn hesabin_sunucusu(hesap_uuid: &str) -> Option<String> {
+    let g = ACIK.lock().unwrap();
+    let a = g.as_ref()?;
+    if a.hesaplar.iter().any(|(h, _)| h == hesap_uuid) {
+        a.sablon.hedef_sunucu.clone()
+    } else {
+        None
+    }
+}
+
 /// "+ Bir oyun daha aç": açık oyunun açılış bilgisi (oyun yoksa None). İkinci oyuna daha az bellek
 /// (yarısı; en az 4 GB, ilkinden fazla değil). Aynı hesap zaten açıksa sunucuya kendiliğinden bağlanmaz
 /// (sunucu "başka yerden girildi" diye ilkini atardı).

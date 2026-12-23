@@ -111,7 +111,7 @@
     el('afkBirakYazi').textContent = g === 'acik' ? 'AFK sürüyor · durdur' : g === 'iniyor' ? 'KCZ AFK hazırlanıyor…' : sunucu ? `AFK bırak · ${kisa(sunucu, 20)}` : 'AFK bırak';
     const alt = el('afkBirakAlt');
     alt.hidden = g === 'hazir';
-    alt.textContent = g === 'yok' ? 'İlk basışta KCZ AFK eklentisi iner' : g === 'iniyor' ? 'Bir kere iner, sonra hep hazır' : g === 'acik' ? "OYNA'ya basarsan AFK durur" : '';
+    alt.textContent = g === 'yok' ? 'İlk basışta KCZ AFK eklentisi iner' : g === 'iniyor' ? 'Bir kere iner, sonra hep hazır' : g === 'acik' ? 'Başka sunucuda oynarken de sürer' : '';
     el('afkNokta').hidden = g !== 'acik';
 
     // Sayfa
