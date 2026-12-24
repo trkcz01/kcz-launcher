@@ -30,7 +30,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -57,6 +60,10 @@ public final class Afk {
 
 	// Ayarlar (ayar.json; launcher yazar)
 	private static boolean hareket = true, baglan = true, ye = true, dogus = true;
+	/** Hasar alınca Discord'a haber ver / can 3 kalbe inerse sunucudan çık / bakılan şeye sürekli vur (mob farmı) */
+	private static boolean hasarBildir = true, kacis = false, otoVur = false;
+	/** Sunucuya her girişte sırayla çalışan komutlar (ör. /home farm) */
+	private static String[] girisKomutlari = new String[0];
 	private static long ayarZamani = -1;
 
 	// Durum
@@ -70,6 +77,14 @@ public final class Afk {
 	private static boolean gizlendi = false, bitti = false;
 	private static int ziplaTik = 0, yemeTik = 0, olumTik = 0;
 	private static String hedefIsim = null;
+	// Girişte komutlar: sıradaki komut ve ne zaman; aynı girişte iki kez çalışmasın
+	private static int komutSirasi = -1;
+	private static long komutZamani = 0, sonKomutlar = 0;
+	// Hasar takibi
+	private static float sonCan = -1f;
+	private static long sonHasarBildirimi = 0;
+	private static int vurTik = 0;
+	private static boolean egik = false;
 
 	private static final ArrayDeque<JsonObject> OLAYLAR = new ArrayDeque<>();
 	private static final ArrayDeque<JsonObject> SOHBET = new ArrayDeque<>();
@@ -119,7 +134,15 @@ public final class Afk {
 		baglanti = "bagli";
 		deneme = 0;
 		sonKopma = null;
+		sonCan = -1f;
 		planla();
+		// Girince komutlar: 5 sn sonra başlar (sunucu şifre isterse girişten sonra). Velocity'de /warp sunucu
+		// değiştirince tekrar "giriş" olur: 20 sn içinde ikinci kez çalışmaz.
+		long simdi = System.currentTimeMillis();
+		if (girisKomutlari.length > 0 && simdi - sonKomutlar > 20_000) {
+			komutSirasi = 0;
+			komutZamani = simdi + 5_000;
+		}
 		LocalPlayer p = mc.player;
 		if (p != null) hedefIsim = Uyum.profilAdi(p.getGameProfile());
 	}
@@ -259,6 +282,7 @@ public final class Afk {
 	private static void oyuncuTik(Minecraft mc, LocalPlayer p, Screen ekran, long simdi) {
 		// Ölüm: 2 sn sonra yeniden doğ
 		if (ekran instanceof DeathScreen || p.isDeadOrDying()) {
+			sonCan = -1f;
 			if (++olumTik == 1) olay("olum", "Karakter öldü", true);
 			if (dogus && olumTik == 40) {
 				p.respawn();
@@ -268,6 +292,45 @@ public final class Afk {
 			return;
 		}
 		olumTik = 0;
+
+		// Hasar: can azaldıysa haber ver (2 dk'da bir), çok azaldıysa ve "kaç" açıksa sunucudan çık
+		float can = p.getHealth();
+		if (sonCan >= 0f && can < sonCan - 0.01f) {
+			if (kacis && can <= 6f) {
+				olay("bitti", "Can " + kalp(can) + " kalbe indi, güvenlik için sunucudan çıkıldı", true);
+				kapat(mc, "canAz");
+				return;
+			}
+			if (hasarBildir && simdi - sonHasarBildirimi > 120_000) {
+				sonHasarBildirimi = simdi;
+				olay("hasar", "Hasar alıyor, can " + kalp(can) + "/" + kalp(p.getMaxHealth()) + " kalp", true);
+			}
+		}
+		sonCan = can;
+
+		// Girince komutlar: sırayla, 2 sn arayla. Sunucu şifre istediyse önce giriş bitsin (en fazla 30 sn bekler).
+		if (komutSirasi >= 0 && simdi >= komutZamani && ekran == null) {
+			if (Sifreler.girisBekliyor() && simdi - girisZamani < 30_000) {
+				komutZamani = simdi + 1_000;
+			} else if (komutSirasi >= girisKomutlari.length) {
+				komutSirasi = -1;
+				sonKomutlar = simdi;
+			} else {
+				String k = girisKomutlari[komutSirasi++].strip();
+				komutZamani = simdi + 2_000;
+				if (!k.isEmpty()) {
+					if (k.startsWith("/")) p.connection.sendCommand(k.substring(1));
+					else p.connection.sendChat(k);
+					olay("komut", "Komut çalıştırıldı: " + gizle(k), false);
+				}
+			}
+		}
+
+		// Otomatik vur: bakılan şeye 1,2 sn'de bir sol tık (mob farmı)
+		if (otoVur && ekran == null && ++vurTik >= 24) {
+			vurTik = 0;
+			KeyMapping.click(Uyum.atananTus(mc.options.keyAttack));
+		}
 
 		// Zıplama ve yeme: tuşu birkaç tik basılı tut
 		if (ziplaTik > 0 && --ziplaTik == 0) mc.options.keyJump.setDown(false);
@@ -307,6 +370,52 @@ public final class Afk {
 		}
 	}
 
+	private static String kalp(float can) {
+		float k = Math.round(can) / 2f;
+		return k == Math.floor(k) ? String.valueOf((int) k) : String.valueOf(k);
+	}
+
+	/** Olaylarda şifre görünmesin: /login, /register gibi komutların gerisi gizlenir */
+	private static String gizle(String komut) {
+		String k = komut.startsWith("/") ? komut.substring(1) : komut;
+		String ilk = k.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+		if (ilk.matches("l|log|login|giris|giriş|gir|reg|register|kayit|kayıt|kaydol|changepassword|cp")) return "/" + ilk + " ••••";
+		return komut.length() > 60 ? komut.substring(0, 59) + "…" : komut;
+	}
+
+	/** Elindekini at (Q) ya da desteyi at (Ctrl+Q): oyunun gönderdiği paketin aynısı, sunucu eşyayı düşürür */
+	private static void at(LocalPlayer p, boolean hepsi) {
+		if (p.getMainHandItem().isEmpty()) return;
+		p.connection.send(new ServerboundPlayerActionPacket(
+			hepsi ? ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS : ServerboundPlayerActionPacket.Action.DROP_ITEM,
+			BlockPos.ZERO, Direction.DOWN));
+	}
+
+	/** Launcher'ın AFK sayfasındaki hızlı işlemler */
+	private static void eylem(Minecraft mc, String ad, String arg) {
+		LocalPlayer p = mc.player;
+		if (p == null || !baglanti.equals("bagli")) return;
+		switch (ad) {
+			case "at" -> at(p, false);
+			case "hepsiniAt" -> at(p, true);
+			case "zipla" -> { mc.options.keyJump.setDown(true); ziplaTik = 3; }
+			case "egil" -> { egik = !egik; mc.options.keyShift.setDown(egik); }
+			case "vur" -> KeyMapping.click(Uyum.atananTus(mc.options.keyAttack));
+			case "kullan" -> KeyMapping.click(Uyum.atananTus(mc.options.keyUse));
+			case "yuva" -> {
+				try {
+					int i = Integer.parseInt(arg.strip()) - 1;
+					if (i >= 0 && i < 9) KeyMapping.click(Uyum.atananTus(mc.options.keyHotbarSlots[i]));
+				} catch (NumberFormatException ignored) {
+				}
+			}
+			default -> {
+				return;
+			}
+		}
+		sonHareket = System.currentTimeMillis();
+	}
+
 	private static void planla() {
 		sonrakiHareket = System.currentTimeMillis() + 40_000L + RASTGELE.nextInt(50_000);
 	}
@@ -332,6 +441,15 @@ public final class Afk {
 			if (o.has("baglan")) baglan = o.get("baglan").getAsBoolean();
 			if (o.has("ye")) ye = o.get("ye").getAsBoolean();
 			if (o.has("dogus")) dogus = o.get("dogus").getAsBoolean();
+			if (o.has("hasarBildir")) hasarBildir = o.get("hasarBildir").getAsBoolean();
+			if (o.has("kacis")) kacis = o.get("kacis").getAsBoolean();
+			if (o.has("otoVur")) otoVur = o.get("otoVur").getAsBoolean();
+			if (o.has("komutlar") && o.get("komutlar").isJsonArray()) {
+				JsonArray l = o.getAsJsonArray("komutlar");
+				String[] k = new String[Math.min(5, l.size())];
+				for (int i = 0; i < k.length; i++) k[i] = l.get(i).getAsString();
+				girisKomutlari = k;
+			}
 		} catch (Exception ignored) {
 		}
 	}
@@ -352,6 +470,11 @@ public final class Afk {
 				olay("bitti", "AFK durduruldu", false);
 				kapat(mc, "durdu");
 				return;
+			}
+			if (satir.startsWith("eylem ")) {
+				String[] e = satir.substring(6).strip().split(" ", 2);
+				eylem(mc, e[0], e.length > 1 ? e[1] : "");
+				continue;
 			}
 			if (satir.startsWith("sohbet ") && mc.player != null && baglanti.equals("bagli")) {
 				String m = satir.substring(7).strip();
@@ -393,6 +516,9 @@ public final class Afk {
 				o.addProperty("can", Math.round(p.getHealth() * 10f) / 10f);
 				o.addProperty("canEnCok", p.getMaxHealth());
 				o.addProperty("aclik", p.getFoodData().getFoodLevel());
+				ItemStack el = p.getMainHandItem();
+				o.addProperty("el", el.isEmpty() ? "" : el.getHoverName().getString());
+				o.addProperty("egik", egik);
 				o.addProperty("x", (int) Math.floor(p.getX()));
 				o.addProperty("y", (int) Math.floor(p.getY()));
 				o.addProperty("zk", (int) Math.floor(p.getZ()));

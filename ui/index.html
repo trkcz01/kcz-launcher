@@ -9,6 +9,12 @@
 </head>
 <body data-tema="gri" data-saydam="1" data-sayfa="ana">
 
+<!-- Kibrit: pencerenin sol kenarında iki ince çizgi (Launcher / KCZ AFK). Üstüne gelince sola doğru kare olarak açılır,
+     basınca o ekrana geçer. Pencerenin solundaki görünmeyen paya açılır (hafif modda pay yok, içeri açılır). -->
+<nav class="kibrit" id="kibrit" aria-label="Launcher ve KCZ AFK arasında geç">
+  <button type="button" class="kb kb-l secili" id="kibritLauncher" aria-label="KCZ Launcher" title="KCZ Launcher"><img src="logo.svg" alt=""><span>Launcher</span></button>
+  <button type="button" class="kb kb-a" id="kibritAfk" aria-label="KCZ AFK" title="KCZ AFK"><img src="afk-logo.svg" alt=""><span id="kibritAfkYazi">AFK</span><i class="kb-nokta" id="afkNokta" hidden></i></button>
+</nav>
 <div class="pencere" id="pencere">
   <!-- Cam / Sinema / Gece temalarında arka plandaki çizilmiş blok dünyası -->
   <div class="dunya-arka" aria-hidden="true"></div>
@@ -37,10 +43,6 @@
         <button class="sekme" data-sayfa="kasa" title="Kasalar" aria-label="Kasalar" hidden>
           <svg viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5v9L12 22l-9-4.5z"/><path d="M3 8.5 12 13l9-4.5M12 13v9M7.5 6.2l9 4.5"/></svg>
           <i class="sekme-sayi" id="kasaRozet" hidden></i>
-        </button>
-        <button class="sekme" data-sayfa="afk" title="KCZ AFK: sen yokken sunucuda kal" aria-label="KCZ AFK">
-          <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
-          <i class="sekme-nokta afk-nokta" id="afkNokta" hidden></i>
         </button>
         <button class="sekme" data-sayfa="galeri" title="Ekran görüntüleri" aria-label="Ekran görüntüleri">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>
@@ -156,15 +158,6 @@
       <button class="surum-satir" id="surumSatir" title="Sürümü ya da mod yükleyiciyi değiştir">26.2 · Fabric ▾</button>
     </div>
 
-    <!-- KCZ AFK kartı: eklenmemiş / iniyor / hazır / sürüyor. Kartın üstüne basınca AFK sayfası açılır. -->
-    <div class="afk-kart" id="afkKart" data-durum="yok">
-      <button class="afk-kart-ust" id="afkKartAc" title="AFK sayfasını aç">
-        <img src="afk-logo.svg" alt="" class="afk-logo">
-        <span class="afk-kart-yazi"><b>KCZ AFK</b><small id="afkKartAlt">Sen yokken sunucuda kal</small></span>
-      </button>
-      <div class="afk-cubuk" id="afkKartCubuk" hidden><i id="afkKartDolgu"></i></div>
-      <button class="afk-kart-btn" id="afkKartBtn">Ekle · tek tık</button>
-    </div>
     <div class="hesap" id="hesapKart" role="button" tabindex="0" aria-haspopup="menu" aria-label="Hesaplar">
       <img id="hesapAvatar" class="avatar" alt="" hidden>
       <span id="hesapHarf" class="avatar avatar-yedek">?</span>
@@ -1055,6 +1048,14 @@
         </div>
         <button class="birincil" id="afkAnaBtn">AFK'yı başlat</button>
       </div>
+      <div class="afk-sekmeler" id="afkSekmeler" role="tablist" aria-label="AFK'ların"></div>
+      <div class="afk-secimler">
+        <label class="afk-secim afk-ad"><small>AFK adı</small><input id="afkAdGirdi" maxlength="24" spellcheck="false" autocomplete="off" placeholder="AFK 1" aria-label="Bu AFK'nın adı"></label>
+        <label class="afk-secim"><small>Hesap</small><select class="secim" id="afkHesapSec" aria-label="Bu AFK'nın hesabı"></select></label>
+        <label class="afk-secim"><small>Sunucu</small><select class="secim" id="afkSunucuSec" aria-label="Bu AFK'nın sunucusu"></select></label>
+        <button class="bag" id="afkKaldir" hidden>Bu AFK'yı kaldır</button>
+      </div>
+      <small class="afk-bellek">Her AFK yaklaşık 1 GB bellek kullanır, 3 AFK yaklaşık 3 GB eder. Bilgisayarın zorlanırsa daha az AFK aç.</small>
       <div class="afk-cubuk afk-sayfa-cubuk" id="afkSayfaCubuk" hidden><i id="afkSayfaDolgu"></i><small id="afkSayfaIlerleme"></small></div>
       <div class="afk-uyari" id="afkHata" hidden></div>
       <div class="afk-izgara">
@@ -1071,6 +1072,18 @@
           <div class="afk-bilgi"><small>Konum</small><b class="afk-konum" id="afkKonum">—</b><small id="afkBoyut">&nbsp;</small></div>
           <div class="afk-bilgi"><small>Yeniden bağlanma</small><b id="afkYeniden">0</b><small id="afkSonKopma">&nbsp;</small></div>
         </div>
+        <div class="afk-panel afk-eylemler">
+          <div class="afk-eylem-ust"><b>Hızlı işlemler</b><small class="soluk" id="afkEl">Elinde: —</small></div>
+          <div class="afk-eylem-dugmeler">
+            <button class="ikincil kucuk" data-afk-eylem="at" title="Elindeki eşyadan bir tane atar (Q)">Elindekini at</button>
+            <button class="ikincil kucuk" data-afk-eylem="hepsiniAt" title="Elindeki desteyi tamamen atar (Ctrl+Q)">Desteyi at</button>
+            <button class="ikincil kucuk" data-afk-eylem="zipla">Zıpla</button>
+            <button class="ikincil kucuk" data-afk-eylem="egil" id="afkEgilBtn">Eğil</button>
+            <button class="ikincil kucuk" data-afk-eylem="vur" title="Baktığı şeye vurur (sol tık)">Vur</button>
+            <button class="ikincil kucuk" data-afk-eylem="kullan" title="Elindekini kullanır, baktığı şeyi açar (sağ tık)">Kullan</button>
+          </div>
+          <div class="afk-yuvalar" role="group" aria-label="Hotbar yuvası seç"><small class="soluk">Hotbar</small></div>
+        </div>
         <div class="afk-panel afk-olaylar"><b>Olaylar</b><div id="afkOlaylar"><small class="soluk">AFK başlayınca burada görünür.</small></div></div>
         <div class="afk-panel afk-sohbet">
           <b>Sohbet</b>
@@ -1083,9 +1096,25 @@
           <label class="ayar-kart"><div class="ayar-yazi"><b>Koparsa yeniden bağlan</b><small>Sunucu kapanırsa bekler, tekrar girer</small></div><input type="checkbox" class="anahtar" data-afk-ayar="baglan"></label>
           <label class="ayar-kart"><div class="ayar-yazi"><b>Acıkınca ye</b><small>Hotbar'daki yiyeceği yer</small></div><input type="checkbox" class="anahtar" data-afk-ayar="ye"></label>
           <label class="ayar-kart"><div class="ayar-yazi"><b>Ölünce yeniden doğ</b><small>2 saniye sonra</small></div><input type="checkbox" class="anahtar" data-afk-ayar="dogus"></label>
+          <label class="ayar-kart"><div class="ayar-yazi"><b>Hasar alınca haber ver</b><small>Mob, oyuncu ya da lav: Discord'dan haber gelir (2 dakikada en fazla bir)</small></div><input type="checkbox" class="anahtar" data-afk-ayar="hasarBildir"></label>
+          <label class="ayar-kart"><div class="ayar-yazi"><b>Can 3 kalbe inerse çık</b><small>Ölmeden sunucudan çıkar, eşyaların gitmez. AFK durur.</small></div><input type="checkbox" class="anahtar" data-afk-ayar="kacis"></label>
+          <label class="ayar-kart"><div class="ayar-yazi"><b>Otomatik vur</b><small>Baktığı şeye 1,2 saniyede bir vurur (mob farmı için)</small></div><input type="checkbox" class="anahtar" data-afk-ayar="otoVur"></label>
           <label class="ayar-kart"><div class="ayar-yazi"><b>Discord bildirimi</b><small id="afkDiscordYazi">Atılınca, ölünce, adın geçince KCZ Bot DM atar</small></div><input type="checkbox" class="anahtar" data-afk-ayar="discord"></label>
-          <label class="ayar-kart"><div class="ayar-yazi"><b>Bilgisayar uyumasın</b><small>AFK bitince eski hâline döner</small></div><input type="checkbox" class="anahtar" data-afk-ayar="uyku"></label>
           <label class="ayar-kart"><div class="ayar-yazi"><b>8 saat sonra kapat</b><small>Unutursan kendisi durur</small></div><input type="checkbox" class="anahtar" id="afkSinir"></label>
+          <div class="ayar-kart afk-komutlar">
+            <div class="ayar-yazi"><b>Girince komutlar</b><small>Sunucuya her girişte, atılıp geri girince de sırayla çalışır. Her satıra bir komut, en fazla 5. Ör. /home farm</small></div>
+            <textarea id="afkKomutlar" rows="3" maxlength="640" spellcheck="false" placeholder="/home farm&#10;/warp afk"></textarea>
+            <div class="satir"><small class="soluk" id="afkKomutYazi">Şifre isteyen sunucuda girişten sonra çalışır.</small><button class="afk-kaydet" id="afkKomutKaydet">Kaydet</button></div>
+          </div>
+          <div class="ayar-kart afk-zaman">
+            <div class="ayar-yazi"><b>Zamanlayıcı</b><small>Her gün bu saatte kendisi başlar ve durur. Launcher açık olmalı (saatin yanında küçülmüş olabilir).</small></div>
+            <div class="satir"><input type="checkbox" class="anahtar" id="afkZamanAcik" aria-label="Zamanlayıcıyı aç"><label>Başla <input type="time" id="afkZamanBas" value="01:00"></label><label>Dur <input type="time" id="afkZamanBit" value="09:00"></label></div>
+          </div>
+          <div class="ayar-kart afk-sifre">
+            <div class="ayar-yazi"><b>Sunucu şifresi</b><small id="afkSifreYazi">Sunucu /login isterse AFK kendisi yazar</small></div>
+            <form class="afk-alan" id="afkSifreForm"><input type="password" id="afkSifreGirdi" maxlength="200" autocomplete="off" spellcheck="false" placeholder="/login şifren" aria-label="Sunucu şifresi"><button type="button" class="goz" id="afkSifreGoz" aria-label="Şifreyi göster" title="Göster"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="kaydet" type="submit" id="afkSifreKaydet" disabled>Kaydet</button></form>
+            <small class="soluk">Şifre bu bilgisayarın şifre kasasında saklanır, hiçbir yere gönderilmez. Ayarlar'daki Kayıtlı sunucu şifreleri listesinde de görünür.</small>
+          </div>
           <small class="afk-not">AFK sürerken oynayabilirsin: başka sunucuda ya da başka hesapla AFK devam eder. Aynı hesapla AFK'daki sunucuya girersen AFK durur (sunucu ikisini birden almaz).</small>
         </div>
       </div>

@@ -93,6 +93,18 @@ fn uyut() {
 
 /// Ana pencereyi oluşturur. Hafif modda pencere saydam değil, düz olur: Windows saydam
 /// pencereyi daha pahalı bir yoldan çizdiği için zayıf bilgisayarda kasma yapıyordu.
+/// Pencerenin solunda görünmeyen pay: sol kenardaki kibrit (Launcher / KCZ AFK geçişi) üstüne gelince buraya açılır.
+/// Launcher'ın görünen boyutu değişmez (kaydedilen boyuta eklenir, kaydederken çıkarılır). Hafif modda pencere saydam
+/// olmadığı için pay yok, kibrit içeri açılır. Arayüzdeki --pay (style.css) ile aynı olmalı.
+pub const KIBRIT_PAYI: f64 = 124.0;
+fn kibrit_payi() -> f64 {
+    if ayarlar::getir().hafif_mi() {
+        0.0
+    } else {
+        KIBRIT_PAYI
+    }
+}
+
 fn ana_pencere_kur(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let mut ayar = app
         .config()
@@ -105,6 +117,9 @@ fn ana_pencere_kur(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let duz = ayarlar::getir().hafif_mi();
     ayar.create = true;
     ayar.transparent = !duz;
+    if !duz {
+        ayar.min_width = ayar.min_width.map(|m| m + KIBRIT_PAYI);
+    }
     // Windows (WebView2): sesli sohbet için mikrofon izni sorulmasın (pencere gizliyken soru görünmez,
     // ses takılır) ve gelen ses kullanıcı tıklamadan çalabilsin. İlk üçü Tauri'nin kendi varsayılanları.
     #[cfg(windows)]
@@ -169,7 +184,7 @@ fn uyandir(app: &AppHandle) {
             Ok(w) => {
                 UYUYOR.store(false, std::sync::atomic::Ordering::SeqCst);
                 let p = ayarlar::getir().pencere;
-                let _ = w.set_size(tauri::LogicalSize::new(p.w as f64, p.h as f64));
+                let _ = w.set_size(tauri::LogicalSize::new(p.w as f64 + kibrit_payi(), p.h as f64));
                 let _ = w.center();
                 pencere_olaylari(&w);
                 let _ = w.show();
@@ -1117,8 +1132,9 @@ fn pencere_olaylari(w: &tauri::WebviewWindow) {
         WindowEvent::Resized(boyut) => {
             if let Ok(f) = w2.scale_factor() {
                 let l = boyut.to_logical::<f64>(f);
-                if l.width >= 900.0 && l.height >= 500.0 {
-                    *PENCERE_BOYUTU.lock().unwrap() = Some((l.width.round() as u32, l.height.round() as u32));
+                let en = l.width - kibrit_payi();
+                if en >= 900.0 && l.height >= 500.0 {
+                    *PENCERE_BOYUTU.lock().unwrap() = Some((en.round() as u32, l.height.round() as u32));
                 }
             }
         }
@@ -1238,9 +1254,9 @@ async fn oyun_baslat(hedef_sunucu: Option<String>, surum: Option<String>, profil
     // KCZ AFK aynı hesapla aynı sunucudaysa önce o durur (sunucu ikisinden birini atar). Başka sunucuda ya da
     // başka hesapla AFK sürerken oyun açılabilir, AFK devam eder.
     let hedef_gercek = if pr.is_some() { None } else { hedef.clone() };
-    if afk::cakisiyor(hedef_gercek.as_deref(), &yetki.uuid) {
-        surumler::ilerleme(&acilis.mc_surum, 0, "Aynı sunucudaki KCZ AFK durduruluyor…");
-        let _ = afk::durdur().await;
+    if hedef_gercek.is_some() {
+        surumler::ilerleme(&acilis.mc_surum, 0, "Aynı sunucudaki KCZ AFK kontrol ediliyor…");
+        afk::cakisani_durdur(hedef_gercek.as_deref(), &yetki.uuid).await;
     }
     let sonuc = oyun::baslat(oyun::Acilis {
         ayarlar: acilis,
@@ -1274,9 +1290,7 @@ async fn ek_oyun_ac(uuid: String) -> Value {
     let Some(s) = oyun::ek_oyun_sablonu(&yetki.uuid) else {
         return json!({ "ok": false, "hata": "Açık oyun kalmadı; Oyna ile aç." });
     };
-    if afk::cakisiyor(s.hedef_sunucu.as_deref(), &yetki.uuid) {
-        let _ = afk::durdur().await;
-    }
+    afk::cakisani_durdur(s.hedef_sunucu.as_deref(), &yetki.uuid).await;
     let sonuc = oyun::baslat(oyun::Acilis {
         ayarlar: s.ayarlar,
         hedef_sunucu: s.hedef_sunucu,
@@ -1355,7 +1369,7 @@ pub fn run() {
             };
             if let Some(w) = ilk {
                 let p = ayarlar::getir().pencere;
-                let _ = w.set_size(tauri::LogicalSize::new(p.w as f64, p.h as f64));
+                let _ = w.set_size(tauri::LogicalSize::new(p.w as f64 + kibrit_payi(), p.h as f64));
                 let _ = w.center();
                 match kisayoldan {
                     Some(adres) => kisayol::beklet(adres),
@@ -1555,7 +1569,11 @@ pub fn run() {
             afk::afk_durdur,
             afk::afk_sohbet,
             afk::afk_ayar,
-            afk::afk_discord
+            afk::afk_discord,
+            afk::afk_ekle,
+            afk::afk_kaldir,
+            afk::afk_sifre,
+            afk::afk_eylem
         ])
         .build(tauri::generate_context!())
         .expect("KCZ Launcher başlatılamadı")

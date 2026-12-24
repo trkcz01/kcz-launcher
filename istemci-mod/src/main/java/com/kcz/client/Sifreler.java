@@ -255,6 +255,11 @@ public final class Sifreler {
 	}
 
 	/** Şu an otomatik giriş denenebilir mi (giriş bitmedi, en fazla 2 deneme, denemeler arası 8 sn) */
+	/** Sunucu şifre istedi, giriş henüz bitmedi (KCZ AFK girince komutlarını girişten sonra çalıştırsın) */
+	public static boolean girisBekliyor() {
+		return istendi != 0L && girisTamam == 0L && System.currentTimeMillis() - istendi < 30_000;
+	}
+
 	public static boolean otomatikDenenebilir() {
 		long simdi = System.currentTimeMillis();
 		return otomatikSifre() != null && girisTamam == 0L && gonderimSayisi < 2 && simdi - gonderildi >= 8_000;
